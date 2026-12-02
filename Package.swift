@@ -12,6 +12,8 @@ let package = Package(
         .visionOS(.v27),
     ],
     products: [
+        .library(name: "Loader", targets: ["Loader"]),
+        .library(name: "Loader Test Support", targets: ["Loader Test Support"]),
 
         .library(
             name: "Kernel Core",
@@ -58,9 +60,11 @@ let package = Package(
         ),
     ],
     traits: [
-        .trait(name: "KernelTerminal", description: "Kernel Terminal and the dependencies only it needs")
+        .trait(name: "KernelTerminal", description: "Kernel Terminal and the dependencies only it needs"),
+        .trait(name: "Loader", description: "Loader: dynamic libraries, symbols and metadata sections on Darwin and Linux"),
     ],
     dependencies: [
+        .package(url: "https://github.com/rule-codes/loader-vocabulary", branch: "main"),
         .package(url: "https://github.com/rule-codes/serializer", branch: "main", traits: ["Either", "Map", "Pair", "Repetition", "Always", "Byte"]),
         .package(url: "https://github.com/rule-codes/parser", branch: "main", traits: ["Map", "IteratorLeaves", "Product", "Skip", "Append", "Either", "Iterator"]),
         .package(
@@ -161,9 +165,9 @@ let package = Package(
         ),
         .package(url: "https://github.com/rule-codes/cpu", branch: "main"),
         .package(url: "https://github.com/rule-codes/either", branch: "main"),
-        .package(url: "https://github.com/rule-codes/posix", branch: "main"),
-        .package(url: "https://github.com/rule-codes/darwin", branch: "main"),
-        .package(url: "https://github.com/rule-codes/linux", branch: "main"),
+        .package(url: "https://github.com/rule-codes/posix", branch: "main", traits: [.trait(name: "Loader", condition: .when(traits: ["Loader"]))]),
+        .package(url: "https://github.com/rule-codes/darwin", branch: "main", traits: [.trait(name: "Loader", condition: .when(traits: ["Loader"]))]),
+        .package(url: "https://github.com/rule-codes/linux", branch: "main", traits: [.trait(name: "Loader", condition: .when(traits: ["Loader"]))]),
         .package(url: "https://github.com/rule-codes/windows", branch: "main"),
         .package(url: "https://github.com/rule-codes/microsoft-windows-32", branch: "main"),
         .package(url: "https://github.com/rule-codes/iso-9899", branch: "main"),
@@ -526,6 +530,39 @@ let package = Package(
                 ),
             ],
             path: "Tests/Kernel Tests"
+        ),
+        .target(name: "Type Metadata Shims"),
+        .target(
+            name: "Loader",
+            dependencies: [
+                .target(name: "Type Metadata Shims"),
+                .product(name: "Loader Vocabulary", package: "loader-vocabulary", condition: .when(traits: ["Loader"])),
+                .product(
+                    name: "POSIX Loader",
+                    package: "posix",
+                    condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux], traits: ["Loader"])
+                ),
+                .product(
+                    name: "Darwin Loader",
+                    package: "darwin",
+                    condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS], traits: ["Loader"])
+                ),
+                .product(name: "Linux Loader", package: "linux", condition: .when(platforms: [.linux], traits: ["Loader"])),
+            ]
+        ),
+        .target(
+            name: "Loader Test Support",
+            dependencies: [
+                .target(name: "Loader")
+            ],
+            path: "Tests/Loader Support"
+        ),
+        .testTarget(
+            name: "Loader Tests",
+            dependencies: [
+                .target(name: "Loader"),
+                .target(name: "Loader Test Support"),
+            ]
         ),
     ],
     swiftLanguageModes: [.v6]
