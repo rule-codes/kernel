@@ -1,5 +1,5 @@
 public import Kernel
-import Strings
+import ISO_9899_String
 
 #if canImport(Darwin)
     import Darwin
