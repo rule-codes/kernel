@@ -540,18 +540,18 @@ let package = Package(
             name: "Loader",
             dependencies: [
                 .target(name: "Type Metadata Shims"),
-                .product(name: "Loader Vocabulary", package: "loader-vocabulary", condition: .when(traits: ["Loader"])),
+                .product(name: "Loader Vocabulary", package: "loader-vocabulary"),
                 .product(
                     name: "POSIX Loader",
                     package: "posix",
-                    condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux], traits: ["Loader"])
+                    condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])
                 ),
                 .product(
                     name: "Darwin Loader",
                     package: "darwin",
-                    condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS], traits: ["Loader"])
+                    condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS])
                 ),
-                .product(name: "Linux Loader", package: "linux", condition: .when(platforms: [.linux], traits: ["Loader"])),
+                .product(name: "Linux Loader", package: "linux", condition: .when(platforms: [.linux])),
             ]
         ),
         .target(
@@ -573,8 +573,8 @@ let package = Package(
             dependencies: [
                 .target(name: "Kernel Core"),
                 .product(name: "Random", package: "random"),
-                .product(name: "RFC 4122", package: "ietf-rfc-4122", condition: .when(traits: ["RFC9562"])),
-                .product(name: "RFC 9562", package: "ietf-rfc-9562", condition: .when(traits: ["RFC9562"])),
+                .product(name: "RFC 4122", package: "ietf-rfc-4122"),
+                .product(name: "RFC 9562", package: "ietf-rfc-9562"),
             ]
         ),
         .testTarget(
