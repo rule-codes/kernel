@@ -12,6 +12,7 @@ let package = Package(
         .visionOS(.v27),
     ],
     products: [
+        .library(name: "UUIDs", targets: ["UUIDs"]),
         .library(name: "Loader", targets: ["Loader"]),
         .library(name: "Loader Test Support", targets: ["Loader Test Support"]),
 
@@ -61,9 +62,12 @@ let package = Package(
     ],
     traits: [
         .trait(name: "KernelTerminal", description: "Kernel Terminal and the dependencies only it needs"),
+        .trait(name: "RFC9562", description: "UUIDs: version 4 and version 7 UUIDs filled from the system's random source"),
         .trait(name: "Loader", description: "Loader: dynamic libraries, symbols and metadata sections on Darwin and Linux"),
     ],
     dependencies: [
+        .package(url: "https://github.com/rule-codes/ietf-rfc-4122", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ietf-rfc-9562", branch: "main"),
         .package(url: "https://github.com/rule-codes/loader-vocabulary", branch: "main"),
         .package(url: "https://github.com/rule-codes/serializer", branch: "main", traits: ["Either", "Map", "Pair", "Repetition", "Always", "Byte"]),
         .package(url: "https://github.com/rule-codes/parser", branch: "main", traits: ["Map", "IteratorLeaves", "Product", "Skip", "Append", "Either", "Iterator"]),
@@ -562,6 +566,21 @@ let package = Package(
             dependencies: [
                 .target(name: "Loader"),
                 .target(name: "Loader Test Support"),
+            ]
+        ),
+        .target(
+            name: "UUIDs",
+            dependencies: [
+                .target(name: "Kernel Core"),
+                .product(name: "Random", package: "random"),
+                .product(name: "RFC 4122", package: "ietf-rfc-4122", condition: .when(traits: ["RFC9562"])),
+                .product(name: "RFC 9562", package: "ietf-rfc-9562", condition: .when(traits: ["RFC9562"])),
+            ]
+        ),
+        .testTarget(
+            name: "UUIDs Tests",
+            dependencies: [
+                .target(name: "UUIDs")
             ]
         ),
     ],
