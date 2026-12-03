@@ -6,7 +6,7 @@
     import Linux_Kernel_IO_Uring
 
     extension Kernel.Completion.Error {
-        fileprivate init(_ uringError: Kernel.IO.Uring.Error) {
+        fileprivate init(_ uringError: Linux.Kernel.IO.Uring.Error) {
             switch uringError {
             case .setup(let code): self = .platform(code)
             case .enter(let code): self = .platform(code)
@@ -15,7 +15,7 @@
             }
         }
 
-        fileprivate init(_ wakeupError: Kernel.IO.Uring.Wakeup.Error) {
+        fileprivate init(_ wakeupError: Linux.Kernel.IO.Uring.Wakeup.Error) {
             switch wakeupError {
             case .eventfd(let code): self = .platform(code)
             case .register(let code): self = .platform(code)
@@ -23,7 +23,7 @@
         }
     }
 
-    extension Kernel.IO.Uring.Length {
+    extension Linux.Kernel.IO.Uring.Length {
 
         fileprivate init(_ count: Memory.Address.Count) {
             let raw = count.underlying.rawValue
@@ -35,7 +35,7 @@
         }
     }
 
-    extension Kernel.IO.Uring.Offset {
+    extension Linux.Kernel.IO.Uring.Offset {
 
         fileprivate init(_ offset: Kernel.File.Offset?) {
             if let offset {
@@ -46,7 +46,7 @@
         }
     }
 
-    extension Kernel.IO.Uring.Operation.Data {
+    extension Linux.Kernel.IO.Uring.Operation.Data {
 
         fileprivate init(_ token: Kernel.Completion.Token) {
             self.init(_unchecked: token.underlying)
@@ -65,12 +65,12 @@
     }
 
     private final class UringState {
-        private var uring: Kernel.IO.Uring
-        private let cqCapacity: Kernel.IO.Uring.Completion.Count
+        private var uring: Linux.Kernel.IO.Uring
+        private let cqCapacity: Linux.Kernel.IO.Uring.Completion.Count
 
         init(
-            uring: consuming Kernel.IO.Uring,
-            cqCapacity: Kernel.IO.Uring.Completion.Count
+            uring: consuming Linux.Kernel.IO.Uring,
+            cqCapacity: Linux.Kernel.IO.Uring.Completion.Count
         ) {
             self.uring = consume uring
             self.cqCapacity = cqCapacity
@@ -87,7 +87,7 @@
         }
 
         private static func enqueue(
-            into uring: inout Kernel.IO.Uring,
+            into uring: inout Linux.Kernel.IO.Uring,
             _ submission: Kernel.Completion.Submission,
             target: borrowing Kernel.Descriptor
         ) throws(Kernel.Completion.Error) {
@@ -95,8 +95,8 @@
                 throw .submissionQueueFull
             }
 
-            let data = Kernel.IO.Uring.Operation.Data(submission.token)
-            let uringTarget = Kernel.IO.Uring.Target(descriptor: target)
+            let data = Linux.Kernel.IO.Uring.Operation.Data(submission.token)
+            let uringTarget = Linux.Kernel.IO.Uring.Target(descriptor: target)
 
             switch submission.opcode {
             case .noOperation:
@@ -141,7 +141,7 @@
 
             case .cancel(let targetToken):
                 uring.next.entry.cancel(
-                    target: Kernel.IO.Uring.Operation.Data(targetToken),
+                    target: Linux.Kernel.IO.Uring.Operation.Data(targetToken),
                     data: data
                 )
 
@@ -211,7 +211,7 @@
             let flushed = uring.flush()
             guard flushed > .zero else { return .zero }
 
-            do throws(Kernel.IO.Uring.Error) {
+            do throws(Linux.Kernel.IO.Uring.Error) {
                 _ = try uring.enter(
                     toSubmit: flushed,
                     minComplete: .zero,
@@ -262,14 +262,14 @@
     extension Kernel.Completion {
 
         public static func iouring(
-            entries: Kernel.IO.Uring.Submission.Count = .init(_unchecked: Cardinal(256))
+            entries: Linux.Kernel.IO.Uring.Submission.Count = .init(_unchecked: Cardinal(256))
         ) throws(Error) -> Kernel.Completion {
 
-            var params = Kernel.IO.Uring.Params()
+            var params = Linux.Kernel.IO.Uring.Params()
             let ring = try createRing(entries: entries, params: &params)
 
-            var wakeupResult: Kernel.IO.Uring.Wakeup.Result
-            do throws(Kernel.IO.Uring.Wakeup.Error) {
+            var wakeupResult: Linux.Kernel.IO.Uring.Wakeup.Result
+            do throws(Linux.Kernel.IO.Uring.Wakeup.Error) {
                 wakeupResult = try ring.createWakeup()
             } catch {
                 throw Error(error)
@@ -313,12 +313,12 @@
         }
 
         private static func createRing(
-            entries: Kernel.IO.Uring.Submission.Count,
-            params: inout Kernel.IO.Uring.Params
-        ) throws(Error) -> Kernel.IO.Uring {
-            do throws(Kernel.IO.Uring.Error) {
-                let fd = try Kernel.IO.Uring.setup(entries: entries, params: &params)
-                return try Kernel.IO.Uring(descriptor: consume fd, params: params)
+            entries: Linux.Kernel.IO.Uring.Submission.Count,
+            params: inout Linux.Kernel.IO.Uring.Params
+        ) throws(Error) -> Linux.Kernel.IO.Uring {
+            do throws(Linux.Kernel.IO.Uring.Error) {
+                let fd = try Linux.Kernel.IO.Uring.setup(entries: entries, params: &params)
+                return try Linux.Kernel.IO.Uring(descriptor: consume fd, params: params)
             } catch {
                 throw Error(error)
             }

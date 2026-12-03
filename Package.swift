@@ -522,6 +522,11 @@ let package = Package(
                     package: "windows",
                     condition: .when(platforms: [.windows])
                 ),
+                .product(
+                    name: "Linux Kernel IO Uring",
+                    package: "linux",
+                    condition: .when(platforms: [.linux])
+                ),
             ],
             path: "Tests/Kernel Tests"
         ),

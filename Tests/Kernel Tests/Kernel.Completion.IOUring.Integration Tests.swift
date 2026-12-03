@@ -2,12 +2,13 @@
 
     import Testing
     import Kernel_Test_Support
+    import Linux_Kernel_IO_Uring
     @_spi(Syscall) @testable import Kernel
 
     enum `Kernel.Completion.IOUring.Integration Tests` {}
 
     extension `Kernel.Completion.IOUring.Integration Tests` {
-        @Suite(.serialized, .enabled(if: Kernel.IO.Uring.isSupported))
+        @Suite(.serialized, .enabled(if: Linux.Kernel.IO.Uring.isSupported))
         struct `IOUring Integration Tests` {
 
             @Test func `factory creates valid completion resource`() throws {
