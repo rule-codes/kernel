@@ -22,7 +22,7 @@
     @_exported public import Darwin_Kernel
     @_exported public import Darwin_System
 #elseif os(Linux) || os(Android) || os(OpenBSD)
-    @_exported public import Linux_Kernel
+    @_exported public import Linux
     @_exported public import Linux_System
 #elseif os(Windows)
     @_exported public import Windows_Kernel

@@ -215,7 +215,7 @@ let package = Package(
                     condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS])
                 ),
                 .product(
-                    name: "Linux Kernel",
+                    name: "Linux",
                     package: "linux",
                     condition: .when(platforms: [.linux])
                 ),
