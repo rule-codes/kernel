@@ -1,7 +1,7 @@
 extension Kernel.Thread {
 
     @safe
-    public final class Local<Payload: AnyObject>: @unchecked Sendable {
+    public final class Local<Payload: AnyObject>: Sendable {
         @usableFromInline
         let _slot: _PlatformSlot
 

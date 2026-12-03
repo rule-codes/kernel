@@ -6,7 +6,7 @@ public enum KernelThreadTest {
         public init() {}
     }
 
-    public final class Harness<State>: @unchecked Sendable {
+    public final class Harness<State> {
         private let mutex: Kernel.Thread.Mutex
         private let condition: Kernel.Thread.Condition
         private var state: State
@@ -54,3 +54,7 @@ public enum KernelThreadTest {
         }
     }
 }
+
+// swift-linter:disable:next unchecked sendable without reason
+// REASON: the mutex owns `state`; every read and write holds it, and the condition waits on it.
+extension KernelThreadTest.Harness: @unchecked Sendable where State: Sendable {}
