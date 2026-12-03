@@ -127,11 +127,7 @@ let package = Package(
             url: "https://github.com/rule-codes/string",
             branch: "main"
         ),
-        .package(
-            url: "https://github.com/rule-codes/memory",
-            branch: "main",
-            traits: ["Lock", "Map", "Shared", "Cursor"]
-        ),
+        .package(url: "https://github.com/rule-codes/memory", branch: "main", traits: ["Lock", "Map", "Shared", "Cursor"]),
         .package(
             url: "https://github.com/rule-codes/dictionary",
             branch: "main"
@@ -152,10 +148,6 @@ let package = Package(
             url: "https://github.com/rule-codes/storage",
             branch: "main",
             traits: ["Generational", "Memory"]
-        ),
-        .package(
-            url: "https://github.com/rule-codes/memory-allocation",
-            branch: "main"
         ),
         .package(
             url: "https://github.com/rule-codes/terminal",
@@ -342,7 +334,7 @@ let package = Package(
                 .product(name: "Memory", package: "memory"),
                 .product(
                     name: "Memory Allocator",
-                    package: "memory-allocation"
+                    package: "memory"
                 ),
                 .product(
                     name: "POSIX Kernel Descriptor",
