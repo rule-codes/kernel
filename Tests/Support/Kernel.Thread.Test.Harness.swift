@@ -38,14 +38,12 @@ public enum KernelThreadTest {
 
         public func wait(
             until predicate: (State) -> Bool,
-            timeoutSeconds: Int = 5
+            timeout: Swift.Duration = .seconds(5)
         ) throws(Timeout) {
             mutex.lock()
             defer { mutex.unlock() }
 
             if predicate(state) { return }
-
-            let timeout = Duration.seconds(timeoutSeconds)
 
             while !predicate(state) {
                 let signaled = condition.wait(mutex: mutex, timeout: timeout)

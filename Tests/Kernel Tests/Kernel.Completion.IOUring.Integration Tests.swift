@@ -11,7 +11,7 @@
         struct `IOUring Integration Tests` {
 
             @Test func `factory creates valid completion resource`() throws {
-                var completion = try Kernel.Completion.iouring()
+                let completion = try Kernel.Completion.iouring()
 
                 let hasNotification = completion.notification != nil
                 #expect(hasNotification)
@@ -26,7 +26,7 @@
             }
 
             @Test func `nop submit flush drain round-trip`() throws {
-                var completion = try Kernel.Completion.iouring()
+                let completion = try Kernel.Completion.iouring()
 
                 let token = Kernel.Completion.Token(42)
                 let submission = Kernel.Completion.Submission(opcode: .noOperation, token: token)
@@ -56,7 +56,7 @@
             }
 
             @Test func `drain returns correct event count`() throws {
-                var completion = try Kernel.Completion.iouring()
+                let completion = try Kernel.Completion.iouring()
 
                 let sub1 = Kernel.Completion.Submission(opcode: .noOperation, token: .init(1))
                 let sub2 = Kernel.Completion.Submission(opcode: .noOperation, token: .init(2))
@@ -85,7 +85,7 @@
             }
 
             @Test func `submission with drain flag round-trips through submit flush drain`() throws {
-                var completion = try Kernel.Completion.iouring()
+                let completion = try Kernel.Completion.iouring()
 
                 let plain = Kernel.Completion.Submission(opcode: .noOperation, token: .init(10))
                 let drained = Kernel.Completion.Submission(
@@ -119,7 +119,7 @@
             }
 
             @Test func `close tears down without error`() throws {
-                var completion = try Kernel.Completion.iouring()
+                let completion = try Kernel.Completion.iouring()
                 completion.close()
 
             }

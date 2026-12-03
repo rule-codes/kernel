@@ -1,5 +1,4 @@
 public import Kernel
-import ISO_9899_String
 
 #if canImport(Darwin)
     import Darwin
@@ -52,3 +51,34 @@ extension Kernel.Temporary {
         #endif
     }
 }
+
+extension Kernel.Temporary {
+
+    /// Removes the file at `path`, if there is one. A test's cleanup has nothing to report when it is already gone.
+    public static func remove(_ path: Swift.String) {
+        do throws(Path.String.Error<Kernel.File.Delete.Error>) {
+            try Path.scope(path) { file throws(Kernel.File.Delete.Error) in
+                try Kernel.File.Delete.delete(file)
+            }
+        } catch {
+            // Already gone, or never made.
+        }
+    }
+}
+
+#if !os(Windows)
+    extension Kernel.Temporary {
+
+        /// Whether anything is at `path`, without following a final symbolic link.
+        public static func exists(_ path: Swift.String) -> Bool {
+            do throws(Path.String.Error<Kernel.File.Stats.Error>) {
+                try Path.scope(path) { file throws(Kernel.File.Stats.Error) in
+                    _ = try Kernel.File.Stats.lget(path: file)
+                }
+                return true
+            } catch {
+                return false
+            }
+        }
+    }
+#endif

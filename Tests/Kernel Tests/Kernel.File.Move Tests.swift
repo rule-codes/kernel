@@ -47,7 +47,7 @@ extension `Kernel.File.Move Tests` {
         }
 
         static func delete(_ path: Swift.String) {
-            try? Path.scope(path) { try? Kernel.File.Delete.delete($0) }
+            Kernel.Temporary.remove(path)
         }
     }
 
@@ -68,7 +68,7 @@ extension `Kernel.File.Move Tests` {
 
             #expect(error == nil)
             #expect(try `Kernel.File.Move Tests`.Test.inode(destination) == sourceInode)
-            #expect((try? `Kernel.File.Move Tests`.Test.inode(source)) == nil)
+            #expect(!Kernel.Temporary.exists(source))
         }
 
         @Test

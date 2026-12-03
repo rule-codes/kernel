@@ -8,8 +8,15 @@
 
     @testable @_spi(Syscall) import Kernel
 
-    @Suite
-    struct EventIDTests {
+    enum `Kernel.Event.ID Tests` {}
+
+    extension `Kernel.Event.ID Tests` {
+        @Suite struct Test {
+            @Suite struct Unit {}
+        }
+    }
+
+    extension `Kernel.Event.ID Tests`.Test.Unit {
 
         @Test
         func `ID can be created from UInt literal`() {

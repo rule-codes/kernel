@@ -6,7 +6,7 @@
     enum `Loader.Section Tests` {}
 
     extension `Loader.Section Tests` {
-        @Suite struct Tests {
+        @Suite struct Test {
             @Suite struct Unit {
                 @Test func `type metadata sections are discoverable in the loaded image`() {
                     let bounds = Array(Loader.Section.all(.swiftTypeMetadata))

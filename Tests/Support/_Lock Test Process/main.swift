@@ -193,7 +193,7 @@ func printUsage() {
 
 #if !os(Windows)
 
-    func main() throws -> Int32 {
+    func main() throws(Kernel.Lock.Error) -> Int32 {
         guard let args = parseArguments() else {
             return 3
         }
@@ -283,7 +283,7 @@ func printUsage() {
         return 0
     }
 
-    do {
+    do throws(Kernel.Lock.Error) {
         exit(try main())
     } catch {
         writeStderr("Error: \(error)\n")
@@ -292,7 +292,7 @@ func printUsage() {
 
 #else
 
-    func main() throws -> Int32 {
+    func main() throws(Kernel.Lock.Error) -> Int32 {
         guard let args = parseArguments() else {
             return 3
         }
@@ -392,7 +392,7 @@ func printUsage() {
         return 0
     }
 
-    do {
+    do throws(Kernel.Lock.Error) {
         exit(try main())
     } catch {
         writeStderr("Error: \(error)\n")

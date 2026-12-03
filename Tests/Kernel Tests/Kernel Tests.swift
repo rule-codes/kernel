@@ -40,7 +40,11 @@ extension Kernel.Test.Unit {
 
             try Kernel.Close.close(fd)
 
-            try? Kernel.File.Delete.delete(path)
+            do throws(Kernel.File.Delete.Error) {
+                try Kernel.File.Delete.delete(path)
+            } catch {
+                // Cleanup only; the test has already passed.
+            }
         }
     }
 
@@ -52,9 +56,9 @@ extension Kernel.Test.Unit {
             let pathString = "/nonexistent/path/that/does/not/exist/file.txt"
         #endif
 
-        try Path.scope(pathString) { path in
+        _ = try Path.scope(pathString) { path in
             #expect(throws: (any Swift.Error).self) {
-                try Kernel.File.Open.open(
+                _ = try Kernel.File.Open.open(
                     path: path,
                     mode: .read,
                     options: [],
@@ -79,17 +83,21 @@ extension Kernel.Test.Unit {
             )
 
             defer {
-                try? Kernel.File.Delete.delete(path)
+                do throws(Kernel.File.Delete.Error) {
+                    try Kernel.File.Delete.delete(path)
+                } catch {
+                    // Cleanup only; the test has already passed.
+                }
             }
 
             let written = try testData.withUnsafeBytes { buffer in
-                try Kernel.IO.Write.write(fd, from: buffer)
+                try unsafe Kernel.IO.Write.write(fd, from: buffer)
             }
             #expect(written == testData.count)
 
             var readBuffer = [UInt8](repeating: 0, count: testData.count)
             let bytesRead = try readBuffer.withUnsafeMutableBytes { buffer in
-                try Kernel.IO.Read.pread(fd, into: buffer, at: 0)
+                try unsafe Kernel.IO.Read.pread(fd, into: buffer, at: 0)
             }
 
             #expect(bytesRead == testData.count)
@@ -111,12 +119,16 @@ extension Kernel.Test.Unit {
             )
 
             defer {
-                try? Kernel.File.Delete.delete(path)
+                do throws(Kernel.File.Delete.Error) {
+                    try Kernel.File.Delete.delete(path)
+                } catch {
+                    // Cleanup only; the test has already passed.
+                }
             }
 
             var buffer = [UInt8](repeating: 0, count: 100)
             let bytesRead = try buffer.withUnsafeMutableBytes { buf in
-                try Kernel.IO.Read.pread(fd, into: buf, at: 0)
+                try unsafe Kernel.IO.Read.pread(fd, into: buf, at: 0)
             }
 
             #expect(bytesRead == 0)
@@ -137,7 +149,7 @@ extension Kernel.Test.`Edge Case` {
         var buffer = [UInt8](repeating: 0, count: 10)
         #expect(throws: (any Swift.Error).self) {
             try buffer.withUnsafeMutableBytes { buf in
-                try Kernel.IO.Read.read(.invalid, into: buf)
+                try unsafe Kernel.IO.Read.read(.invalid, into: buf)
             }
         }
     }
@@ -147,7 +159,7 @@ extension Kernel.Test.`Edge Case` {
         let data: [UInt8] = [1, 2, 3]
         #expect(throws: (any Swift.Error).self) {
             try data.withUnsafeBytes { buf in
-                try Kernel.IO.Write.write(.invalid, from: buf)
+                try unsafe Kernel.IO.Write.write(.invalid, from: buf)
             }
         }
     }

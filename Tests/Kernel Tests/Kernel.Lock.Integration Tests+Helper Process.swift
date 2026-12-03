@@ -30,7 +30,8 @@
             var directories: [URL] = bundlePaths.map { path in
                 let components = URL(fileURLWithPath: path).pathComponents
                 let bundle = components.lastIndex { $0.hasSuffix(".xctest") }
-                return URL(fileURLWithPath: NSString.path(withComponents: Array(components[..<(bundle ?? components.count - 1)])))
+                let directory = bundle.map { components[..<$0] } ?? components.dropLast()
+                return URL(fileURLWithPath: NSString.path(withComponents: Array(directory)))
             }
             if let builtProductsDirectory = ProcessInfo.processInfo.environment[
                 "BUILT_PRODUCTS_DIR"
@@ -49,11 +50,15 @@
             for configuration in ["debug", "release"] {
                 directories.append(buildRoot.appendingPathComponent(configuration))
             }
-            let contents =
-                (try? FileManager.default.contentsOfDirectory(
+            var contents: [URL] = []
+            do {
+                contents = try FileManager.default.contentsOfDirectory(
                     at: buildRoot,
                     includingPropertiesForKeys: nil
-                )) ?? []
+                )
+            } catch {
+                // No build directory: the other candidates stand.
+            }
             for triple in contents {
                 for configuration in ["debug", "release"] {
                     directories.append(triple.appendingPathComponent(configuration))
@@ -62,13 +67,23 @@
             return directories
         }
 
-        static func runHelper(_ arguments: [Swift.String]) throws -> (status: Int32, output: Swift.String) {
+        struct HelperLaunchFailure: Swift.Error {
+            let path: Swift.String
+        }
+
+        static func runHelper(
+            _ arguments: [Swift.String]
+        ) throws(HelperLaunchFailure) -> (status: Int32, output: Swift.String) {
             let process = Process()
             process.executableURL = URL(fileURLWithPath: helperPath)
             process.arguments = arguments
             let pipe = Pipe()
             process.standardOutput = pipe
-            try process.run()
+            do {
+                try process.run()
+            } catch {
+                throw HelperLaunchFailure(path: helperPath)
+            }
             process.waitUntilExit()
             let outputData = pipe.fileHandleForReading.readDataToEndOfFile()
             return (process.terminationStatus, Swift.String(data: outputData, encoding: .utf8) ?? "")

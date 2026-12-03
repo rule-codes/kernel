@@ -16,7 +16,7 @@
     extension `Kernel.Completion.Lifecycle Tests`.`Completion Lifecycle Tests` {
         @Suite struct `Full Lifecycle` {}
 
-        @Suite struct `Error Propagation` {}
+        @Suite struct `Failure Propagation` {}
 
         @Suite struct `Untargeted Submit` {}
 
@@ -140,7 +140,7 @@
         }
     }
 
-    extension `Kernel.Completion.Lifecycle Tests`.`Completion Lifecycle Tests`.`Error Propagation` {
+    extension `Kernel.Completion.Lifecycle Tests`.`Completion Lifecycle Tests`.`Failure Propagation` {
         @Test
         func `submit propagates submissionQueueFull`() throws {
             let error: Kernel.Completion.Error = .submissionQueueFull

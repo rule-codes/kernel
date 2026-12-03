@@ -11,26 +11,33 @@ extension `Kernel.Lock.Integration Tests` {
     struct `Kernel.Lock Integration` {}
 }
 
-private func createLockFile(prefix: Swift.String) throws -> Swift.String {
-    let pathString = Kernel.Temporary.filePath(prefix: prefix)
-    try Path.scope(pathString) { path in
-        let fd = try Kernel.File.Open.open(
-            path: path,
-            mode: .readWrite,
-            options: [.create, .truncate],
-            permissions: .ownerReadWrite
-        )
-        let data = [UInt8](repeating: 0x78, count: 1024)
-        _ = try data.withUnsafeBytes { buffer in
-            try Kernel.IO.Write.write(fd, from: buffer)
-        }
+private struct LockFileFailure: Swift.Error {}
 
+private func createLockFile(prefix: Swift.String) throws(LockFileFailure) -> Swift.String {
+    let pathString = Kernel.Temporary.filePath(prefix: prefix)
+    do {
+        try Path.scope(pathString) { path in
+            let fd = try Kernel.File.Open.open(
+                path: path,
+                mode: .readWrite,
+                options: [.create, .truncate],
+                permissions: .ownerReadWrite
+            )
+            let data = [UInt8](repeating: 0x78, count: 1024)
+            _ = try data.withUnsafeBytes { buffer in
+                try unsafe Kernel.IO.Write.write(fd, from: buffer)
+            }
+        }
+    } catch {
+        throw LockFileFailure()
     }
     return pathString
 }
 
-private func openForLock(_ pathString: Swift.String) throws -> Kernel.Descriptor {
-    try Path.scope(pathString) { path in
+private func openForLock(
+    _ pathString: Swift.String
+) throws(Path.String.Error<Kernel.File.Open.Error>) -> Kernel.Descriptor {
+    try Path.scope(pathString) { path throws(Kernel.File.Open.Error) in
         try Kernel.File.Open.open(
             path: path,
             mode: .readWrite,
@@ -41,9 +48,7 @@ private func openForLock(_ pathString: Swift.String) throws -> Kernel.Descriptor
 }
 
 private func cleanupLockFile(_ pathString: Swift.String) {
-    try? Path.scope(pathString) { path in
-        try Kernel.File.Delete.delete(path)
-    }
+    Kernel.Temporary.remove(pathString)
 }
 
 extension `Kernel.Lock.Integration Tests`.`Kernel.Lock Integration` {

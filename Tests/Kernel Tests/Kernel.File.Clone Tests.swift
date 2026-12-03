@@ -14,31 +14,31 @@ import Testing
 
     private func createTempFile(prefix: Swift.String, content: Swift.String) -> Swift.String {
         let path = "/tmp/\(prefix)-\(getpid())-\(Int.random(in: 0..<Int.max))"
-        let fd = open(path, O_CREAT | O_WRONLY, 0o644)
+        let fd = unsafe open(path, O_CREAT | O_WRONLY, 0o644)
         guard fd >= 0 else { return path }
         defer { close(fd) }
 
         _ = content.withCString { ptr in
-            write(fd, ptr, content.count)
+            unsafe write(fd, ptr, content.count)
         }
 
         return path
     }
 
     private func readFileContent(_ path: Swift.String) -> Swift.String? {
-        let fd = open(path, O_RDONLY)
+        let fd = unsafe open(path, O_RDONLY)
         guard fd >= 0 else { return nil }
         defer { close(fd) }
 
-        var buffer = [CChar](repeating: 0, count: 4096)
-        let bytesRead = read(fd, &buffer, buffer.count - 1)
+        var buffer = [UInt8](repeating: 0, count: 4096)
+        let bytesRead = unsafe read(fd, &buffer, buffer.count)
         guard bytesRead > 0 else { return nil }
 
-        return Swift.String(cString: buffer)
+        return Swift.String(decoding: buffer[..<bytesRead], as: UTF8.self)
     }
 
     private func cleanup(_ path: Swift.String) {
-        _ = path.withCString { unlink($0) }
+        _ = path.withCString { unsafe unlink($0) }
     }
 #endif
 
@@ -156,7 +156,7 @@ extension `Kernel.File.Clone Tests`.Test.Unit {
                 { (error: E) in
                     #expect(error.body != nil)
                 },
-                { () throws(E) in
+                from: { () throws(E) in
                     _ = try Path.scope("/nonexistent/path/that/does/not/exist") {
                         path throws(Darwin.Kernel.File.Clone.Error.Syscall) in
                         try Darwin.Kernel.File.Clone.Capability.probe(at: path)
@@ -277,7 +277,7 @@ extension `Kernel.File.Clone Tests`.Test.Unit {
             #expect(result == .reflinked || result == .copied)
 
             var statBuf = stat()
-            let statResult = dest.withCString { stat($0, &statBuf) }
+            let statResult = dest.withCString { unsafe stat($0, &statBuf) }
             #expect(statResult == 0)
             #expect(Int(statBuf.st_size) == size)
         }
@@ -305,7 +305,7 @@ extension `Kernel.File.Clone Tests`.Test.Unit {
             #expect(result == .copied)
 
             var statBuf = stat()
-            let statResult = dest.withCString { stat($0, &statBuf) }
+            let statResult = dest.withCString { unsafe stat($0, &statBuf) }
             #expect(statResult == 0)
             #expect(statBuf.st_size == 0)
         }
@@ -330,7 +330,7 @@ extension `Kernel.File.Clone Tests`.Test.Unit {
                 { (error: E) in
                     #expect(error.body == .destinationExists)
                 },
-                { () throws(E) in
+                from: { () throws(E) in
                     _ = try Path.scope(source, dest) {
                         srcPath,
                         dstPath throws(Kernel.File.Clone.Error) in
@@ -354,7 +354,7 @@ extension `Kernel.File.Clone Tests`.Test.Unit {
             let source = createTempFile(prefix: "clone-src", content: "Source content")
             let missing = "/tmp/clone-missing-\(getpid())-\(Int.random(in: 0..<Int.max))"
             let dest = "/tmp/clone-dst-\(getpid())-\(Int.random(in: 0..<Int.max))"
-            #expect(symlink(missing, dest) == 0)
+            #expect(unsafe symlink(missing, dest) == 0)
 
             defer {
                 cleanup(source)
@@ -368,7 +368,7 @@ extension `Kernel.File.Clone Tests`.Test.Unit {
                 { (error: E) in
                     #expect(error.body == .destinationExists)
                 },
-                { () throws(E) in
+                from: { () throws(E) in
                     _ = try Path.scope(source, dest) {
                         srcPath,
                         dstPath throws(Kernel.File.Clone.Error) in
@@ -382,8 +382,8 @@ extension `Kernel.File.Clone Tests`.Test.Unit {
             )
 
             var statBuf = stat()
-            #expect(missing.withCString { lstat($0, &statBuf) } != 0)
-            #expect(dest.withCString { lstat($0, &statBuf) } == 0)
+            #expect(missing.withCString { unsafe lstat($0, &statBuf) } != 0)
+            #expect(dest.withCString { unsafe lstat($0, &statBuf) } == 0)
             #expect((statBuf.st_mode & S_IFMT) == S_IFLNK)
         }
 
@@ -398,7 +398,7 @@ extension `Kernel.File.Clone Tests`.Test.Unit {
                 { (error: E) in
                     #expect(error.body == .sourceNotFound)
                 },
-                { () throws(E) in
+                from: { () throws(E) in
                     _ = try Path.scope(source, dest) {
                         srcPath,
                         dstPath throws(Kernel.File.Clone.Error) in

@@ -18,96 +18,123 @@
             }
         }
 
-        public static func createTempFile(prefix: Swift.String = "io-test") throws -> TempFile {
+        public static func createTempFile(prefix: Swift.String = "io-test") throws(TempFileError) -> TempFile {
             let pathString = Kernel.Temporary.filePath(prefix: prefix)
-            let fd = try Path.scope(pathString) { path in
-                try Kernel.File.Open.open(
-                    path: path,
-                    mode: .readWrite,
-                    options: [.create, .truncate, .exclusive],
-                    permissions: .ownerReadWrite
-                )
+            do throws(Path.String.Error<Kernel.File.Open.Error>) {
+                let fd = try Path.scope(pathString) { path throws(Kernel.File.Open.Error) in
+                    try Kernel.File.Open.open(
+                        path: path,
+                        mode: .readWrite,
+                        options: [.create, .truncate, .exclusive],
+                        permissions: .ownerReadWrite
+                    )
+                }
+                return TempFile(path: pathString, descriptor: fd)
+            } catch {
+                throw TempFileError()
             }
-            return TempFile(path: pathString, descriptor: fd)
         }
 
-        public static func createTempFileWithContent(_ content: Swift.String, prefix: Swift.String = "io-test") throws -> TempFile {
+        public static func createTempFileWithContent(
+            _ content: Swift.String,
+            prefix: Swift.String = "io-test"
+        ) throws(TempFileError) -> TempFile {
             let tempFile = try createTempFile(prefix: prefix)
-            var contentBytes = Array(content.utf8)
-            _ = try? contentBytes.withUnsafeMutableBytes { ptr in
-                try unsafe POSIX.Kernel.IO.Write.write(tempFile.descriptor, from: UnsafeRawBufferPointer(ptr))
-            }
+            try write(content, to: tempFile.descriptor)
             return tempFile
         }
 
         public static func cleanupTempFile(_ tempFile: borrowing TempFile) {
-            try? Path.scope(tempFile.path) { p in
-                try Kernel.File.Delete.delete(p)
-            }
-        }
-
-        public static func withTempFile<R>(
-            prefix: Swift.String = "io-test",
-            _ body: (borrowing Path.Borrowed, borrowing Kernel.Descriptor) throws -> R
-        ) throws -> R {
-            let pathString = Kernel.Temporary.filePath(prefix: prefix)
-            return try Path.scope(pathString) { path in
-                let fd = try Kernel.File.Open.open(
-                    path: path,
-                    mode: .readWrite,
-                    options: [.create, .truncate, .exclusive],
-                    permissions: .ownerReadWrite
-                )
-                defer {
-
-                    try? Kernel.File.Delete.delete(path)
+            do throws(Path.String.Error<Kernel.File.Delete.Error>) {
+                try Path.scope(tempFile.path) { p throws(Kernel.File.Delete.Error) in
+                    try Kernel.File.Delete.delete(p)
                 }
-                return try body(path, fd)
+            } catch {
+                // The file may already be gone; cleanup has nothing to report.
             }
         }
 
-        public static func withTempFile<R>(
+        /// A failure of `withTempFile`: the temporary file could not be made, or the body threw.
+        public enum Failure<Body: Swift.Error>: Swift.Error {
+            case setup
+            case body(Body)
+        }
+
+        public static func withTempFile<R, E: Swift.Error>(
+            prefix: Swift.String = "io-test",
+            _ body: (borrowing Path.Borrowed, borrowing Kernel.Descriptor) throws(E) -> R
+        ) throws(Failure<E>) -> R {
+            try withTempFileForHandle(prefix: prefix, body)
+        }
+
+        public static func withTempFile<R, E: Swift.Error>(
             content: Swift.String,
             prefix: Swift.String = "io-test",
-            _ body: (borrowing Path.Borrowed, borrowing Kernel.Descriptor) throws -> R
-        ) throws -> R {
-            try withTempFile(prefix: prefix) { path, fd in
-                var contentBytes = Array(content.utf8)
-                _ = try? contentBytes.withUnsafeMutableBytes { ptr in
-                    try unsafe POSIX.Kernel.IO.Write.write(fd, from: UnsafeRawBufferPointer(ptr))
+            _ body: (borrowing Path.Borrowed, borrowing Kernel.Descriptor) throws(E) -> R
+        ) throws(Failure<E>) -> R {
+            try withTempFileForHandle(content: content, prefix: prefix, body)
+        }
+
+        public static func withTempFileForHandle<R, E: Swift.Error>(
+            content: Swift.String? = nil,
+            prefix: Swift.String = "handle-test",
+            _ body: (borrowing Path.Borrowed, borrowing Kernel.File.Descriptor) throws(E) -> R
+        ) throws(Failure<E>) -> R {
+            let pathString = Kernel.Temporary.filePath(prefix: prefix)
+            do throws(Path.String.Error<Failure<E>>) {
+                return try Path.scope(pathString) { path throws(Failure<E>) in
+                    let fd: Kernel.Descriptor
+                    do throws(Kernel.File.Open.Error) {
+                        fd = try Kernel.File.Open.open(
+                            path: path,
+                            mode: .readWrite,
+                            options: [.create, .truncate, .exclusive],
+                            permissions: .ownerReadWrite
+                        )
+                    } catch {
+                        throw .setup
+                    }
+                    defer {
+                        do throws(Kernel.File.Delete.Error) {
+                            try Kernel.File.Delete.delete(path)
+                        } catch {
+                            // The body may have removed the file; cleanup has nothing to report.
+                        }
+                    }
+                    if let content {
+                        do throws(TempFileError) {
+                            try write(content, to: fd)
+                        } catch {
+                            throw .setup
+                        }
+                    }
+                    do throws(E) {
+                        return try body(path, fd)
+                    } catch {
+                        throw .body(error)
+                    }
                 }
-                return try body(path, fd)
+            } catch {
+                switch error {
+                case .conversion: throw .setup
+                case .body(let failure): throw failure
+                }
             }
         }
 
-        public static func withTempFileForHandle<R>(
-            content: Swift.String? = nil,
-            prefix: Swift.String = "handle-test",
-            _ body: (borrowing Path.Borrowed, borrowing Kernel.File.Descriptor) throws -> R
-        ) throws -> R {
-            let pathString = Kernel.Temporary.filePath(prefix: prefix)
-            return try Path.scope(pathString) { path in
-                let fd = try Kernel.File.Open.open(
-                    path: path,
-                    mode: .readWrite,
-                    options: [.create, .truncate, .exclusive],
-                    permissions: .ownerReadWrite
-                )
-
-                if let content {
-                    var contentBytes = Array(content.utf8)
-                    _ = try? contentBytes.withUnsafeMutableBytes { ptr in
-                        try unsafe POSIX.Kernel.IO.Write.write(fd, from: UnsafeRawBufferPointer(ptr))
-                    }
+        private static func write(
+            _ content: Swift.String,
+            to descriptor: borrowing Kernel.Descriptor
+        ) throws(TempFileError) {
+            let written = Array(content.utf8).withUnsafeBytes { buffer in
+                do throws(POSIX.Kernel.IO.Write.Error) {
+                    try unsafe POSIX.Kernel.IO.Write.writeAll(descriptor, from: buffer)
+                    return true
+                } catch {
+                    return false
                 }
-
-                defer {
-
-                    try? Kernel.File.Delete.delete(path)
-                }
-
-                return try body(path, fd)
             }
+            guard written else { throw TempFileError() }
         }
     }
 

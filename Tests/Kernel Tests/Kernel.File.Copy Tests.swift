@@ -8,9 +8,7 @@ enum `Kernel.File.Copy Tests` {}
 extension `Kernel.File.Copy Tests` {
     @Suite struct Test {
         @Suite struct Unit {}
-        #if !os(Windows)
-            @Suite struct `Edge Case` {}
-        #endif
+        @Suite struct `Edge Case` {}
     }
 }
 
@@ -38,7 +36,7 @@ extension `Kernel.File.Copy Tests` {
             try Path.scope(target, source) { targetPath, sourcePath in
                 try Kernel.Link.Symbolic.create(target: targetPath, at: sourcePath)
             }
-            defer { try? Path.scope(source) { try? Kernel.File.Delete.delete($0) } }
+            defer { Kernel.Temporary.remove(source) }
 
             try Path.scope(source, destination) { sourcePath, destinationPath in
                 try Kernel.File.Copy.copy(
@@ -47,7 +45,7 @@ extension `Kernel.File.Copy Tests` {
                     options: .init(overwrite: false, copyAttributes: false, followSymlinks: false)
                 )
             }
-            defer { try? Path.scope(destination) { try? Kernel.File.Delete.delete($0) } }
+            defer { Kernel.Temporary.remove(destination) }
 
             let readBackTarget = try Path.scope(destination) { destinationPath in
                 Swift.String(try Kernel.Link.Symbolic.readTarget(at: destinationPath))
@@ -70,7 +68,7 @@ extension `Kernel.File.Copy Tests` {
             try Path.scope(target, source) { targetPath, sourcePath in
                 try Kernel.Link.Symbolic.create(target: targetPath, at: sourcePath)
             }
-            defer { try? Path.scope(source) { try? Kernel.File.Delete.delete($0) } }
+            defer { Kernel.Temporary.remove(source) }
 
             typealias E = Path.String.Error<Kernel.File.Copy.Error>
 
@@ -78,7 +76,7 @@ extension `Kernel.File.Copy Tests` {
                 { (error: E) in
                     #expect(error.body != nil)
                 },
-                { () throws(E) in
+                from: { () throws(E) in
                     try Path.scope(source, destination) {
                         sourcePath,
                         destinationPath throws(Kernel.File.Copy.Error) in
@@ -96,7 +94,7 @@ extension `Kernel.File.Copy Tests` {
             )
 
             let destinationExists =
-                (try? Path.scope(destination) { try? Kernel.File.Stats.lget(path: $0) }) != nil
+                Kernel.Temporary.exists(destination)
             #expect(!destinationExists)
         }
     }

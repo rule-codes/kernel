@@ -9,7 +9,7 @@ public final class LockedBox<T> {
         self.lock = .init()
     }
 
-    public func withLock<R>(_ body: (inout T) throws -> R) rethrows -> R {
+    public func withLock<R, E: Swift.Error>(_ body: (inout T) throws(E) -> R) throws(E) -> R {
         lock.lock()
         defer { lock.unlock() }
         return try body(&value)

@@ -6,7 +6,7 @@
     enum `Loader Tests` {}
 
     extension `Loader Tests` {
-        @Suite struct Tests {
+        @Suite struct Test {
 
             fileprivate struct MetadataDiscoveryProbe {}
 
@@ -16,7 +16,7 @@
 
                     #if canImport(Darwin) || os(Linux)
                         #expect(
-                            found.contains { $0 == `Loader Tests`.Tests.MetadataDiscoveryProbe.self },
+                            found.contains { $0 == `Loader Tests`.Test.MetadataDiscoveryProbe.self },
                             "The probe type must be recoverable from the type metadata section"
                         )
                     #else

@@ -65,7 +65,7 @@ extension Path.String {
             typealias E = Path.String.Conversion.Error
             expectThrows(
                 { (error: E) in #expect(error == .interiorNUL(index: 0)) },
-                { () throws(E) in _ = try Path.scope("\0/tmp/file") { _ in () } }
+                from: { () throws(E) in _ = try Path.scope("\0/tmp/file") { _ in () } }
             )
         }
 
@@ -74,7 +74,7 @@ extension Path.String {
             typealias E = Path.String.Conversion.Error
             expectThrows(
                 { (error: E) in #expect(error == .interiorNUL(index: 0)) },
-                { () throws(E) in _ = try Path.scope("/tmp/\0file") { _ in () } }
+                from: { () throws(E) in _ = try Path.scope("/tmp/\0file") { _ in () } }
             )
         }
 
@@ -83,7 +83,7 @@ extension Path.String {
             typealias E = Path.String.Conversion.Error
             expectThrows(
                 { (error: E) in #expect(error == .interiorNUL(index: 0)) },
-                { () throws(E) in _ = try Path.scope("/tmp/file\0") { _ in () } }
+                from: { () throws(E) in _ = try Path.scope("/tmp/file\0") { _ in () } }
             )
         }
     }
@@ -100,7 +100,7 @@ extension Path.String {
                     #expect(error.conversion == .interiorNUL(index: 0))
                     #expect(error.body == nil)
                 },
-                { () throws(E) in
+                from: { () throws(E) in
                     _ = try Path.scope("\0/tmp/file") {
                         (_: borrowing Path.Borrowed) throws(Dummy) in
                         ()
@@ -118,7 +118,7 @@ extension Path.String {
                     #expect(error.body == .boom)
                     #expect(error.conversion == nil)
                 },
-                { () throws(E) in
+                from: { () throws(E) in
                     _ = try Path.scope("/tmp/x") { (_: borrowing Path.Borrowed) throws(Body) in
                         throw .boom
                     }
@@ -146,7 +146,7 @@ extension Path.String {
             typealias E = Path.String.Conversion.Error
             expectThrows(
                 { (error: E) in #expect(error == .interiorNUL(index: 0)) },
-                { () throws(E) in _ = try Path.scope("bad\0path", "/valid") { _, _ in () } }
+                from: { () throws(E) in _ = try Path.scope("bad\0path", "/valid") { _, _ in () } }
             )
         }
 
@@ -155,7 +155,7 @@ extension Path.String {
             typealias E = Path.String.Conversion.Error
             expectThrows(
                 { (error: E) in #expect(error == .interiorNUL(index: 1)) },
-                { () throws(E) in _ = try Path.scope("/valid", "bad\0path") { _, _ in () } }
+                from: { () throws(E) in _ = try Path.scope("/valid", "bad\0path") { _, _ in () } }
             )
         }
     }
@@ -178,7 +178,7 @@ extension Path.String {
             typealias E = Path.String.Conversion.Error
             expectThrows(
                 { (error: E) in #expect(error == .interiorNUL(index: 0)) },
-                { () throws(E) in _ = try Path.scope("bad\0", "/b", "/c") { _, _, _ in () } }
+                from: { () throws(E) in _ = try Path.scope("bad\0", "/b", "/c") { _, _, _ in () } }
             )
         }
 
@@ -187,7 +187,7 @@ extension Path.String {
             typealias E = Path.String.Conversion.Error
             expectThrows(
                 { (error: E) in #expect(error == .interiorNUL(index: 1)) },
-                { () throws(E) in _ = try Path.scope("/a", "bad\0", "/c") { _, _, _ in () } }
+                from: { () throws(E) in _ = try Path.scope("/a", "bad\0", "/c") { _, _, _ in () } }
             )
         }
 
@@ -196,7 +196,7 @@ extension Path.String {
             typealias E = Path.String.Conversion.Error
             expectThrows(
                 { (error: E) in #expect(error == .interiorNUL(index: 2)) },
-                { () throws(E) in _ = try Path.scope("/a", "/b", "bad\0") { _, _, _ in () } }
+                from: { () throws(E) in _ = try Path.scope("/a", "/b", "bad\0") { _, _, _ in () } }
             )
         }
     }
