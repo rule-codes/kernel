@@ -124,7 +124,7 @@
                 uring.next.entry.close(target: uringTarget, data: data)
 
             case .accept:
-                uring.next.entry.accept(
+                unsafe uring.next.entry.accept(
                     target: uringTarget,
                     addr: nil,
                     length: nil,

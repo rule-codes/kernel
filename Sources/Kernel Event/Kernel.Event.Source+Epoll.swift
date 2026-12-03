@@ -88,6 +88,8 @@
                 final class State {
                     let epoll: Linux.Kernel.Event.Poll
 
+                    // SAFETY: only `close` writes it after init, and `Source.close()` consumes the source,
+                    // so no `poll` or `wakeup` can run at the same time.
                     nonisolated(unsafe) var eventfd: Linux.Kernel.Event.Descriptor?
                     var rawEvents: [RawEvent]
 
@@ -97,7 +99,7 @@
                         maxEvents: Int
                     ) {
                         self.epoll = epoll
-                        self.eventfd = consume eventfd
+                        unsafe (self.eventfd = consume eventfd)
                         self.rawEvents = [RawEvent](
                             repeating: RawEvent(events: .init(rawValue: 0)),
                             count: maxEvents
@@ -235,8 +237,7 @@
                         guard count > 0 else { return 0 }
 
                         var writeIdx = 0
-                        for i in 0..<count {
-                            let raw = state.rawEvents[i]
+                        for raw in state.rawEvents.prefix(count) {
                             guard let id = Kernel.Event.ID(pollData: raw.data) else { continue }
                             let (interest, flags) = normalize(raw.events)
                             guard writeIdx < output.count else { break }
@@ -250,7 +251,7 @@
                         return writeIdx
                     },
                     close: {
-                        state.eventfd = nil
+                        unsafe (state.eventfd = nil)
 
                     }
                 )

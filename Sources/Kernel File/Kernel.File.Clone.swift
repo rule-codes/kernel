@@ -12,11 +12,6 @@ extension Kernel.File.Clone.Capability {
     }
 }
 
-extension Kernel.File.Clone {
-
-    public enum Metadata {}
-}
-
 #if os(macOS)
     internal import Darwin_Kernel
 #elseif os(Linux)

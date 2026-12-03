@@ -56,6 +56,8 @@
 
                 final class Shared {
 
+                    // WHY: `Registration` is ~Copyable; only the Dictionary module's `Dictionary` holds it.
+                    // swiftlint:disable:next syntactic_sugar
                     typealias Registry = Dictionary::Dictionary<
                         Kernel.Event.ID, Registration
                     >

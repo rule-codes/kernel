@@ -69,8 +69,6 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/ietf-rfc-4122", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-9562", branch: "main"),
         .package(url: "https://github.com/rule-codes/loader-vocabulary", branch: "main"),
-        .package(url: "https://github.com/rule-codes/serializer", branch: "main", traits: ["Either", "Map", "Pair", "Repetition", "Always", "Byte"]),
-        .package(url: "https://github.com/rule-codes/parser", branch: "main", traits: ["Map", "IteratorLeaves", "Product", "Skip", "Append", "Either", "Iterator"]),
         .package(
             url: "https://github.com/rule-codes/clock",
             branch: "main"
@@ -174,7 +172,6 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/linux", branch: "main", traits: [.trait(name: "Loader", condition: .when(traits: ["Loader"]))]),
         .package(url: "https://github.com/rule-codes/windows", branch: "main"),
         .package(url: "https://github.com/rule-codes/microsoft-windows-32", branch: "main"),
-        .package(url: "https://github.com/rule-codes/iso-9899", branch: "main"),
         .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
     ],
     targets: [
@@ -484,14 +481,7 @@ let package = Package(
         .target(
             name: "Kernel Test Support",
             dependencies: [
-                .target(name: "Kernel"),
-                .product(name: "ISO 9899 String", package: "iso-9899"),
-                .product(name: "Binary", package: "binary"),
-                .product(
-                    name: "POSIX Kernel Descriptor",
-                    package: "posix",
-                    condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])
-                ),
+                .target(name: "Kernel")
             ],
             path: "Tests/Support",
             exclude: ["_Lock Test Process"]
@@ -588,17 +578,14 @@ let package = Package(
 )
 
 for target in package.targets where ![.system, .binary, .plugin, .macro].contains(target.type) {
-    let ecosystem: [SwiftSetting] = [
-        .strictMemorySafety(),
-        .enableUpcomingFeature("ExistentialAny"),
-        .enableUpcomingFeature("InternalImportsByDefault"),
-        .enableUpcomingFeature("MemberImportVisibility"),
-        .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
-        .enableExperimentalFeature("Lifetimes"),
-        .enableUpcomingFeature("InferIsolatedConformances"),
-    ]
-
-    let package: [SwiftSetting] = []
-
-    target.swiftSettings = (target.swiftSettings ?? []) + ecosystem + package
+    target.swiftSettings =
+        (target.swiftSettings ?? []) + [
+            .strictMemorySafety(),
+            .enableUpcomingFeature("ExistentialAny"),
+            .enableUpcomingFeature("InternalImportsByDefault"),
+            .enableUpcomingFeature("MemberImportVisibility"),
+            .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
+            .enableUpcomingFeature("InferIsolatedConformances"),
+            .enableExperimentalFeature("Lifetimes"),
+        ]
 }

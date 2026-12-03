@@ -102,7 +102,7 @@ extension Kernel.Thread.Affinity {
     ) throws(Kernel.Thread.Affinity.Error) -> Set<Int> {
         #if os(Linux) || os(Windows)
             guard case .nonUniform(let nodes) = CPU.NUMA.state,
-                let match = nodes.first(where: { Int(bitPattern: $0.id.underlying.rawValue) == node })
+                let match = nodes.first(where: { Int(bitPattern: $0.id.underlying) == node })
             else {
                 throw .invalidNode(node)
             }

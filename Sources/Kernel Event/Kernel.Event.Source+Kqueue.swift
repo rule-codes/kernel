@@ -236,8 +236,7 @@
                         guard count > 0 else { return 0 }
 
                         var writeIdx = 0
-                        for i in 0..<count {
-                            let raw = state.rawEvents[i]
+                        for raw in state.rawEvents.prefix(count) {
                             if raw.filter == .user { continue }
 
                             let id = raw.data.map { UInt(truncatingIfNeeded: $0) }.retag(

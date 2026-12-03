@@ -15,6 +15,8 @@ extension Kernel.Thread.Trap {
         _ body: @escaping @Sendable () -> Void
     ) -> Kernel.Thread.Handle {
         do throws(Kernel.Thread.Error) { return try Kernel.Thread.spawn(body) } catch {
+            // swift-linter:disable:next fatal error outside tests
+            // REASON: `trap` is the spelling of `spawn` that stops the process when no thread can be made.
             fatalError(error.description)
         }
     }
@@ -25,6 +27,8 @@ extension Kernel.Thread.Trap {
         _ body: @escaping @Sendable (consuming T) -> Void
     ) -> Kernel.Thread.Handle {
         do throws(Kernel.Thread.Error) { return try Kernel.Thread.spawn(value, body) } catch {
+            // swift-linter:disable:next fatal error outside tests
+            // REASON: `trap` is the spelling of `spawn` that stops the process when no thread can be made.
             fatalError(error.description)
         }
     }

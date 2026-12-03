@@ -271,6 +271,7 @@
             let total = buffer.count
 
             while written < total {
+                // WHY: write(2) takes a raw pointer; this is the unwritten tail of the caller's buffer.
                 let remaining = unsafe UnsafeRawBufferPointer(
                     start: baseAddress.advanced(by: written),
                     count: total - written
