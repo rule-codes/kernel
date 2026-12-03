@@ -136,14 +136,7 @@ let package = Package(
             url: "https://github.com/rule-codes/hash-table",
             branch: "main"
         ),
-        .package(
-            url: "https://github.com/rule-codes/buffer",
-            branch: "main"
-        ),
-        .package(
-            url: "https://github.com/rule-codes/buffer-linear",
-            branch: "main"
-        ),
+        .package(url: "https://github.com/rule-codes/buffer", branch: "main", traits: ["Linear"]),
         .package(
             url: "https://github.com/rule-codes/storage",
             branch: "main",
@@ -322,20 +315,10 @@ let package = Package(
                 .product(name: "Dictionary", package: "dictionary"),
                 .product(name: "Hash Indexed Primitive", package: "hash-table"),
                 .product(name: "Buffer", package: "buffer"),
-                .product(
-                    name: "Buffer Linear Primitive",
-                    package: "buffer-linear"
-                ),
-                .product(
-                    name: "Buffer Linear",
-                    package: "buffer-linear"
-                ),
+                .product(name: "Buffer Linear", package: "buffer"),
                 .product(name: "Storage", package: "storage"),
                 .product(name: "Memory", package: "memory"),
-                .product(
-                    name: "Memory Allocator",
-                    package: "memory"
-                ),
+                .product(name: "Memory Allocator", package: "memory"),
                 .product(
                     name: "POSIX Kernel Descriptor",
                     package: "posix",
@@ -502,10 +485,7 @@ let package = Package(
                 .target(name: "Kernel Event"),
                 .target(name: "Kernel Completion"),
                 .target(name: "Kernel Test Support"),
-                .product(
-                    name: "Tagged",
-                    package: "tagged"
-                ),
+                .product(name: "Tagged", package: "tagged"),
                 .product(name: "Standard Library Extensions", package: "standard-library-extensions"),
                 .product(name: "Error", package: "error"),
                 .product(name: "Path", package: "path"),

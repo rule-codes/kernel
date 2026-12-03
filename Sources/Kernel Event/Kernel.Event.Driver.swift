@@ -2,7 +2,6 @@
     import Dictionary
     import Hash_Indexed_Primitive
     import Buffer
-    import Buffer_Linear_Primitive
     import Buffer_Linear
     import Storage
     import Memory
