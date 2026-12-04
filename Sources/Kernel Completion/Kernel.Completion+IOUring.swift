@@ -128,14 +128,14 @@
                     target: uringTarget,
                     addr: nil,
                     length: nil,
-                    flags: [],
-                    data: data
+                    data: data,
+                    flags: []
                 )
 
             case .synchronize:
                 uring.next.entry.fsync(
                     target: uringTarget,
-                    datasync: false,
+                    scope: .all,
                     data: data
                 )
 
@@ -150,8 +150,8 @@
                     target: uringTarget,
                     buffer: unsafe UnsafeRawPointer(address),
                     length: .init(length),
-                    flags: [],
-                    data: data
+                    data: data,
+                    flags: []
                 )
 
             case .receive(let address, let length):
@@ -159,8 +159,8 @@
                     target: uringTarget,
                     buffer: unsafe UnsafeMutableRawPointer(address),
                     length: .init(length),
-                    flags: [],
-                    data: data
+                    data: data,
+                    flags: []
                 )
 
             case .connect(let address, let length):
@@ -184,7 +184,7 @@
                     events: Linux.Kernel.Event.Poll.Events(
                         interest: Linux.Kernel.Event.Interest(events)
                     ),
-                    multishot: false,
+                    delivery: .single,
                     trigger: .edge,
                     data: data
                 )

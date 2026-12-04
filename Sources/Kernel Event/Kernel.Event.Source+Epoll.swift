@@ -1,6 +1,7 @@
 #if !os(Windows)
     #if os(Linux)
 
+        import Cardinal
         import Linux_Kernel_Event
 
         private typealias RawEvent = Linux.Kernel.Event.Poll.Event
@@ -220,13 +221,15 @@
                         let count: Int
                         do throws(Linux.Kernel.Event.Poll.Error) {
                             if requestCount == state.rawEvents.count {
-                                count = try state.epoll.poll(
-                                    events: &state.rawEvents,
-                                    timeout: timeout
+                                count = Int(
+                                    bitPattern: try state.epoll.poll(
+                                        events: &state.rawEvents,
+                                        timeout: timeout
+                                    )
                                 )
                             } else {
                                 var scratch = Array(state.rawEvents[0..<requestCount])
-                                count = try state.epoll.poll(events: &scratch, timeout: timeout)
+                                count = Int(bitPattern: try state.epoll.poll(events: &scratch, timeout: timeout))
                                 state.rawEvents.replaceSubrange(0..<requestCount, with: scratch)
                             }
                         } catch {

@@ -15,6 +15,7 @@ extension Kernel.File.Clone.Capability {
 #if os(macOS)
     internal import Darwin_Kernel
 #elseif os(Linux)
+    internal import ISO_9945
     internal import Linux_Kernel_File
 #endif
 
@@ -269,7 +270,7 @@ extension Kernel.File.Clone {
 
         private static func getSize(
             _ path: borrowing Path.Borrowed
-        ) throws(Kernel.File.Clone.Error) -> Int {
+        ) throws(Kernel.File.Clone.Error) -> ISO.`9945`.Kernel.File.Size {
             do throws(Linux.Kernel.File.Clone.Error.Syscall) {
                 return try Linux.Kernel.File.Clone.Metadata.size(at: path)
             } catch {
