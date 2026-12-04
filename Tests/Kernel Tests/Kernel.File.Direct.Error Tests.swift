@@ -13,7 +13,7 @@ extension `Kernel.File.Direct.Error Tests` {
 }
 
 extension `Kernel.File.Direct.Error Tests`.Test {
-    @Suite struct EdgeCase {}
+    @Suite struct `Edge Case` {}
 }
 
 extension `Kernel.File.Direct.Error Tests`.Test.Unit {
@@ -157,7 +157,7 @@ extension `Kernel.File.Direct.Error Tests`.Test.Unit {
     }
 }
 
-extension `Kernel.File.Direct.Error Tests`.Test.EdgeCase {
+extension `Kernel.File.Direct.Error Tests`.Test.`Edge Case` {
     @Test
     func `all simple cases are distinct`() {
         let cases: [Kernel.File.Direct.Error] = [
@@ -207,7 +207,7 @@ extension `Kernel.File.Direct.Error Tests`.Test.EdgeCase {
         import Musl
     #endif
 
-    extension `Kernel.File.Direct.Error Tests`.Test.EdgeCase {
+    extension `Kernel.File.Direct.Error Tests`.Test.`Edge Case` {
         @Test
         func `alignment violation reports EINVAL per open(2) O_DIRECT and POSIX.1-2024 read`() {
             let error = Kernel.File.Direct.Error(from: .alignmentViolation(operation: .read))

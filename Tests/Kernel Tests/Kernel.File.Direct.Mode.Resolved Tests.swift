@@ -12,7 +12,7 @@ extension `Kernel.File.Direct.Mode.Resolved Tests` {
 }
 
 extension `Kernel.File.Direct.Mode.Resolved Tests`.Test {
-    @Suite struct EdgeCase {}
+    @Suite struct `Edge Case` {}
 }
 
 extension `Kernel.File.Direct.Mode.Resolved Tests`.Test.Unit {
@@ -61,7 +61,7 @@ extension `Kernel.File.Direct.Mode.Resolved Tests`.Test.Unit {
     }
 }
 
-extension `Kernel.File.Direct.Mode.Resolved Tests`.Test.EdgeCase {
+extension `Kernel.File.Direct.Mode.Resolved Tests`.Test.`Edge Case` {
     @Test
     func `all resolved modes are distinct`() {
         let cases: [Kernel.File.Direct.Mode.Resolved] = [

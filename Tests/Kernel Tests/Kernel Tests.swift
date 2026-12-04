@@ -22,7 +22,7 @@ extension Kernel.Test.Unit {
 
     @Test
     func `open and close file`() throws {
-        let pathString = Kernel.Temporary.filePath(prefix: "kernel-test")
+        let pathString = Kernel.Temporary.path(prefix: "kernel-test")
 
         try Path.scope(pathString) { path in
 
@@ -70,7 +70,7 @@ extension Kernel.Test.Unit {
 
     @Test
     func `write and read data`() throws {
-        let pathString = Kernel.Temporary.filePath(prefix: "kernel-test-rw")
+        let pathString = Kernel.Temporary.path(prefix: "kernel-test-rw")
         let testData: [UInt8] = [0x48, 0x65, 0x6C, 0x6C, 0x6F]
 
         try Path.scope(pathString) { path in
@@ -107,7 +107,7 @@ extension Kernel.Test.Unit {
 
     @Test
     func `read returns 0 on EOF`() throws {
-        let pathString = Kernel.Temporary.filePath(prefix: "kernel-test-eof")
+        let pathString = Kernel.Temporary.path(prefix: "kernel-test-eof")
 
         try Path.scope(pathString) { path in
 

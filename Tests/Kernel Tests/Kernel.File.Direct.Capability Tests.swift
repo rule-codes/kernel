@@ -12,7 +12,7 @@ extension `Kernel.File.Direct.Capability Tests` {
 }
 
 extension `Kernel.File.Direct.Capability Tests`.Test {
-    @Suite struct EdgeCase {}
+    @Suite struct `Edge Case` {}
 }
 
 extension `Kernel.File.Direct.Capability Tests`.Test.Unit {
@@ -92,7 +92,7 @@ extension `Kernel.File.Direct.Capability Tests`.Test.Unit {
         let alignment = Kernel.File.Direct.Requirements.Alignment(uniform: .`4096`)
         let capability = Kernel.File.Direct.Capability.directSupported(alignment)
         #expect(capability.alignment != nil)
-        #expect(capability.alignment?.bufferAlignment == .`4096`)
+        #expect(capability.alignment?.buffer.required == .`4096`)
     }
 
     @Test
@@ -125,7 +125,7 @@ extension `Kernel.File.Direct.Capability Tests`.Test.Unit {
     }
 }
 
-extension `Kernel.File.Direct.Capability Tests`.Test.EdgeCase {
+extension `Kernel.File.Direct.Capability Tests`.Test.`Edge Case` {
     @Test
     func `all simple cases are distinct`() {
         let uncached = Kernel.File.Direct.Capability.uncachedOnly

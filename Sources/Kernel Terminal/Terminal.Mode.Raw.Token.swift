@@ -1,4 +1,4 @@
-#if KernelTerminal
+#if Terminal
     import Error
     public import Terminal
 

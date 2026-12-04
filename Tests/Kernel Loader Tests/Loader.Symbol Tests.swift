@@ -1,7 +1,6 @@
 #if Loader
     #if os(Windows)
-        import Loader
-        import Loader_Test_Support
+        import Kernel_Loader
         import Testing
 
         extension Loader.Symbol {

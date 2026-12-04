@@ -12,7 +12,7 @@ extension `Kernel.File.Direct.Requirements Tests` {
 }
 
 extension `Kernel.File.Direct.Requirements Tests`.Test {
-    @Suite struct EdgeCase {}
+    @Suite struct `Edge Case` {}
 }
 
 extension `Kernel.File.Direct.Requirements Tests`.Test.Unit {
@@ -42,14 +42,14 @@ extension `Kernel.File.Direct.Requirements Tests`.Test.Unit {
     @Test
     func `init with explicit alignment values`() {
         let requirements = Kernel.File.Direct.Requirements(
-            bufferAlignment: .`512`,
-            offsetAlignment: .`4096`,
-            lengthMultiple: .`512`
+            buffer: .`512`,
+            offset: .`4096`,
+            length: .`512`
         )
         if case .known(let alignment) = requirements {
-            #expect(alignment.bufferAlignment == .`512`)
-            #expect(alignment.offsetAlignment == .`4096`)
-            #expect(alignment.lengthMultiple == .`512`)
+            #expect(alignment.buffer.required == .`512`)
+            #expect(alignment.offset.required == .`4096`)
+            #expect(alignment.length.required == .`512`)
         } else {
             Issue.record("Expected .known case")
         }
@@ -59,9 +59,9 @@ extension `Kernel.File.Direct.Requirements Tests`.Test.Unit {
     func `init with uniform alignment`() {
         let requirements = Kernel.File.Direct.Requirements(uniformAlignment: .`4096`)
         if case .known(let alignment) = requirements {
-            #expect(alignment.bufferAlignment == .`4096`)
-            #expect(alignment.offsetAlignment == .`4096`)
-            #expect(alignment.lengthMultiple == .`4096`)
+            #expect(alignment.buffer.required == .`4096`)
+            #expect(alignment.offset.required == .`4096`)
+            #expect(alignment.length.required == .`4096`)
         } else {
             Issue.record("Expected .known case")
         }
@@ -102,7 +102,7 @@ extension `Kernel.File.Direct.Requirements Tests`.Test.Unit {
     }
 }
 
-extension `Kernel.File.Direct.Requirements Tests`.Test.EdgeCase {
+extension `Kernel.File.Direct.Requirements Tests`.Test.`Edge Case` {
     @Test
     func `known with different alignments are distinct`() {
         let align1 = Kernel.File.Direct.Requirements.Alignment(uniform: .`512`)

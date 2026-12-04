@@ -1,6 +1,5 @@
 #if Loader
-    import Loader
-    import Loader_Test_Support
+    import Kernel_Loader
     import Testing
 
     enum `Loader Tests` {}

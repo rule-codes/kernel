@@ -23,7 +23,7 @@ extension `Kernel.File.Flush Tests`.Test {
     extension `Kernel.File.Flush Tests`.Test.Flush {
         @Test
         func `flush(_:) on a fresh tmp file succeeds on every platform`() throws {
-            try KernelIOTest.withTempFile(prefix: "flush-smoke") { _, fd in
+            try Kernel.File.Test.scope(prefix: "flush-smoke") { _, fd in
 
                 try Kernel.File.Flush.flush(fd)
             }
@@ -37,7 +37,7 @@ extension `Kernel.File.Flush Tests`.Test {
     extension `Kernel.File.Flush Tests`.Test.Data {
         @Test
         func `data(_:) on a fresh tmp file succeeds on every platform`() throws {
-            try KernelIOTest.withTempFile(prefix: "flush-data") { _, fd in
+            try Kernel.File.Test.scope(prefix: "flush-data") { _, fd in
 
                 try Kernel.File.Flush.data(fd)
             }

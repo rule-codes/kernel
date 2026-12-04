@@ -6,7 +6,7 @@ import Testing
 extension Kernel.Thread.Spawn {
     enum Test {
         @Suite(.serialized) struct Unit {}
-        @Suite struct EdgeCase {}
+        @Suite struct `Edge Case` {}
         @Suite struct Integration {}
         @Suite(.serialized) struct Performance {}
     }

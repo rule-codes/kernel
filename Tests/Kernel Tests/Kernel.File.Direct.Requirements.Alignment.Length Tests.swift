@@ -13,7 +13,7 @@ extension `Kernel.File.Direct.Requirements.Alignment.Length Tests` {
 }
 
 extension `Kernel.File.Direct.Requirements.Alignment.Length Tests`.Test {
-    @Suite struct EdgeCase {}
+    @Suite struct `Edge Case` {}
 }
 
 extension `Kernel.File.Direct.Requirements.Alignment.Length Tests`.Test.Unit {
@@ -60,7 +60,7 @@ extension `Kernel.File.Direct.Requirements.Alignment.Length Tests`.Test.Unit {
     }
 }
 
-extension `Kernel.File.Direct.Requirements.Alignment.Length Tests`.Test.EdgeCase {
+extension `Kernel.File.Direct.Requirements.Alignment.Length Tests`.Test.`Edge Case` {
     @Test
     func `length accessor returns consistent value`() {
         let alignment = Kernel.File.Direct.Requirements.Alignment(uniform: .`4096`)

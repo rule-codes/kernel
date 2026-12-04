@@ -16,7 +16,7 @@ extension `Kernel.Copy.Error Tests` {
 }
 
 extension `Kernel.Copy.Error Tests`.Test {
-    @Suite struct EdgeCase {}
+    @Suite struct `Edge Case` {}
 }
 
 extension `Kernel.Copy.Error Tests`.Test.Unit {
@@ -139,7 +139,7 @@ extension `Kernel.Copy.Error Tests`.Test.Unit {
     }
 }
 
-extension `Kernel.Copy.Error Tests`.Test.EdgeCase {
+extension `Kernel.Copy.Error Tests`.Test.`Edge Case` {
     @Test
     func `all cases are distinct`() {
         let cases: [Kernel.Copy.Error] = [
@@ -242,7 +242,7 @@ extension `Kernel.Copy.Error Tests`.Test.EdgeCase {
         import Musl
     #endif
 
-    extension `Kernel.Copy.Error Tests`.Test.EdgeCase {
+    extension `Kernel.Copy.Error Tests`.Test.`Edge Case` {
         @Test
         func `EINTR from copy_file_range(2) is passed through as a platform error, not unsupported`() {
             #expect(Kernel.Copy.Error(posixErrno: EINTR) == .platform(code: .posix(EINTR)))

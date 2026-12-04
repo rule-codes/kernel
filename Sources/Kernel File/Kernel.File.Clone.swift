@@ -6,16 +6,20 @@ extension Kernel.File {
 
 extension Kernel.File.Clone.Capability {
 
-    public static func probeDefault(at path: borrowing Path) -> Kernel.File.Clone.Capability {
+    public static func probe(at path: borrowing Path) -> Kernel.File.Clone.Capability {
         _ = path
         return .none
+    }
+
+    @available(*, deprecated, renamed: "probe(at:)")
+    public static func probeDefault(at path: borrowing Path) -> Kernel.File.Clone.Capability {
+        probe(at: path)
     }
 }
 
 #if os(macOS)
     internal import Darwin_Kernel
 #elseif os(Linux)
-    internal import ISO_9945
     internal import Linux_Kernel_File
 #endif
 

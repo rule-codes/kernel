@@ -1,3 +1,5 @@
+public import Tagged
+
 #if canImport(Darwin) || canImport(Glibc) || canImport(Musl)
     public import POSIX_Kernel_Descriptor
 #endif
@@ -70,4 +72,9 @@ extension Kernel.Completion {
             throw .unsupportedPlatform
         #endif
     }
+}
+
+extension Kernel.Completion {
+
+    public typealias Token = Tagged<Kernel.Completion, UInt64>
 }

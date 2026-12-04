@@ -13,7 +13,7 @@ extension `Kernel.File.Direct.Requirements.Alignment.Offset Tests` {
 }
 
 extension `Kernel.File.Direct.Requirements.Alignment.Offset Tests`.Test {
-    @Suite struct EdgeCase {}
+    @Suite struct `Edge Case` {}
 }
 
 extension `Kernel.File.Direct.Requirements.Alignment.Offset Tests`.Test.Unit {
@@ -58,7 +58,7 @@ extension `Kernel.File.Direct.Requirements.Alignment.Offset Tests`.Test.Unit {
     }
 }
 
-extension `Kernel.File.Direct.Requirements.Alignment.Offset Tests`.Test.EdgeCase {
+extension `Kernel.File.Direct.Requirements.Alignment.Offset Tests`.Test.`Edge Case` {
     @Test
     func `offset accessor returns consistent value`() {
         let alignment = Kernel.File.Direct.Requirements.Alignment(uniform: .`4096`)

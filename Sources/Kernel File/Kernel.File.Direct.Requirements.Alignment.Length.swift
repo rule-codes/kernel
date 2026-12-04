@@ -11,8 +11,11 @@ extension Kernel.File.Direct.Requirements.Alignment {
 
 extension Kernel.File.Direct.Requirements.Alignment.Length {
 
+    /// The alignment the length must meet.
+    public var required: Memory.Alignment { alignment.required.length }
+
     public func isValid(_ length: Kernel.File.Size) -> Bool {
-        let mask: Int64 = alignment.lengthMultiple.mask()
+        let mask: Int64 = required.mask()
         return length.underlying & mask == 0
     }
 }

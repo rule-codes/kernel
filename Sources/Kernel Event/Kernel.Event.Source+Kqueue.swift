@@ -1,6 +1,7 @@
 #if !os(Windows)
     #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
 
+        import Cardinal
         import Darwin_Kernel
 
         public import POSIX_Kernel_Descriptor
@@ -28,7 +29,7 @@
                 if interest.contains(.read) {
                     events.append(
                         Kernel.Kqueue.Event(
-                            id: Kernel.Event.ID(descriptor: fd).retag(),
+                            id: Kernel.Event.ID.descriptor(fd).retag(),
                             filter: .read,
                             flags: flags,
                             data: id.map { UInt64($0) }.retag(Kernel.Kqueue.Event.self)
@@ -38,7 +39,7 @@
                 if interest.contains(.write) {
                     events.append(
                         Kernel.Kqueue.Event(
-                            id: Kernel.Event.ID(descriptor: fd).retag(),
+                            id: Kernel.Event.ID.descriptor(fd).retag(),
                             filter: .write,
                             flags: flags,
                             data: id.map { UInt64($0) }.retag(Kernel.Kqueue.Event.self)
@@ -49,7 +50,7 @@
                 if let notes = Kernel.Kqueue.Filter.Flags(interest.intersection(.vnode)) {
                     events.append(
                         Kernel.Kqueue.Event(
-                            id: Kernel.Event.ID(descriptor: fd).retag(),
+                            id: Kernel.Event.ID.descriptor(fd).retag(),
                             filter: .vnode,
                             flags: flags,
                             fflags: notes,
@@ -92,9 +93,18 @@
 
         extension Kernel.Event.Source {
 
+            @available(*, deprecated, message: "rewrite: kqueue(maxEvents: Kernel.Event.Count(UInt(clamping: $0)))")
+            @_disfavoredOverload
             public static func kqueue(
-                maxEvents: Int = 256
+                maxEvents: Int
             ) throws(Kernel.Event.Driver.Error) -> Kernel.Event.Source {
+                try kqueue(maxEvents: Kernel.Event.Count(UInt(clamping: maxEvents)))
+            }
+
+            public static func kqueue(
+                maxEvents count: Kernel.Event.Count = 256
+            ) throws(Kernel.Event.Driver.Error) -> Kernel.Event.Source {
+                let maxEvents = Int(clamping: count)
 
                 final class State {
                     let kq: Kernel.Kqueue
@@ -252,9 +262,9 @@
                             if raw.flags.contains(.eof) {
                                 flags.insert(.hangup)
                                 if raw.filter == .read {
-                                    flags.insert(.readHangup)
+                                    flags.insert(.hangup(.read))
                                 } else if raw.filter == .write {
-                                    flags.insert(.writeHangup)
+                                    flags.insert(.hangup(.write))
                                 }
                             }
                             if raw.flags.contains(.error) { flags.insert(.error) }

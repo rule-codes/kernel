@@ -12,7 +12,7 @@ extension `Kernel.File.Direct.Mode.Policy Tests` {
 }
 
 extension `Kernel.File.Direct.Mode.Policy Tests`.Test {
-    @Suite struct EdgeCase {}
+    @Suite struct `Edge Case` {}
 }
 
 extension `Kernel.File.Direct.Mode.Policy Tests`.Test.Unit {
@@ -54,7 +54,7 @@ extension `Kernel.File.Direct.Mode.Policy Tests`.Test.Unit {
     }
 }
 
-extension `Kernel.File.Direct.Mode.Policy Tests`.Test.EdgeCase {
+extension `Kernel.File.Direct.Mode.Policy Tests`.Test.`Edge Case` {
     @Test
     func `all policies are distinct`() {
         let fallback = Kernel.File.Direct.Mode.Policy.fallbackToBuffered

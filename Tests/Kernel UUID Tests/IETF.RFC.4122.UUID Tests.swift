@@ -1,18 +1,16 @@
 #if RFC9562
     import Testing
 
-    @testable import UUIDs
+    @testable import Kernel_UUID
 
-    extension UUIDs {
+    extension IETF.RFC.`4122`.UUID {
         enum Test {
             @Suite struct Unit {}
             @Suite struct `Edge Case` {}
         }
     }
 
-    enum UUIDs {}
-
-    extension UUIDs.Test.Unit {
+    extension IETF.RFC.`4122`.UUID.Test.Unit {
         @Test
         func `v4() returns a UUID with version 4 bits set`() throws {
             let uuid = try IETF.RFC.`4122`.UUID.v4()
@@ -36,7 +34,7 @@
         }
     }
 
-    extension UUIDs.Test.Unit {
+    extension IETF.RFC.`4122`.UUID.Test.Unit {
         @Test
         func `v7(at:) encodes the timestamp in big-endian bytes 0-5`() throws {
             let timestamp: Int64 = 0x0123_4567_89AB
@@ -80,7 +78,7 @@
         }
     }
 
-    extension UUIDs.Test.`Edge Case` {
+    extension IETF.RFC.`4122`.UUID.Test.`Edge Case` {
         @Test
         func `v7(at:) accepts the 48-bit maximum`() throws {
             let max48: Int64 = 0xFFFF_FFFF_FFFF

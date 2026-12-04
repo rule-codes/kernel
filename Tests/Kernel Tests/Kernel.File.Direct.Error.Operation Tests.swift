@@ -12,7 +12,7 @@ extension `Kernel.File.Direct.Error.Operation Tests` {
 }
 
 extension `Kernel.File.Direct.Error.Operation Tests`.Test {
-    @Suite struct EdgeCase {}
+    @Suite struct `Edge Case` {}
 }
 
 extension `Kernel.File.Direct.Error.Operation Tests`.Test.Unit {
@@ -125,7 +125,7 @@ extension `Kernel.File.Direct.Error.Operation Tests`.Test.Unit {
     }
 }
 
-extension `Kernel.File.Direct.Error.Operation Tests`.Test.EdgeCase {
+extension `Kernel.File.Direct.Error.Operation Tests`.Test.`Edge Case` {
     @Test
     func `all simple operations are distinct`() {
         let open = Kernel.File.Direct.Error.Operation.open

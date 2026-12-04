@@ -4,28 +4,48 @@ extension Kernel.File.Direct.Requirements {
 
     public struct Alignment: Sendable, Equatable {
 
-        public let bufferAlignment: Memory.Alignment
-
-        public let offsetAlignment: Memory.Alignment
-
-        public let lengthMultiple: Memory.Alignment
+        let required: (buffer: Memory.Alignment, offset: Memory.Alignment, length: Memory.Alignment)
 
         public init(
-            bufferAlignment: Memory.Alignment,
-            offsetAlignment: Memory.Alignment,
-            lengthMultiple: Memory.Alignment
+            buffer: Memory.Alignment,
+            offset: Memory.Alignment,
+            length: Memory.Alignment
         ) {
-            self.bufferAlignment = bufferAlignment
-            self.offsetAlignment = offsetAlignment
-            self.lengthMultiple = lengthMultiple
+            self.required = (buffer, offset, length)
         }
 
         public init(uniform alignment: Memory.Alignment) {
-            self.bufferAlignment = alignment
-            self.offsetAlignment = alignment
-            self.lengthMultiple = alignment
+            self.required = (alignment, alignment, alignment)
         }
     }
+}
+
+extension Kernel.File.Direct.Requirements.Alignment {
+
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.required == rhs.required
+    }
+}
+
+extension Kernel.File.Direct.Requirements.Alignment {
+
+    @available(*, deprecated, renamed: "init(buffer:offset:length:)")
+    public init(
+        bufferAlignment: Memory.Alignment,
+        offsetAlignment: Memory.Alignment,
+        lengthMultiple: Memory.Alignment
+    ) {
+        self.init(buffer: bufferAlignment, offset: offsetAlignment, length: lengthMultiple)
+    }
+
+    @available(*, deprecated, message: "rewrite: buffer.required")
+    public var bufferAlignment: Memory.Alignment { buffer.required }
+
+    @available(*, deprecated, message: "rewrite: offset.required")
+    public var offsetAlignment: Memory.Alignment { offset.required }
+
+    @available(*, deprecated, message: "rewrite: length.required")
+    public var lengthMultiple: Memory.Alignment { length.required }
 }
 
 extension Kernel.File.Direct.Requirements.Alignment {
@@ -38,19 +58,19 @@ extension Kernel.File.Direct.Requirements.Alignment {
         if !buffer.isAligned(bufferAddress) {
             return .misalignedBuffer(
                 address: bufferAddress,
-                required: bufferAlignment
+                required: buffer.required
             )
         }
         if !offset.isAligned(fileOffset) {
             return .misalignedOffset(
                 offset: fileOffset.underlying,
-                required: offsetAlignment
+                required: offset.required
             )
         }
         if !length.isValid(transferLength) {
             return .invalidLength(
                 length: Int(transferLength),
-                requiredMultiple: lengthMultiple
+                requiredMultiple: length.required
             )
         }
         return nil

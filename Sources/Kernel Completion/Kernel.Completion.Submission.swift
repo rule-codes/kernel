@@ -6,21 +6,34 @@ extension Kernel.Completion {
 
         public var opcode: Opcode
 
-        public var flags: Flags
+        public var flags: Options
 
         public var bufferGroup: Buffer.Group
 
         public init(
             opcode: Opcode,
             token: Token,
-            flags: Flags = [],
-            bufferGroup: Buffer.Group = .none
+            bufferGroup: Buffer.Group = .none,
+            flags: Options = []
         ) {
             self.token = token
             self.opcode = opcode
             self.flags = flags
             self.bufferGroup = bufferGroup
         }
+    }
+}
+
+extension Kernel.Completion.Submission {
+
+    @available(*, deprecated, message: "rewrite: Kernel.Completion.Submission(opcode: $0, token: $1, bufferGroup: $3, flags: $2)")
+    public init(
+        opcode: Opcode,
+        token: Kernel.Completion.Token,
+        flags: Options,
+        bufferGroup: Kernel.Completion.Buffer.Group
+    ) {
+        self.init(opcode: opcode, token: token, bufferGroup: bufferGroup, flags: flags)
     }
 }
 

@@ -16,7 +16,7 @@ extension `Kernel.File.Direct Tests` {
 }
 
 extension `Kernel.File.Direct Tests`.Test {
-    @Suite struct EdgeCase {}
+    @Suite struct `Edge Case` {}
 }
 
 extension `Kernel.File.Direct Tests`.Test.Unit {
@@ -68,7 +68,7 @@ extension `Kernel.File.Direct Tests`.Test.Unit {
         let requirements = Kernel.File.Direct.Requirements.known(alignment)
 
         if case .known(let a) = requirements {
-            #expect(a.bufferAlignment == .`4096`)
+            #expect(a.buffer.required == .`4096`)
         } else {
             Issue.record("Expected .known case")
         }

@@ -12,9 +12,8 @@ let package = Package(
         .visionOS(.v27),
     ],
     products: [
-        .library(name: "UUIDs", targets: ["UUIDs"]),
-        .library(name: "Loader", targets: ["Loader"]),
-        .library(name: "Loader Test Support", targets: ["Loader Test Support"]),
+        .library(name: "Kernel UUID", targets: ["Kernel UUID"]),
+        .library(name: "Kernel Loader", targets: ["Kernel Loader"]),
 
         .library(
             name: "Kernel Core",
@@ -42,10 +41,6 @@ let package = Package(
             targets: ["Kernel Completion"]
         ),
         .library(
-            name: "Kernel Clock",
-            targets: ["Kernel Clock"]
-        ),
-        .library(
             name: "Kernel Terminal",
             targets: ["Kernel Terminal"]
         ),
@@ -61,9 +56,9 @@ let package = Package(
         ),
     ],
     traits: [
-        .trait(name: "KernelTerminal", description: "Kernel Terminal and the dependencies only it needs"),
-        .trait(name: "RFC9562", description: "UUIDs: version 4 and version 7 UUIDs filled from the system's random source"),
-        .trait(name: "Loader", description: "Loader: dynamic libraries, symbols and metadata sections on Darwin and Linux"),
+        .trait(name: "Terminal", description: "Kernel Terminal and the dependencies only it needs"),
+        .trait(name: "RFC9562", description: "Kernel UUID: version 4 and version 7 UUIDs filled from the system's random source"),
+        .trait(name: "Loader", description: "Kernel Loader: dynamic libraries, symbols and metadata sections on Darwin and Linux"),
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/ietf-rfc-4122", branch: "main"),
@@ -146,8 +141,8 @@ let package = Package(
             url: "https://github.com/rule-codes/terminal",
             branch: "main",
             traits: [
-                .trait(name: "Error", condition: .when(traits: ["KernelTerminal"])),
-                .trait(name: "Input", condition: .when(traits: ["KernelTerminal"])),
+                .trait(name: "Error", condition: .when(traits: ["Terminal"])),
+                .trait(name: "Input", condition: .when(traits: ["Terminal"])),
             ]
         ),
         .package(url: "https://github.com/rule-codes/cpu", branch: "main"),
@@ -370,23 +365,6 @@ let package = Package(
         ),
 
         .target(
-            name: "Kernel Clock",
-            dependencies: [
-                .product(name: "Clock", package: "clock"),
-                .product(
-                    name: "POSIX Kernel Clock",
-                    package: "posix",
-                    condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])
-                ),
-                .product(
-                    name: "Windows Kernel Clock",
-                    package: "windows",
-                    condition: .when(platforms: [.windows])
-                ),
-            ]
-        ),
-
-        .target(
             name: "Kernel Terminal",
             dependencies: [
                 .target(name: "Kernel Core"),
@@ -409,7 +387,17 @@ let package = Package(
                 .target(name: "Kernel File"),
                 .target(name: "Kernel Event"),
                 .target(name: "Kernel Completion"),
-                .target(name: "Kernel Clock"),
+                .product(name: "Clock", package: "clock"),
+                .product(
+                    name: "POSIX Kernel Clock",
+                    package: "posix",
+                    condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])
+                ),
+                .product(
+                    name: "Windows Kernel Clock",
+                    package: "windows",
+                    condition: .when(platforms: [.windows])
+                ),
                 .product(
                     name: "POSIX Kernel Descriptor",
                     package: "posix",
@@ -504,7 +492,7 @@ let package = Package(
         ),
         .target(name: "Type Metadata Shims"),
         .target(
-            name: "Loader",
+            name: "Kernel Loader",
             dependencies: [
                 .target(name: "Type Metadata Shims"),
                 .product(name: "Loader Vocabulary", package: "loader-vocabulary"),
@@ -521,22 +509,14 @@ let package = Package(
                 .product(name: "Linux Loader", package: "linux", condition: .when(platforms: [.linux])),
             ]
         ),
-        .target(
-            name: "Loader Test Support",
-            dependencies: [
-                .target(name: "Loader")
-            ],
-            path: "Tests/Loader Support"
-        ),
         .testTarget(
-            name: "Loader Tests",
+            name: "Kernel Loader Tests",
             dependencies: [
-                .target(name: "Loader"),
-                .target(name: "Loader Test Support"),
+                .target(name: "Kernel Loader")
             ]
         ),
         .target(
-            name: "UUIDs",
+            name: "Kernel UUID",
             dependencies: [
                 .target(name: "Kernel Core"),
                 .product(name: "Random", package: "random"),
@@ -545,9 +525,9 @@ let package = Package(
             ]
         ),
         .testTarget(
-            name: "UUIDs Tests",
+            name: "Kernel UUID Tests",
             dependencies: [
-                .target(name: "UUIDs")
+                .target(name: "Kernel UUID")
             ]
         ),
     ],

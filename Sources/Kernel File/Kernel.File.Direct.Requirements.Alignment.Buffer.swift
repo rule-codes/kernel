@@ -11,7 +11,10 @@ extension Kernel.File.Direct.Requirements.Alignment {
 
 extension Kernel.File.Direct.Requirements.Alignment.Buffer {
 
+    /// The alignment the buffer must meet.
+    public var required: Memory.Alignment { alignment.required.buffer }
+
     public func isAligned(_ address: Memory.Address) -> Bool {
-        alignment.bufferAlignment.isAligned(address.bitPattern)
+        required.isAligned(address.bitPattern)
     }
 }

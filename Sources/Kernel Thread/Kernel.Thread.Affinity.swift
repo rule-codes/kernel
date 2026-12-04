@@ -18,6 +18,13 @@ extension Kernel.Thread.Affinity {
         Self(kind: .cores(Set(cores)))
     }
 
+    /// The processors of one NUMA node.
+    public static func node(_ id: CPU.NUMA.Node.ID) -> Self {
+        Self(kind: .numaNode(Int(bitPattern: id.underlying)))
+    }
+
+    @available(*, deprecated, message: "rewrite: node(CPU.NUMA.Node.ID(Ordinal(UInt(bitPattern: $0))))")
+    @_disfavoredOverload
     public static func numaNode(_ id: Int) -> Self {
         Self(kind: .numaNode(id))
     }

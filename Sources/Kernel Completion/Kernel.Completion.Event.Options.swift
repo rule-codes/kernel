@@ -1,6 +1,9 @@
 extension Kernel.Completion.Event {
 
-    public struct Flags: OptionSet, Sendable, Hashable {
+    @available(*, deprecated, renamed: "Options")
+    public typealias Flags = Options
+
+    public struct Options: OptionSet, Sendable, Hashable {
         public let rawValue: UInt32
 
         public init(rawValue: UInt32) {
@@ -9,7 +12,7 @@ extension Kernel.Completion.Event {
     }
 }
 
-extension Kernel.Completion.Event.Flags {
+extension Kernel.Completion.Event.Options {
 
     public static let more = Self(rawValue: 1 << 0)
 }

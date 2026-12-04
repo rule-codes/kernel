@@ -12,7 +12,7 @@ extension `Kernel.Copy Tests` {
 }
 
 extension `Kernel.Copy Tests`.Test {
-    @Suite struct EdgeCase {}
+    @Suite struct `Edge Case` {}
 }
 
 extension `Kernel.Copy Tests`.Test.Unit {
