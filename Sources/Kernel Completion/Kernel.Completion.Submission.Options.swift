@@ -11,7 +11,7 @@ extension POSIX.Kernel.Completion.Submission {
 
 #if os(Linux)
 
-    extension Kernel.Completion.Submission.Options {
+    extension POSIX.Kernel.Completion.Submission.Options {
 
         public static let bufferSelect = Self(rawValue: 1 << 0)
 

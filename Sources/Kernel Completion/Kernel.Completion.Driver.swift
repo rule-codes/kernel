@@ -10,9 +10,9 @@ extension POSIX.Kernel.Completion {
             (
                 POSIX.Kernel.Completion.Submission,
                 borrowing POSIX.Kernel.Descriptor
-            ) throws(Kernel.Completion.Error) -> Void
+            ) throws(POSIX.Kernel.Completion.Error) -> Void
 
-        package let _flush: () throws(Kernel.Completion.Error) -> Submission.Count
+        package let _flush: () throws(POSIX.Kernel.Completion.Error) -> Submission.Count
 
         package let _drain:
             (
@@ -27,7 +27,7 @@ extension POSIX.Kernel.Completion {
             submit:
                 @escaping (POSIX.Kernel.Completion.Submission, borrowing POSIX.Kernel.Descriptor) throws(Kernel
                 .Completion.Error) -> Void,
-            flush: @escaping () throws(Kernel.Completion.Error) -> Submission.Count,
+            flush: @escaping () throws(POSIX.Kernel.Completion.Error) -> Submission.Count,
             drain: @escaping ((POSIX.Kernel.Completion.Event) -> Void) -> Event.Count,
             close: @escaping () -> Void,
             overflowCount: @escaping () -> Event.Count = { .zero }
