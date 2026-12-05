@@ -424,7 +424,8 @@ let package = Package(
         .target(
             name: "Kernel Test Support",
             dependencies: [
-                .target(name: "Kernel")
+                .target(name: "Kernel"),
+                .product(name: "String", package: "string", condition: .when(platforms: [.windows])),
             ],
             path: "Tests/Support",
             exclude: ["_Lock Test Process"]
