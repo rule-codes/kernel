@@ -48,8 +48,8 @@ extension POSIX.Kernel.File.Direct.Mode {
     #if !canImport(Darwin)
 
         private func resolveLinuxWindows(
-            requirements: Kernel.File.Direct.Requirements
-        ) throws(Kernel.File.Direct.Error) -> Resolved {
+            requirements: POSIX.Kernel.File.Direct.Requirements
+        ) throws(POSIX.Kernel.File.Direct.Error) -> Resolved {
             switch self {
             case .direct:
 
@@ -72,8 +72,8 @@ extension POSIX.Kernel.File.Direct.Mode {
 
         private func resolveAutoLinuxWindows(
             policy: Policy,
-            requirements: Kernel.File.Direct.Requirements
-        ) throws(Kernel.File.Direct.Error) -> Resolved {
+            requirements: POSIX.Kernel.File.Direct.Requirements
+        ) throws(POSIX.Kernel.File.Direct.Error) -> Resolved {
             switch requirements {
             case .known:
 

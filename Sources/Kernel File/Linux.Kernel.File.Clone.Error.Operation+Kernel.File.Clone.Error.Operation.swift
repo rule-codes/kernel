@@ -2,7 +2,7 @@
 
     internal import Linux_Kernel_File
 
-    extension Kernel.File.Clone.Error.Operation {
+    extension POSIX.Kernel.File.Clone.Error.Operation {
 
         internal init(_ operation: Linux.Kernel.File.Clone.Error.Operation) {
             switch operation {

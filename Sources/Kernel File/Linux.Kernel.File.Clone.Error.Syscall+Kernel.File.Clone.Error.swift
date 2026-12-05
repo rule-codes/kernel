@@ -2,7 +2,7 @@
 
     internal import Linux_Kernel_File
 
-    extension Kernel.File.Clone.Error {
+    extension POSIX.Kernel.File.Clone.Error {
 
         internal init(from syscall: Linux.Kernel.File.Clone.Error.Syscall) {
             switch syscall {

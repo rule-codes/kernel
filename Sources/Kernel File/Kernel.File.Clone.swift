@@ -12,7 +12,7 @@ extension POSIX.Kernel.File.Clone.Capability {
     }
 
     @available(*, deprecated, renamed: "probe(at:)")
-    public static func probeDefault(at path: borrowing Path) -> Kernel.File.Clone.Capability {
+    public static func probeDefault(at path: borrowing Path) -> POSIX.Kernel.File.Clone.Capability {
         probe(at: path)
     }
 }
@@ -83,8 +83,8 @@ extension POSIX.Kernel.File.Clone {
                 )
             } catch {
 
-                do throws(Kernel.File.Delete.Error) {
-                    try Kernel.File.Delete.delete(destination)
+                do throws(POSIX.Kernel.File.Delete.Error) {
+                    try POSIX.Kernel.File.Delete.delete(destination)
                 } catch {
                 }
                 throw Error(from: error)
@@ -93,8 +93,8 @@ extension POSIX.Kernel.File.Clone {
                 return .reflinked
             }
 
-            do throws(Kernel.File.Delete.Error) {
-                try Kernel.File.Delete.delete(destination)
+            do throws(POSIX.Kernel.File.Delete.Error) {
+                try POSIX.Kernel.File.Delete.delete(destination)
             } catch {
             }
             throw Error.notSupported
@@ -166,8 +166,8 @@ extension POSIX.Kernel.File.Clone {
                 return .copied
             } catch {
 
-                do throws(Kernel.File.Delete.Error) {
-                    try Kernel.File.Delete.delete(destination)
+                do throws(POSIX.Kernel.File.Delete.Error) {
+                    try POSIX.Kernel.File.Delete.delete(destination)
                 } catch {
                 }
                 throw Error(from: error)
@@ -214,8 +214,8 @@ extension POSIX.Kernel.File.Clone {
                 )
             } catch {
 
-                do throws(Kernel.File.Delete.Error) {
-                    try Kernel.File.Delete.delete(destination)
+                do throws(POSIX.Kernel.File.Delete.Error) {
+                    try POSIX.Kernel.File.Delete.delete(destination)
                 } catch {
                 }
                 throw Error(from: error)
@@ -235,16 +235,16 @@ extension POSIX.Kernel.File.Clone {
 }
 
 #if os(Linux)
-    extension Kernel.File.Clone {
+    extension POSIX.Kernel.File.Clone {
         private static func openSource(
             _ path: borrowing Path.Borrowed
-        ) throws(Kernel.File.Clone.Error) -> Kernel.Descriptor {
-            do throws(Kernel.File.Open.Error) {
-                return try Kernel.File.Open.open(
+        ) throws(POSIX.Kernel.File.Clone.Error) -> POSIX.Kernel.Descriptor {
+            do throws(POSIX.Kernel.File.Open.Error) {
+                return try POSIX.Kernel.File.Open.open(
                     path: path,
                     mode: .read,
-                    options: [],
-                    permissions: 0
+                    permissions: 0,
+                    options: []
                 )
             } catch {
                 if case .path(.notFound) = error {
@@ -256,13 +256,13 @@ extension POSIX.Kernel.File.Clone {
 
         private static func createDestination(
             _ path: borrowing Path.Borrowed
-        ) throws(Kernel.File.Clone.Error) -> Kernel.Descriptor {
-            do throws(Kernel.File.Open.Error) {
-                return try Kernel.File.Open.open(
+        ) throws(POSIX.Kernel.File.Clone.Error) -> POSIX.Kernel.Descriptor {
+            do throws(POSIX.Kernel.File.Open.Error) {
+                return try POSIX.Kernel.File.Open.open(
                     path: path,
                     mode: .write,
-                    options: [.create, .exclusive],
-                    permissions: .standard
+                    permissions: .standard,
+                    options: [.create, .exclusive]
                 )
             } catch {
                 if case .path(.exists) = error {
@@ -274,7 +274,7 @@ extension POSIX.Kernel.File.Clone {
 
         private static func getSize(
             _ path: borrowing Path.Borrowed
-        ) throws(Kernel.File.Clone.Error) -> ISO.`9945`.Kernel.File.Size {
+        ) throws(POSIX.Kernel.File.Clone.Error) -> ISO.`9945`.Kernel.File.Size {
             do throws(Linux.Kernel.File.Clone.Error.Syscall) {
                 return try Linux.Kernel.File.Clone.Metadata.size(at: path)
             } catch {
