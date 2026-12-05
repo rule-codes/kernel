@@ -3,19 +3,14 @@
 
 #include <stddef.h>
 
-#if defined(__cplusplus)
-#define CTM_EXTERN extern "C"
-#else
-#define CTM_EXTERN extern
-#endif
-
 #define CTM_SWIFT_NAME(name) __attribute__((swift_name(#name)))
 
-CTM_EXTERN const size_t SWTTypeMetadataRecordByteCount;
+// Loads the type context descriptor an indirect type metadata record points at, authenticated on arm64e.
+extern const void * _Nullable swt_loadTypeDescriptor(const void * _Nonnull slot)
+    CTM_SWIFT_NAME(swt_loadTypeDescriptor(indirectSlot:));
 
-CTM_EXTERN const void * _Nullable swt_getTypeFromTypeMetadataRecord(
-    const void * _Nonnull recordAddress,
-    const char * _Nonnull nameSubstring
-) CTM_SWIFT_NAME(swt_getType(fromTypeMetadataRecord:ifNameContains:));
+// Calls a type's metadata access function at a raw address with the Swift calling convention, for complete metadata.
+extern const void * _Nullable swt_callMetadataAccess(const void * _Nonnull function)
+    CTM_SWIFT_NAME(swt_callMetadataAccess(function:));
 
 #endif
