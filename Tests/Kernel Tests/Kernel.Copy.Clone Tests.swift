@@ -16,7 +16,7 @@ import Testing
     }
 
     extension Kernel.Copy.Clone.Test {
-        @Suite struct EdgeCase {}
+        @Suite struct `Edge Case` {}
     }
 
     extension Kernel.Copy.Clone.Test.Unit {

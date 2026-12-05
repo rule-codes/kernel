@@ -6,19 +6,19 @@
 
         public enum Test {
 
-            public struct PipeError: Swift.Error, Sendable {
+            public struct Error: Swift.Error, Sendable {
                 public init() {}
             }
 
-            public static func makePipe() throws(PipeError) -> Kernel.Pipe.Descriptors {
+            public static func pipe() throws(Error) -> Kernel.Pipe.Descriptors {
                 do throws(Kernel.Pipe.Error) {
                     return try Kernel.Pipe.pipe()
                 } catch {
-                    throw PipeError()
+                    throw Error()
                 }
             }
 
-            public static func closeNoThrow(_ fd: consuming Kernel.Descriptor) {
+            public static func close(_ fd: consuming Kernel.Descriptor) {
                 do throws(Kernel.Close.Error) {
                     try Kernel.Close.close(fd)
                 } catch {
@@ -26,7 +26,7 @@
                 }
             }
 
-            public static func writeByte(_ fd: borrowing Kernel.Descriptor, value: UInt8 = 1) {
+            public static func write(_ fd: borrowing Kernel.Descriptor, value: UInt8 = 1) {
                 var byte = value
                 withUnsafeBytes(of: &byte) { buffer in
                     do throws(POSIX.Kernel.IO.Write.Error) {
@@ -37,7 +37,7 @@
                 }
             }
 
-            public static func readDrain(_ fd: borrowing Kernel.Descriptor) {
+            public static func drain(_ fd: borrowing Kernel.Descriptor) {
                 var byte: UInt8 = 0
                 withUnsafeMutableBytes(of: &byte) { buffer in
                     do throws(POSIX.Kernel.IO.Read.Error) {
@@ -47,6 +47,32 @@
                     }
                 }
             }
+        }
+    }
+
+    extension Kernel.Event.Test {
+
+        @available(*, deprecated, renamed: "Error")
+        public typealias PipeError = Kernel.Event.Test.Error
+
+        @available(*, deprecated, renamed: "pipe()")
+        public static func makePipe() throws(Error) -> Kernel.Pipe.Descriptors {
+            try pipe()
+        }
+
+        @available(*, deprecated, renamed: "close(_:)")
+        public static func closeNoThrow(_ fd: consuming Kernel.Descriptor) {
+            close(fd)
+        }
+
+        @available(*, deprecated, renamed: "write(_:value:)")
+        public static func writeByte(_ fd: borrowing Kernel.Descriptor, value: UInt8 = 1) {
+            write(fd, value: value)
+        }
+
+        @available(*, deprecated, renamed: "drain(_:)")
+        public static func readDrain(_ fd: borrowing Kernel.Descriptor) {
+            drain(fd)
         }
     }
 

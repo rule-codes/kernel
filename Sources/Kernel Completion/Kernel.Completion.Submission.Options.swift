@@ -1,6 +1,9 @@
 extension Kernel.Completion.Submission {
 
-    public struct Flags: OptionSet, Sendable {
+    @available(*, deprecated, renamed: "Options")
+    public typealias Flags = Options
+
+    public struct Options: OptionSet, Sendable {
         public let rawValue: UInt32
         public init(rawValue: UInt32) { self.rawValue = rawValue }
     }
@@ -8,7 +11,7 @@ extension Kernel.Completion.Submission {
 
 #if os(Linux)
 
-    extension Kernel.Completion.Submission.Flags {
+    extension Kernel.Completion.Submission.Options {
 
         public static let bufferSelect = Self(rawValue: 1 << 0)
 

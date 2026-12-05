@@ -12,7 +12,7 @@
     }
 
     extension Kernel.Copy.Range.Test {
-        @Suite struct EdgeCase {}
+        @Suite struct `Edge Case` {}
     }
 
     extension Kernel.Copy.Range.Test.Unit {

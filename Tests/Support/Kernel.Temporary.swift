@@ -35,7 +35,12 @@ extension Kernel.Temporary {
         #endif
     }
 
+    @available(*, deprecated, renamed: "path(prefix:)")
     public static func filePath(prefix: Swift.String) -> Swift.String {
+        path(prefix: prefix)
+    }
+
+    public static func path(prefix: Swift.String) -> Swift.String {
         #if os(Windows)
             let pid = Int(GetCurrentProcessId())
         #else

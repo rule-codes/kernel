@@ -55,8 +55,8 @@ extension `Kernel.File.Move Tests` {
 
         @Test
         func `exclusive renames onto a free destination`() throws {
-            let source = Kernel.Temporary.filePath(prefix: "kernel-move-exclusive-src")
-            let destination = Kernel.Temporary.filePath(prefix: "kernel-move-exclusive-dst")
+            let source = Kernel.Temporary.path(prefix: "kernel-move-exclusive-src")
+            let destination = Kernel.Temporary.path(prefix: "kernel-move-exclusive-dst")
             try `Kernel.File.Move Tests`.Test.create(source)
             defer {
                 `Kernel.File.Move Tests`.Test.delete(source)
@@ -73,8 +73,8 @@ extension `Kernel.File.Move Tests` {
 
         @Test
         func `exclusive refuses an existing destination and leaves both files in place`() throws {
-            let source = Kernel.Temporary.filePath(prefix: "kernel-move-exclusive-src")
-            let destination = Kernel.Temporary.filePath(prefix: "kernel-move-exclusive-dst")
+            let source = Kernel.Temporary.path(prefix: "kernel-move-exclusive-src")
+            let destination = Kernel.Temporary.path(prefix: "kernel-move-exclusive-dst")
             try `Kernel.File.Move Tests`.Test.create(source)
             try `Kernel.File.Move Tests`.Test.create(destination)
             defer {
@@ -98,9 +98,9 @@ extension `Kernel.File.Move Tests` {
         // file that appears after a check: only an exclusive rename refuses it.
         @Test
         func `exclusive refuses a dangling symlink at the destination`() throws {
-            let source = Kernel.Temporary.filePath(prefix: "kernel-move-exclusive-src")
-            let destination = Kernel.Temporary.filePath(prefix: "kernel-move-exclusive-dst")
-            let missing = Kernel.Temporary.filePath(prefix: "kernel-move-exclusive-missing")
+            let source = Kernel.Temporary.path(prefix: "kernel-move-exclusive-src")
+            let destination = Kernel.Temporary.path(prefix: "kernel-move-exclusive-dst")
+            let missing = Kernel.Temporary.path(prefix: "kernel-move-exclusive-missing")
             try `Kernel.File.Move Tests`.Test.create(source)
             try Path.scope(missing, destination) { missing, destination in
                 try Kernel.Link.Symbolic.create(target: missing, at: destination)

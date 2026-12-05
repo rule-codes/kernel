@@ -15,9 +15,20 @@ extension Kernel.Event.Options {
 
     public static let hangup = Self(rawValue: 1 << 1)
 
-    public static let readHangup = Self(rawValue: 1 << 2)
+    /// The peer closed its side for the directions in `interest`: `.read` for the read side,
+    /// `.write` for the write side. Other members of `interest` add nothing.
+    public static func hangup(_ interest: Kernel.Event.Interest) -> Self {
+        var options: Self = []
+        if interest.contains(.read) { options.insert(Self(rawValue: 1 << 2)) }
+        if interest.contains(.write) { options.insert(Self(rawValue: 1 << 3)) }
+        return options
+    }
 
-    public static let writeHangup = Self(rawValue: 1 << 3)
+    @available(*, deprecated, message: "rewrite: hangup(.read)")
+    public static var readHangup: Self { .hangup(.read) }
+
+    @available(*, deprecated, message: "rewrite: hangup(.write)")
+    public static var writeHangup: Self { .hangup(.write) }
 }
 
 extension Kernel.Event.Options: CustomStringConvertible {
@@ -25,8 +36,8 @@ extension Kernel.Event.Options: CustomStringConvertible {
         var parts: [Swift.String] = []
         if contains(.error) { parts.append("error") }
         if contains(.hangup) { parts.append("hangup") }
-        if contains(.readHangup) { parts.append("readHangup") }
-        if contains(.writeHangup) { parts.append("writeHangup") }
+        if contains(.hangup(.read)) { parts.append("readHangup") }
+        if contains(.hangup(.write)) { parts.append("writeHangup") }
         return parts.isEmpty ? "none" : parts.joined(separator: "|")
     }
 }

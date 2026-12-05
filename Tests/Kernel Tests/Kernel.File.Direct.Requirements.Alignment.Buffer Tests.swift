@@ -12,7 +12,7 @@ extension `Kernel.File.Direct.Requirements.Alignment.Buffer Tests` {
 }
 
 extension `Kernel.File.Direct.Requirements.Alignment.Buffer Tests`.Test {
-    @Suite struct EdgeCase {}
+    @Suite struct `Edge Case` {}
 }
 
 extension `Kernel.File.Direct.Requirements.Alignment.Buffer Tests`.Test.Unit {
@@ -42,7 +42,7 @@ extension `Kernel.File.Direct.Requirements.Alignment.Buffer Tests`.Test.Unit {
     }
 }
 
-extension `Kernel.File.Direct.Requirements.Alignment.Buffer Tests`.Test.EdgeCase {
+extension `Kernel.File.Direct.Requirements.Alignment.Buffer Tests`.Test.`Edge Case` {
     @Test
     func `buffer accessor returns consistent value`() {
         let alignment = Kernel.File.Direct.Requirements.Alignment(uniform: .`4096`)

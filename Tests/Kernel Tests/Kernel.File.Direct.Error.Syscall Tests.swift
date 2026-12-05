@@ -12,7 +12,7 @@ extension `Kernel.File.Direct.Error.Syscall Tests` {
 }
 
 extension `Kernel.File.Direct.Error.Syscall Tests`.Test {
-    @Suite struct EdgeCase {}
+    @Suite struct `Edge Case` {}
 }
 
 extension `Kernel.File.Direct.Error.Syscall Tests`.Test.Unit {
@@ -158,7 +158,7 @@ extension `Kernel.File.Direct.Error.Syscall Tests`.Test.Unit {
     }
 }
 
-extension `Kernel.File.Direct.Error.Syscall Tests`.Test.EdgeCase {
+extension `Kernel.File.Direct.Error.Syscall Tests`.Test.`Edge Case` {
     @Test
     func `different cases with same operation are distinct`() {
         let invalidDesc = Kernel.File.Direct.Error.Syscall.invalidDescriptor(operation: .read)

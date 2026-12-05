@@ -32,7 +32,7 @@ extension Kernel.File.Copy {
 
         try cloneFile(from: source, to: destination)
 
-        if options.copyAttributes {
+        if options.attributes {
             try copyAttributes(
                 to: destination,
                 permissions: sourceStats.permissions,

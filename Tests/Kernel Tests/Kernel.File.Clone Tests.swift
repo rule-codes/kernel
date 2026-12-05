@@ -326,8 +326,8 @@ extension `Kernel.File.Clone Tests`.Test.Unit {
 
             typealias E = Path.String.Error<Kernel.File.Clone.Error>
 
-            expectThrows(
-                { (error: E) in
+            expect(
+                thrown: { (error: E) in
                     #expect(error.body == .destinationExists)
                 },
                 from: { () throws(E) in
@@ -364,8 +364,8 @@ extension `Kernel.File.Clone Tests`.Test.Unit {
 
             typealias E = Path.String.Error<Kernel.File.Clone.Error>
 
-            expectThrows(
-                { (error: E) in
+            expect(
+                thrown: { (error: E) in
                     #expect(error.body == .destinationExists)
                 },
                 from: { () throws(E) in
@@ -394,8 +394,8 @@ extension `Kernel.File.Clone Tests`.Test.Unit {
 
             typealias E = Path.String.Error<Kernel.File.Clone.Error>
 
-            expectThrows(
-                { (error: E) in
+            expect(
+                thrown: { (error: E) in
                     #expect(error.body == .sourceNotFound)
                 },
                 from: { () throws(E) in

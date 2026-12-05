@@ -75,16 +75,25 @@
                 if events.contains(.pri) { interest.insert(.priority) }
                 if events.contains(.err) { flags.insert(.error) }
                 if events.contains(.hup) { flags.insert(.hangup) }
-                if events.contains(.rdhup) { flags.insert(.readHangup) }
+                if events.contains(.rdhup) { flags.insert(.hangup(.read)) }
                 return (interest, flags)
             }
         }
 
         extension Kernel.Event.Source {
 
+            @available(*, deprecated, message: "rewrite: epoll(maxEvents: Kernel.Event.Count(UInt(clamping: $0)))")
+            @_disfavoredOverload
             public static func epoll(
-                maxEvents: Int = 256
+                maxEvents: Int
             ) throws(Kernel.Event.Driver.Error) -> Kernel.Event.Source {
+                try epoll(maxEvents: Kernel.Event.Count(UInt(clamping: maxEvents)))
+            }
+
+            public static func epoll(
+                maxEvents count: Kernel.Event.Count = 256
+            ) throws(Kernel.Event.Driver.Error) -> Kernel.Event.Source {
+                let maxEvents = Int(clamping: count)
 
                 final class State {
                     let epoll: Linux.Kernel.Event.Poll

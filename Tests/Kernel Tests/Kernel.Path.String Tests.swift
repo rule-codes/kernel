@@ -63,8 +63,8 @@ extension Path.String {
         @Test
         func `with rejects interior NUL at start (conversion-only)`() {
             typealias E = Path.String.Conversion.Error
-            expectThrows(
-                { (error: E) in #expect(error == .interiorNUL(index: 0)) },
+            expect(
+                thrown: { (error: E) in #expect(error == .interiorNUL(index: 0)) },
                 from: { () throws(E) in _ = try Path.scope("\0/tmp/file") { _ in () } }
             )
         }
@@ -72,8 +72,8 @@ extension Path.String {
         @Test
         func `with rejects interior NUL in middle (conversion-only)`() {
             typealias E = Path.String.Conversion.Error
-            expectThrows(
-                { (error: E) in #expect(error == .interiorNUL(index: 0)) },
+            expect(
+                thrown: { (error: E) in #expect(error == .interiorNUL(index: 0)) },
                 from: { () throws(E) in _ = try Path.scope("/tmp/\0file") { _ in () } }
             )
         }
@@ -81,8 +81,8 @@ extension Path.String {
         @Test
         func `with rejects interior NUL at end (conversion-only)`() {
             typealias E = Path.String.Conversion.Error
-            expectThrows(
-                { (error: E) in #expect(error == .interiorNUL(index: 0)) },
+            expect(
+                thrown: { (error: E) in #expect(error == .interiorNUL(index: 0)) },
                 from: { () throws(E) in _ = try Path.scope("/tmp/file\0") { _ in () } }
             )
         }
@@ -95,8 +95,8 @@ extension Path.String {
         @Test
         func `with wraps conversion errors (throwing-body overload)`() {
             typealias E = Path.String.Error<Dummy>
-            expectThrows(
-                { (error: E) in
+            expect(
+                thrown: { (error: E) in
                     #expect(error.conversion == .interiorNUL(index: 0))
                     #expect(error.body == nil)
                 },
@@ -113,8 +113,8 @@ extension Path.String {
         func `with wraps body errors`() {
             enum Body: Swift.Error, Equatable { case boom }
             typealias E = Path.String.Error<Body>
-            expectThrows(
-                { (error: E) in
+            expect(
+                thrown: { (error: E) in
                     #expect(error.body == .boom)
                     #expect(error.conversion == nil)
                 },
@@ -144,8 +144,8 @@ extension Path.String {
         @Test
         func `with two paths rejects NUL in first (index 0)`() {
             typealias E = Path.String.Conversion.Error
-            expectThrows(
-                { (error: E) in #expect(error == .interiorNUL(index: 0)) },
+            expect(
+                thrown: { (error: E) in #expect(error == .interiorNUL(index: 0)) },
                 from: { () throws(E) in _ = try Path.scope("bad\0path", "/valid") { _, _ in () } }
             )
         }
@@ -153,8 +153,8 @@ extension Path.String {
         @Test
         func `with two paths rejects NUL in second (index 1)`() {
             typealias E = Path.String.Conversion.Error
-            expectThrows(
-                { (error: E) in #expect(error == .interiorNUL(index: 1)) },
+            expect(
+                thrown: { (error: E) in #expect(error == .interiorNUL(index: 1)) },
                 from: { () throws(E) in _ = try Path.scope("/valid", "bad\0path") { _, _ in () } }
             )
         }
@@ -176,8 +176,8 @@ extension Path.String {
         @Test
         func `with three paths rejects NUL in first (index 0)`() {
             typealias E = Path.String.Conversion.Error
-            expectThrows(
-                { (error: E) in #expect(error == .interiorNUL(index: 0)) },
+            expect(
+                thrown: { (error: E) in #expect(error == .interiorNUL(index: 0)) },
                 from: { () throws(E) in _ = try Path.scope("bad\0", "/b", "/c") { _, _, _ in () } }
             )
         }
@@ -185,8 +185,8 @@ extension Path.String {
         @Test
         func `with three paths rejects NUL in second (index 1)`() {
             typealias E = Path.String.Conversion.Error
-            expectThrows(
-                { (error: E) in #expect(error == .interiorNUL(index: 1)) },
+            expect(
+                thrown: { (error: E) in #expect(error == .interiorNUL(index: 1)) },
                 from: { () throws(E) in _ = try Path.scope("/a", "bad\0", "/c") { _, _, _ in () } }
             )
         }
@@ -194,8 +194,8 @@ extension Path.String {
         @Test
         func `with three paths rejects NUL in third (index 2)`() {
             typealias E = Path.String.Conversion.Error
-            expectThrows(
-                { (error: E) in #expect(error == .interiorNUL(index: 2)) },
+            expect(
+                thrown: { (error: E) in #expect(error == .interiorNUL(index: 2)) },
                 from: { () throws(E) in _ = try Path.scope("/a", "/b", "bad\0") { _, _, _ in () } }
             )
         }

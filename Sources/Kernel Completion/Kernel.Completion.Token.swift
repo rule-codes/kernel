@@ -1,10 +1,5 @@
 public import Tagged
 
-extension Kernel.Completion {
-
-    public typealias Token = Tagged<Kernel.Completion, UInt64>
-}
-
 extension Kernel.Completion.Token {
 
     public init(_ identifier: UInt64) {

@@ -14,7 +14,7 @@ extension `Kernel.Lock.Integration Tests` {
 private struct LockFileFailure: Swift.Error {}
 
 private func createLockFile(prefix: Swift.String) throws(LockFileFailure) -> Swift.String {
-    let pathString = Kernel.Temporary.filePath(prefix: prefix)
+    let pathString = Kernel.Temporary.path(prefix: prefix)
     do {
         try Path.scope(pathString) { path in
             let fd = try Kernel.File.Open.open(

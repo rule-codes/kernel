@@ -6,12 +6,12 @@ extension Kernel.Completion {
 
         public let result: Kernel.Completion.Event.Result
 
-        public let flags: Kernel.Completion.Event.Flags
+        public let flags: Kernel.Completion.Event.Options
 
         public init(
             token: Kernel.Completion.Token,
             result: Kernel.Completion.Event.Result,
-            flags: Kernel.Completion.Event.Flags = []
+            flags: Kernel.Completion.Event.Options = []
         ) {
             self.token = token
             self.result = result

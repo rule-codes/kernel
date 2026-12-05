@@ -60,13 +60,13 @@ extension `Kernel.Completion.Event.Flags Tests` {
 extension `Kernel.Completion.Event.Flags Tests`.Test.Unit {
     @Test
     func `more flag has nonzero rawValue`() {
-        let more = Kernel.Completion.Event.Flags.more
+        let more = Kernel.Completion.Event.Options.more
         #expect(more.rawValue != 0)
     }
 
     @Test
     func `empty flags`() {
-        let empty: Kernel.Completion.Event.Flags = []
+        let empty: Kernel.Completion.Event.Options = []
         #expect(empty.rawValue == 0)
         let hasMore = empty.contains(.more)
         #expect(!hasMore)

@@ -40,7 +40,7 @@
         func `ID from descriptor reflects the fd raw value`() throws {
 
             let pipe = try Kernel.Pipe.pipe()
-            let id = Kernel.Event.ID(pipe.read._rawValue)
+            let id = Kernel.Event.ID.descriptor(pipe.read._rawValue)
             #expect(id.underlying == UInt(bitPattern: Int(pipe.read._rawValue)))
         }
 
@@ -49,7 +49,7 @@
 
             let pipe = try Kernel.Pipe.pipe()
             let originalRaw = pipe.read._rawValue
-            let id = Kernel.Event.ID(pipe.read._rawValue)
+            let id = Kernel.Event.ID.descriptor(pipe.read._rawValue)
             #expect(id.underlying <= UInt(Int32.max))
             #expect(Int32(id.underlying) == originalRaw)
         }

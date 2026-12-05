@@ -66,9 +66,9 @@
                     }(),
                     requirements: .known(
                         .init(
-                            bufferAlignment: alignment.bufferAlignment,
-                            offsetAlignment: alignment.offsetAlignment,
-                            lengthMultiple: alignment.lengthMultiple
+                            bufferAlignment: alignment.buffer.required,
+                            offsetAlignment: alignment.offset.required,
+                            lengthMultiple: alignment.length.required
                         )
                     )
                 )
@@ -260,8 +260,8 @@
         /// call can be repeated. Once some bytes are written, an interruption is retried instead,
         /// because the caller could not tell how many bytes reached the file.
         @inlinable
-        public borrowing func writeAll(
-            from buffer: UnsafeRawBufferPointer
+        public borrowing func write(
+            all buffer: UnsafeRawBufferPointer
         ) throws(Either<Self.Error, Interrupt>) {
             guard let baseAddress = buffer.baseAddress else {
                 return
@@ -305,13 +305,32 @@
     extension Kernel.File.Handle {
 
         @inlinable
-        public borrowing func writeAll(
-            from span: Swift.Span<Byte>
+        public borrowing func write(
+            all span: Swift.Span<Byte>
         ) throws(Either<Self.Error, Interrupt>) {
             try span.withUnsafeBytes {
                 (buffer: UnsafeRawBufferPointer) throws(Either<Self.Error, Interrupt>) in
-                try unsafe writeAll(from: buffer)
+                try unsafe write(all: buffer)
             }
+        }
+    }
+
+    extension Kernel.File.Handle {
+
+        @available(*, deprecated, renamed: "write(all:)")
+        @inlinable
+        public borrowing func writeAll(
+            from buffer: UnsafeRawBufferPointer
+        ) throws(Either<Self.Error, Interrupt>) {
+            try unsafe write(all: buffer)
+        }
+
+        @available(*, deprecated, renamed: "write(all:)")
+        @inlinable
+        public borrowing func writeAll(
+            from span: Swift.Span<Byte>
+        ) throws(Either<Self.Error, Interrupt>) {
+            try write(all: span)
         }
     }
 

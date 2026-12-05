@@ -12,7 +12,7 @@ extension `Kernel.File.Direct.Requirements.Reason Tests` {
 }
 
 extension `Kernel.File.Direct.Requirements.Reason Tests`.Test {
-    @Suite struct EdgeCase {}
+    @Suite struct `Edge Case` {}
 }
 
 extension `Kernel.File.Direct.Requirements.Reason Tests`.Test.Unit {
@@ -103,7 +103,7 @@ extension `Kernel.File.Direct.Requirements.Reason Tests`.Test.Unit {
     }
 }
 
-extension `Kernel.File.Direct.Requirements.Reason Tests`.Test.EdgeCase {
+extension `Kernel.File.Direct.Requirements.Reason Tests`.Test.`Edge Case` {
     @Test
     func `all reasons are distinct`() {
         let reasons: [Kernel.File.Direct.Requirements.Reason] = [

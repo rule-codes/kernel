@@ -67,13 +67,13 @@
             return directories
         }
 
-        struct HelperLaunchFailure: Swift.Error {
+        struct Failure: Swift.Error {
             let path: Swift.String
         }
 
         static func runHelper(
             _ arguments: [Swift.String]
-        ) throws(HelperLaunchFailure) -> (status: Int32, output: Swift.String) {
+        ) throws(Failure) -> (status: Int32, output: Swift.String) {
             let process = Process()
             process.executableURL = URL(fileURLWithPath: helperPath)
             process.arguments = arguments
@@ -82,7 +82,7 @@
             do {
                 try process.run()
             } catch {
-                throw HelperLaunchFailure(path: helperPath)
+                throw Failure(path: helperPath)
             }
             process.waitUntilExit()
             let outputData = pipe.fileHandleForReading.readDataToEndOfFile()

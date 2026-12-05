@@ -165,15 +165,15 @@ import Testing
         }
 
         @Test func `epoll factory accepts custom max events`() throws {
-            let source = try Kernel.Event.Source.epoll(maxEvents: 64)
+            let source = try Kernel.Event.Source.epoll(maxEvents: Kernel.Event.Count(UInt(clamping: 64)))
             _ = source
         }
 
         @Test func `poll with output buffer smaller than ready registrations does not drop events`()
             throws
         {
-            let pipeA = try Kernel.Event.Test.makePipe()
-            let pipeB = try Kernel.Event.Test.makePipe()
+            let pipeA = try Kernel.Event.Test.pipe()
+            let pipeB = try Kernel.Event.Test.pipe()
 
             let source = try Kernel.Event.Source.epoll()
 
@@ -185,8 +185,8 @@ import Testing
             try source.arm(id: idA, interest: .read)
             try source.arm(id: idB, interest: .read)
 
-            Kernel.Event.Test.writeByte(pipeA.write)
-            Kernel.Event.Test.writeByte(pipeB.write)
+            Kernel.Event.Test.write(pipeA.write)
+            Kernel.Event.Test.write(pipeB.write)
 
             let deadline = Clock.Continuous.Deadline.after(.seconds(2), from: Clock.Continuous.now)
 

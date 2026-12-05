@@ -35,6 +35,13 @@
         }
     }
 
+    extension Kernel.Completion.Event.Options {
+
+        fileprivate init(_ options: Linux.Kernel.IO.Uring.Completion.Queue.Entry.Options) {
+            self.init(rawValue: options.rawValue)
+        }
+    }
+
     extension Linux.Kernel.IO.Uring.Offset {
 
         fileprivate init(_ offset: Kernel.File.Offset?) {
@@ -171,9 +178,7 @@
                             to: Kernel.Socket.Address.Storage.self
                         )
                     ),
-                    length: length.underlying.rawValue <= UInt(UInt32.max)
-                        ? UInt32(length.underlying.rawValue)
-                        : UInt32.max,
+                    length: UInt32(clamping: Int(clamping: length)),
                     data: data
                 )
 
@@ -247,7 +252,7 @@
                         token: cqe.data.retag(Kernel.Completion.self),
                         result: Kernel.Completion.Event.Result(rawValue: rawResult),
 
-                        flags: Kernel.Completion.Event.Flags(rawValue: cqe.flags.rawValue)
+                        flags: Kernel.Completion.Event.Options(cqe.flags)
                     )
                 )
             }

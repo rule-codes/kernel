@@ -1,4 +1,4 @@
-import Tagged
+public import Tagged
 
 extension Kernel {
 
@@ -16,6 +16,11 @@ extension Kernel {
             self.flags = flags
         }
     }
+}
+
+extension Kernel.Event {
+
+    public typealias ID = Tagged<Kernel.Event, UInt>
 }
 
 extension Kernel.Event {

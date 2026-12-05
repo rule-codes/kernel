@@ -5,39 +5,39 @@ import Testing
 
 #if os(Linux)
 
-    extension Kernel.Completion.Submission.Flags {
+    extension Kernel.Completion.Submission.Options {
         @Suite struct Test {
             @Suite struct Unit {}
         }
     }
 
-    extension Kernel.Completion.Submission.Flags.Test.Unit {
+    extension Kernel.Completion.Submission.Options.Test.Unit {
         @Test func `bufferSelect is nonzero`() {
-            let flags = Kernel.Completion.Submission.Flags.bufferSelect
+            let flags = Kernel.Completion.Submission.Options.bufferSelect
             #expect(flags.rawValue != 0)
         }
 
         @Test func `linked is nonzero`() {
-            let flags = Kernel.Completion.Submission.Flags.linked
+            let flags = Kernel.Completion.Submission.Options.linked
             #expect(flags.rawValue != 0)
         }
 
         @Test func `drain is nonzero`() {
-            let flags = Kernel.Completion.Submission.Flags.drain
+            let flags = Kernel.Completion.Submission.Options.drain
             #expect(flags.rawValue != 0)
         }
 
         @Test func `fixedFile is nonzero`() {
-            let flags = Kernel.Completion.Submission.Flags.fixedFile
+            let flags = Kernel.Completion.Submission.Options.fixedFile
             #expect(flags.rawValue != 0)
         }
 
         @Test func `flag constants are distinct`() {
             let values: [UInt32] = [
-                Kernel.Completion.Submission.Flags.bufferSelect.rawValue,
-                Kernel.Completion.Submission.Flags.linked.rawValue,
-                Kernel.Completion.Submission.Flags.drain.rawValue,
-                Kernel.Completion.Submission.Flags.fixedFile.rawValue,
+                Kernel.Completion.Submission.Options.bufferSelect.rawValue,
+                Kernel.Completion.Submission.Options.linked.rawValue,
+                Kernel.Completion.Submission.Options.drain.rawValue,
+                Kernel.Completion.Submission.Options.fixedFile.rawValue,
             ]
 
             let unique = Set(values)
@@ -45,7 +45,7 @@ import Testing
         }
 
         @Test func `each flag is a power of two`() {
-            let flags: [Kernel.Completion.Submission.Flags] = [
+            let flags: [Kernel.Completion.Submission.Options] = [
                 .bufferSelect,
                 .linked,
                 .drain,
