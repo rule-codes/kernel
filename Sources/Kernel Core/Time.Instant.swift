@@ -15,14 +15,8 @@ extension Time.Instant {
     }
 
     @inlinable
-    package var seconds: Int64 { secondsSinceUnixEpoch }
-
-    @inlinable
-    package var nanoseconds: Int32 { nanosecondFraction }
-
-    @inlinable
     var totalNanoseconds: Int64 {
-        secondsSinceUnixEpoch * 1_000_000_000 + Int64(nanosecondFraction)
+        seconds * 1_000_000_000 + Int64(nanoseconds)
     }
 
     @inlinable

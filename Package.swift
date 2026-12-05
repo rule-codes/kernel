@@ -313,12 +313,11 @@ let package = Package(
                 .target(name: "Kernel Core"),
                 .product(name: "Tagged", package: "tagged"),
                 .product(name: "Dictionary", package: "dictionary"),
-                .product(name: "Hash Indexed Primitive", package: "hash-table"),
+                .product(name: "Hash Table Indexed", package: "hash-table"),
                 .product(name: "Buffer", package: "buffer"),
                 .product(name: "Buffer Linear", package: "buffer"),
                 .product(name: "Storage", package: "storage"),
                 .product(name: "Memory", package: "memory"),
-                .product(name: "Memory Allocator", package: "memory"),
                 .product(
                     name: "POSIX Kernel Descriptor",
                     package: "posix",

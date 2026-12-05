@@ -2,7 +2,7 @@
 
     extension Kernel.Lock.Acquire {
 
-        public static func timeout(_ duration: Duration) -> Self {
+        public static func timeout(_ duration: Swift.Duration) -> Self {
             .deadline(.init(offset: Clock.Continuous.now.offset + duration))
         }
     }
