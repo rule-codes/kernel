@@ -5,7 +5,7 @@
     import Kernel_Event
     import Linux_Kernel_IO_Uring
 
-    extension Kernel.Completion.Error {
+    extension POSIX.Kernel.Completion.Error {
         fileprivate init(_ uringError: Linux.Kernel.IO.Uring.Error) {
             switch uringError {
             case .setup(let code): self = .platform(code)
@@ -35,7 +35,7 @@
         }
     }
 
-    extension Kernel.Completion.Event.Options {
+    extension POSIX.Kernel.Completion.Event.Options {
 
         fileprivate init(_ options: Linux.Kernel.IO.Uring.Completion.Queue.Entry.Options) {
             self.init(rawValue: options.rawValue)
@@ -44,7 +44,7 @@
 
     extension Linux.Kernel.IO.Uring.Offset {
 
-        fileprivate init(_ offset: Kernel.File.Offset?) {
+        fileprivate init(_ offset: POSIX.Kernel.File.Offset?) {
             if let offset {
                 self.init(UInt64(bitPattern: offset.underlying))
             } else {
@@ -55,14 +55,14 @@
 
     extension Linux.Kernel.IO.Uring.Operation.Data {
 
-        fileprivate init(_ token: Kernel.Completion.Token) {
+        fileprivate init(_ token: POSIX.Kernel.Completion.Token) {
             self.init(_unchecked: token.underlying)
         }
     }
 
     extension Linux.Kernel.Event.Interest {
 
-        fileprivate init(_ interest: Kernel.Event.Interest) {
+        fileprivate init(_ interest: POSIX.Kernel.Event.Interest) {
             var projected: Self = []
             if interest.contains(.read) { projected.insert(.read) }
             if interest.contains(.write) { projected.insert(.write) }
@@ -87,17 +87,17 @@
     extension UringState {
 
         func enqueue(
-            _ submission: Kernel.Completion.Submission,
-            target: borrowing Kernel.Descriptor
-        ) throws(Kernel.Completion.Error) {
+            _ submission: POSIX.Kernel.Completion.Submission,
+            target: borrowing POSIX.Kernel.Descriptor
+        ) throws(POSIX.Kernel.Completion.Error) {
             try Self.enqueue(into: &uring, submission, target: target)
         }
 
         private static func enqueue(
             into uring: inout Linux.Kernel.IO.Uring,
-            _ submission: Kernel.Completion.Submission,
-            target: borrowing Kernel.Descriptor
-        ) throws(Kernel.Completion.Error) {
+            _ submission: POSIX.Kernel.Completion.Submission,
+            target: borrowing POSIX.Kernel.Descriptor
+        ) throws(POSIX.Kernel.Completion.Error) {
             guard uring.hasCapacity else {
                 throw .submissionQueueFull
             }
@@ -173,9 +173,9 @@
             case .connect(let address, let length):
                 unsafe uring.next.entry.connect(
                     target: uringTarget,
-                    address: UnsafePointer<Kernel.Socket.Address.Storage>(
+                    address: UnsafePointer<POSIX.Kernel.Socket.Address.Storage>(
                         unsafe UnsafeMutableRawPointer(address).assumingMemoryBound(
-                            to: Kernel.Socket.Address.Storage.self
+                            to: POSIX.Kernel.Socket.Address.Storage.self
                         )
                     ),
                     length: UInt32(clamping: Int(clamping: length)),
@@ -212,7 +212,7 @@
             uring.advance()
         }
 
-        func flush() throws(Kernel.Completion.Error) -> Kernel.Completion.Submission.Count {
+        func flush() throws(POSIX.Kernel.Completion.Error) -> POSIX.Kernel.Completion.Submission.Count {
             let flushed = uring.flush()
             guard flushed > .zero else { return .zero }
 
@@ -223,15 +223,15 @@
                     flags: []
                 )
             } catch {
-                throw Kernel.Completion.Error(error)
+                throw POSIX.Kernel.Completion.Error(error)
             }
 
-            return flushed.retag(Kernel.Completion.Submission.self)
+            return flushed.retag(POSIX.Kernel.Completion.Submission.self)
         }
 
         func drain(
-            _ visitor: (Kernel.Completion.Event) -> Void
-        ) -> Kernel.Completion.Event.Count {
+            _ visitor: (POSIX.Kernel.Completion.Event) -> Void
+        ) -> POSIX.Kernel.Completion.Event.Count {
             let l1Count = uring.drain(limit: cqCapacity) { cqe in
 
                 let rawResult: Int32
@@ -248,15 +248,15 @@
                 }
 
                 visitor(
-                    Kernel.Completion.Event(
-                        token: cqe.data.retag(Kernel.Completion.self),
-                        result: Kernel.Completion.Event.Result(rawValue: rawResult),
+                    POSIX.Kernel.Completion.Event(
+                        token: cqe.data.retag(POSIX.Kernel.Completion.self),
+                        result: POSIX.Kernel.Completion.Event.Result(rawValue: rawResult),
 
-                        flags: Kernel.Completion.Event.Options(cqe.flags)
+                        flags: POSIX.Kernel.Completion.Event.Options(cqe.flags)
                     )
                 )
             }
-            return l1Count.retag(Kernel.Completion.Event.self)
+            return l1Count.retag(POSIX.Kernel.Completion.Event.self)
         }
 
         func teardown() {
@@ -264,11 +264,11 @@
         }
     }
 
-    extension Kernel.Completion {
+    extension POSIX.Kernel.Completion {
 
         public static func iouring(
             entries: Linux.Kernel.IO.Uring.Submission.Count = .init(_unchecked: Cardinal(256))
-        ) throws(Error) -> Kernel.Completion {
+        ) throws(Error) -> POSIX.Kernel.Completion {
 
             var params = Linux.Kernel.IO.Uring.Params()
             let ring = try createRing(entries: entries, params: &params)
@@ -280,7 +280,7 @@
                 throw Error(error)
             }
 
-            let wakeup = Kernel.Wakeup.Channel(signal: wakeupResult.signal)
+            let wakeup = POSIX.Kernel.Wakeup.Channel(signal: wakeupResult.signal)
             let eventfd = wakeupResult.eventfd()
 
             let state = UringState(
@@ -290,7 +290,7 @@
 
             let driver = Driver(
                 submit: {
-                    (submission: Submission, target: borrowing Kernel.Descriptor) throws(Error) in
+                    (submission: Submission, target: borrowing POSIX.Kernel.Descriptor) throws(Error) in
                     try state.enqueue(submission, target: target)
                 },
                 flush: { () throws(Error) -> Submission.Count in
@@ -306,10 +306,10 @@
 
             )
 
-            return Kernel.Completion(
+            return POSIX.Kernel.Completion(
                 driver: consume driver,
                 wakeup: wakeup,
-                notification: Notification(descriptor: Kernel.Descriptor(consume eventfd)),
+                notification: Notification(descriptor: POSIX.Kernel.Descriptor(consume eventfd)),
                 capabilities: Capabilities(
                     multishot: true,
                     providedBuffers: true

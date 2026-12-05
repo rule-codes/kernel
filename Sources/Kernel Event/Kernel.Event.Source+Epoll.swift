@@ -6,7 +6,7 @@
 
         private typealias RawEvent = Linux.Kernel.Event.Poll.Event
 
-        extension Kernel.Event.Driver.Error {
+        extension POSIX.Kernel.Event.Driver.Error {
             init(_ epollError: Linux.Kernel.Event.Poll.Error) {
                 switch epollError {
                 case .create(let code): self = .platform(code)
@@ -26,24 +26,24 @@
             }
         }
 
-        extension Kernel.Event.ID {
+        extension POSIX.Kernel.Event.ID {
 
             init?(pollData: Linux.Kernel.Event.Poll.Data) {
                 guard pollData != .zero else { return nil }
-                self = pollData.map { UInt(truncatingIfNeeded: $0) }.retag(Kernel.Event.self)
+                self = pollData.map { UInt(truncatingIfNeeded: $0) }.retag(POSIX.Kernel.Event.self)
             }
         }
 
         extension Linux.Kernel.Event.Poll.Data {
 
-            init(registrationID id: Kernel.Event.ID) {
+            init(registrationID id: POSIX.Kernel.Event.ID) {
                 self = id.map { UInt64($0) }.retag(Linux.Kernel.Event.Poll.self)
             }
         }
 
         extension Linux.Kernel.Event.Interest {
 
-            fileprivate init(_ interest: Kernel.Event.Interest) {
+            fileprivate init(_ interest: POSIX.Kernel.Event.Interest) {
                 var projected: Self = []
                 if interest.contains(.read) { projected.insert(.read) }
                 if interest.contains(.write) { projected.insert(.write) }
@@ -52,10 +52,10 @@
             }
         }
 
-        extension Kernel.Event.Source {
+        extension POSIX.Kernel.Event.Source {
 
             fileprivate static func events(
-                oneShot interest: Kernel.Event.Interest
+                oneShot interest: POSIX.Kernel.Event.Interest
             ) -> Linux.Kernel.Event.Poll.Events {
                 var events = Linux.Kernel.Event.Poll.Events(
                     interest: Linux.Kernel.Event.Interest(interest)
@@ -67,9 +67,9 @@
 
             fileprivate static func normalize(
                 _ events: Linux.Kernel.Event.Poll.Events
-            ) -> (Kernel.Event.Interest, Kernel.Event.Options) {
-                var interest: Kernel.Event.Interest = []
-                var flags: Kernel.Event.Options = []
+            ) -> (POSIX.Kernel.Event.Interest, POSIX.Kernel.Event.Options) {
+                var interest: POSIX.Kernel.Event.Interest = []
+                var flags: POSIX.Kernel.Event.Options = []
                 if events.contains(.in) { interest.insert(.read) }
                 if events.contains(.out) { interest.insert(.write) }
                 if events.contains(.pri) { interest.insert(.priority) }
@@ -80,26 +80,26 @@
             }
         }
 
-        extension Kernel.Event.Source {
+        extension POSIX.Kernel.Event.Source {
 
-            @available(*, deprecated, message: "rewrite: epoll(maximum: Kernel.Event.Count(UInt(clamping: $0)))")
+            @available(*, deprecated, message: "rewrite: epoll(maximum: POSIX.Kernel.Event.Count(UInt(clamping: $0)))")
             @_disfavoredOverload
             public static func epoll(
                 maxEvents: Int
-            ) throws(Kernel.Event.Driver.Error) -> Kernel.Event.Source {
-                try epoll(maximum: Kernel.Event.Count(UInt(clamping: maxEvents)))
+            ) throws(POSIX.Kernel.Event.Driver.Error) -> POSIX.Kernel.Event.Source {
+                try epoll(maximum: POSIX.Kernel.Event.Count(UInt(clamping: maxEvents)))
             }
 
             @available(*, deprecated, renamed: "epoll(maximum:)")
             public static func epoll(
-                maxEvents count: Kernel.Event.Count
-            ) throws(Kernel.Event.Driver.Error) -> Kernel.Event.Source {
+                maxEvents count: POSIX.Kernel.Event.Count
+            ) throws(POSIX.Kernel.Event.Driver.Error) -> POSIX.Kernel.Event.Source {
                 try epoll(maximum: count)
             }
 
             public static func epoll(
-                maximum count: Kernel.Event.Count = 256
-            ) throws(Kernel.Event.Driver.Error) -> Kernel.Event.Source {
+                maximum count: POSIX.Kernel.Event.Count = 256
+            ) throws(POSIX.Kernel.Event.Driver.Error) -> POSIX.Kernel.Event.Source {
                 let maxEvents = Int(clamping: count)
 
                 final class State {
@@ -128,22 +128,22 @@
                 do throws(Linux.Kernel.Event.Poll.Error) {
                     epoll = try Linux.Kernel.Event.Poll()
                 } catch {
-                    throw Kernel.Event.Driver.Error(error)
+                    throw POSIX.Kernel.Event.Driver.Error(error)
                 }
 
                 var eventfd: Linux.Kernel.Event.Descriptor
                 do throws(Linux.Kernel.Event.Descriptor.Error) {
                     eventfd = try Linux.Kernel.Event.Descriptor.create(flags: .cloexec | .nonblock)
                 } catch {
-                    throw Kernel.Event.Driver.Error(error)
+                    throw POSIX.Kernel.Event.Driver.Error(error)
                 }
 
-                let wakeup: Kernel.Wakeup.Channel
+                let wakeup: POSIX.Kernel.Wakeup.Channel
                 do throws(Linux.Kernel.Event.Poll.Error) {
                     let signal = try epoll.wakeup(eventfd: eventfd)
-                    wakeup = Kernel.Wakeup.Channel(signal: signal)
+                    wakeup = POSIX.Kernel.Wakeup.Channel(signal: signal)
                 } catch {
-                    throw Kernel.Event.Driver.Error(error)
+                    throw POSIX.Kernel.Event.Driver.Error(error)
                 }
 
                 let state = State(
@@ -152,13 +152,13 @@
                     maxEvents: maxEvents
                 )
 
-                let driver = Kernel.Event.Driver(
+                let driver = POSIX.Kernel.Event.Driver(
                     add: {
                         (
-                            fd: borrowing Kernel.Descriptor,
-                            id: Kernel.Event.ID,
-                            interest: Kernel.Event.Interest
-                        ) throws(Kernel.Event.Driver.Error) in
+                            fd: borrowing POSIX.Kernel.Descriptor,
+                            id: POSIX.Kernel.Event.ID,
+                            interest: POSIX.Kernel.Event.Interest
+                        ) throws(POSIX.Kernel.Event.Driver.Error) in
 
                         let event = Linux.Kernel.Event.Poll.Event(
                             events: events(oneShot: interest),
@@ -167,16 +167,16 @@
                         do throws(Linux.Kernel.Event.Poll.Error) {
                             try state.epoll.add(fd: fd, event: event)
                         } catch {
-                            throw Kernel.Event.Driver.Error(error)
+                            throw POSIX.Kernel.Event.Driver.Error(error)
                         }
                     },
                     modify: {
                         (
-                            fd: borrowing Kernel.Descriptor,
-                            id: Kernel.Event.ID,
-                            _: Kernel.Event.Interest,
-                            new: Kernel.Event.Interest
-                        ) throws(Kernel.Event.Driver.Error) in
+                            fd: borrowing POSIX.Kernel.Descriptor,
+                            id: POSIX.Kernel.Event.ID,
+                            _: POSIX.Kernel.Event.Interest,
+                            new: POSIX.Kernel.Event.Interest
+                        ) throws(POSIX.Kernel.Event.Driver.Error) in
 
                         let event = Linux.Kernel.Event.Poll.Event(
                             events: events(oneShot: new),
@@ -185,15 +185,15 @@
                         do throws(Linux.Kernel.Event.Poll.Error) {
                             try state.epoll.modify(fd: fd, event: event)
                         } catch {
-                            throw Kernel.Event.Driver.Error(error)
+                            throw POSIX.Kernel.Event.Driver.Error(error)
                         }
                     },
                     remove: {
                         (
-                            fd: borrowing Kernel.Descriptor,
-                            _: Kernel.Event.ID,
-                            _: Kernel.Event.Interest
-                        ) throws(Kernel.Event.Driver.Error) in
+                            fd: borrowing POSIX.Kernel.Descriptor,
+                            _: POSIX.Kernel.Event.ID,
+                            _: POSIX.Kernel.Event.Interest
+                        ) throws(POSIX.Kernel.Event.Driver.Error) in
 
                         do throws(Linux.Kernel.Event.Poll.Error) {
                             try state.epoll.remove(fd: fd)
@@ -203,15 +203,15 @@
                             {
                                 return
                             }
-                            throw Kernel.Event.Driver.Error(error)
+                            throw POSIX.Kernel.Event.Driver.Error(error)
                         }
                     },
                     arm: {
                         (
-                            fd: borrowing Kernel.Descriptor,
-                            id: Kernel.Event.ID,
-                            interest: Kernel.Event.Interest
-                        ) throws(Kernel.Event.Driver.Error) in
+                            fd: borrowing POSIX.Kernel.Descriptor,
+                            id: POSIX.Kernel.Event.ID,
+                            interest: POSIX.Kernel.Event.Interest
+                        ) throws(POSIX.Kernel.Event.Driver.Error) in
 
                         let event = Linux.Kernel.Event.Poll.Event(
                             events: events(oneShot: interest),
@@ -220,14 +220,14 @@
                         do throws(Linux.Kernel.Event.Poll.Error) {
                             try state.epoll.modify(fd: fd, event: event)
                         } catch {
-                            throw Kernel.Event.Driver.Error(error)
+                            throw POSIX.Kernel.Event.Driver.Error(error)
                         }
                     },
                     poll: {
                         (
                             deadline: Clock.Continuous.Deadline?,
-                            output: inout [Kernel.Event]
-                        ) throws(Kernel.Event.Driver.Error) -> Int in
+                            output: inout [POSIX.Kernel.Event]
+                        ) throws(POSIX.Kernel.Event.Driver.Error) -> Int in
 
                         let timeout = deadline.flatMap { $0.remaining(at: Clock.Continuous.now) }
 
@@ -250,17 +250,17 @@
                             }
                         } catch {
                             if case .interrupted = error { return 0 }
-                            throw Kernel.Event.Driver.Error(error)
+                            throw POSIX.Kernel.Event.Driver.Error(error)
                         }
 
                         guard count > 0 else { return 0 }
 
                         var writeIdx = 0
                         for raw in state.rawEvents.prefix(count) {
-                            guard let id = Kernel.Event.ID(pollData: raw.data) else { continue }
+                            guard let id = POSIX.Kernel.Event.ID(pollData: raw.data) else { continue }
                             let (interest, flags) = normalize(raw.events)
                             guard writeIdx < output.count else { break }
-                            output[writeIdx] = Kernel.Event(
+                            output[writeIdx] = POSIX.Kernel.Event(
                                 id: id,
                                 interest: interest,
                                 flags: flags
@@ -275,7 +275,7 @@
                     }
                 )
 
-                return Kernel.Event.Source(driver: driver, wakeup: wakeup)
+                return POSIX.Kernel.Event.Source(driver: driver, wakeup: wakeup)
             }
         }
 

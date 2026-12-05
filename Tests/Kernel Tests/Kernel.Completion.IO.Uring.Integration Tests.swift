@@ -12,7 +12,7 @@
         struct `IOUring Integration Tests` {
 
             @Test func `factory creates valid completion resource`() throws {
-                let completion = try Kernel.Completion.iouring()
+                let completion = try POSIX.Kernel.Completion.iouring()
 
                 let hasNotification = completion.notification != nil
                 #expect(hasNotification)
@@ -27,17 +27,17 @@
             }
 
             @Test func `nop submit flush drain round-trip`() throws {
-                let completion = try Kernel.Completion.iouring()
+                let completion = try POSIX.Kernel.Completion.iouring()
 
-                let token = Kernel.Completion.Token(42)
-                let submission = Kernel.Completion.Submission(opcode: .noOperation, token: token)
+                let token = POSIX.Kernel.Completion.Token(42)
+                let submission = POSIX.Kernel.Completion.Submission(opcode: .noOperation, token: token)
                 try completion.submit(submission)
 
                 let flushed = try completion.flush()
                 #expect(flushed > .zero)
 
-                var receivedTokens: [Kernel.Completion.Token] = []
-                var receivedResults: [Kernel.Completion.Event.Result] = []
+                var receivedTokens: [POSIX.Kernel.Completion.Token] = []
+                var receivedResults: [POSIX.Kernel.Completion.Event.Result] = []
 
                 let drained = completion.drain { event in
                     receivedTokens.append(event.token)
@@ -57,11 +57,11 @@
             }
 
             @Test func `drain returns correct event count`() throws {
-                let completion = try Kernel.Completion.iouring()
+                let completion = try POSIX.Kernel.Completion.iouring()
 
-                let sub1 = Kernel.Completion.Submission(opcode: .noOperation, token: .init(1))
-                let sub2 = Kernel.Completion.Submission(opcode: .noOperation, token: .init(2))
-                let sub3 = Kernel.Completion.Submission(opcode: .noOperation, token: .init(3))
+                let sub1 = POSIX.Kernel.Completion.Submission(opcode: .noOperation, token: .init(1))
+                let sub2 = POSIX.Kernel.Completion.Submission(opcode: .noOperation, token: .init(2))
+                let sub3 = POSIX.Kernel.Completion.Submission(opcode: .noOperation, token: .init(3))
 
                 try completion.submit(sub1)
                 try completion.submit(sub2)
@@ -86,10 +86,10 @@
             }
 
             @Test func `submission with drain flag round-trips through submit flush drain`() throws {
-                let completion = try Kernel.Completion.iouring()
+                let completion = try POSIX.Kernel.Completion.iouring()
 
-                let plain = Kernel.Completion.Submission(opcode: .noOperation, token: .init(10))
-                let drained = Kernel.Completion.Submission(
+                let plain = POSIX.Kernel.Completion.Submission(opcode: .noOperation, token: .init(10))
+                let drained = POSIX.Kernel.Completion.Submission(
                     opcode: .noOperation,
                     token: .init(11),
                     flags: .drain
@@ -110,7 +110,7 @@
                         count += 1
                         receivedTokens.insert(event.token.underlying)
                     }
-                    if count < 2 { Kernel.Thread.yield() }
+                    if count < 2 { POSIX.Kernel.Thread.yield() }
                 }
 
                 #expect(count == 2)
@@ -120,7 +120,7 @@
             }
 
             @Test func `close tears down without error`() throws {
-                let completion = try Kernel.Completion.iouring()
+                let completion = try POSIX.Kernel.Completion.iouring()
                 completion.close()
 
             }
