@@ -59,6 +59,7 @@ let package = Package(
         .trait(name: "Terminal", description: "Kernel Terminal and the dependencies only it needs"),
         .trait(name: "RFC9562", description: "Kernel UUID: version 4 and version 7 UUIDs filled from the system's random source"),
         .trait(name: "Loader", description: "Kernel Loader: dynamic libraries, symbols and metadata sections on Darwin and Linux"),
+        .trait(name: "Glob", description: "Glob matching over the file system, which POSIX Kernel carries behind its own trait Glob"),
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/ietf-rfc-4122", branch: "main"),
@@ -147,7 +148,7 @@ let package = Package(
         ),
         .package(url: "https://github.com/rule-codes/cpu", branch: "main"),
         .package(url: "https://github.com/rule-codes/either", branch: "main"),
-        .package(url: "https://github.com/rule-codes/posix", branch: "main", traits: [.trait(name: "Loader", condition: .when(traits: ["Loader"]))]),
+        .package(url: "https://github.com/rule-codes/posix", branch: "main", traits: [.trait(name: "Loader", condition: .when(traits: ["Loader"])), .trait(name: "Glob", condition: .when(traits: ["Glob"]))]),
         .package(url: "https://github.com/rule-codes/darwin", branch: "main", traits: [.trait(name: "Loader", condition: .when(traits: ["Loader"]))]),
         .package(url: "https://github.com/rule-codes/linux", branch: "main", traits: [.trait(name: "Loader", condition: .when(traits: ["Loader"]))]),
         .package(url: "https://github.com/rule-codes/windows", branch: "main"),
