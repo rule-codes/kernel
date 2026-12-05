@@ -26,12 +26,7 @@ extension Kernel.Test.Unit {
 
         try Path.scope(pathString) { path in
 
-            let fd = try Kernel.File.Open.open(
-                path: path,
-                mode: .readWrite,
-                options: [.create, .truncate],
-                permissions: .standard
-            )
+            let fd = try Kernel.File.Open.open(path: path, mode: .readWrite, permissions: .standard, options: [.create, .truncate])
 
             do {
                 let v = fd.isValid
@@ -58,12 +53,7 @@ extension Kernel.Test.Unit {
 
         _ = try Path.scope(pathString) { path in
             #expect(throws: (any Swift.Error).self) {
-                _ = try Kernel.File.Open.open(
-                    path: path,
-                    mode: .read,
-                    options: [],
-                    permissions: 0
-                )
+                _ = try Kernel.File.Open.open(path: path, mode: .read, permissions: 0, options: [])
             }
         }
     }
@@ -75,12 +65,7 @@ extension Kernel.Test.Unit {
 
         try Path.scope(pathString) { path in
 
-            let fd = try Kernel.File.Open.open(
-                path: path,
-                mode: .readWrite,
-                options: [.create, .truncate],
-                permissions: .standard
-            )
+            let fd = try Kernel.File.Open.open(path: path, mode: .readWrite, permissions: .standard, options: [.create, .truncate])
 
             defer {
                 do throws(Kernel.File.Delete.Error) {
@@ -111,12 +96,7 @@ extension Kernel.Test.Unit {
 
         try Path.scope(pathString) { path in
 
-            let fd = try Kernel.File.Open.open(
-                path: path,
-                mode: .readWrite,
-                options: [.create, .truncate],
-                permissions: .standard
-            )
+            let fd = try Kernel.File.Open.open(path: path, mode: .readWrite, permissions: .standard, options: [.create, .truncate])
 
             defer {
                 do throws(Kernel.File.Delete.Error) {

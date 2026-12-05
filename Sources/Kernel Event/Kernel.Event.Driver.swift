@@ -6,48 +6,48 @@
     import Storage
     import Memory
 
-    extension Kernel.Event {
+    extension POSIX.Kernel.Event {
 
         public struct Driver: ~Copyable {
 
             package let _register:
-                (consuming Kernel.Descriptor, Kernel.Event.Interest) throws(Error) ->
-                    Kernel.Event.ID
+                (consuming POSIX.Kernel.Descriptor, POSIX.Kernel.Event.Interest) throws(Error) ->
+                    POSIX.Kernel.Event.ID
 
-            package let _modify: (Kernel.Event.ID, Kernel.Event.Interest) throws(Error) -> Void
+            package let _modify: (POSIX.Kernel.Event.ID, POSIX.Kernel.Event.Interest) throws(Error) -> Void
 
-            package let _deregister: (Kernel.Event.ID) throws(Error) -> Void
+            package let _deregister: (POSIX.Kernel.Event.ID) throws(Error) -> Void
 
-            package let _arm: (Kernel.Event.ID, Kernel.Event.Interest) throws(Error) -> Void
+            package let _arm: (POSIX.Kernel.Event.ID, POSIX.Kernel.Event.Interest) throws(Error) -> Void
 
-            package let _poll: (Clock.Continuous.Deadline?, inout [Kernel.Event]) throws(Error) -> Int
+            package let _poll: (Clock.Continuous.Deadline?, inout [POSIX.Kernel.Event]) throws(Error) -> Int
 
             package let _close: () -> Void
 
             public init(
                 add:
                     @escaping (
-                        _ fd: borrowing Kernel.Descriptor, _ id: Kernel.Event.ID,
-                        _ interest: Kernel.Event.Interest
+                        _ fd: borrowing POSIX.Kernel.Descriptor, _ id: POSIX.Kernel.Event.ID,
+                        _ interest: POSIX.Kernel.Event.Interest
                     ) throws(Error) -> Void,
                 modify:
                     @escaping (
-                        _ fd: borrowing Kernel.Descriptor, _ id: Kernel.Event.ID,
-                        _ old: Kernel.Event.Interest, _ new: Kernel.Event.Interest
+                        _ fd: borrowing POSIX.Kernel.Descriptor, _ id: POSIX.Kernel.Event.ID,
+                        _ old: POSIX.Kernel.Event.Interest, _ new: POSIX.Kernel.Event.Interest
                     ) throws(Error) -> Void,
                 remove:
                     @escaping (
-                        _ fd: borrowing Kernel.Descriptor, _ id: Kernel.Event.ID,
-                        _ interest: Kernel.Event.Interest
+                        _ fd: borrowing POSIX.Kernel.Descriptor, _ id: POSIX.Kernel.Event.ID,
+                        _ interest: POSIX.Kernel.Event.Interest
                     ) throws(Error) -> Void,
                 arm:
                     @escaping (
-                        _ fd: borrowing Kernel.Descriptor, _ id: Kernel.Event.ID,
-                        _ interest: Kernel.Event.Interest
+                        _ fd: borrowing POSIX.Kernel.Descriptor, _ id: POSIX.Kernel.Event.ID,
+                        _ interest: POSIX.Kernel.Event.Interest
                     ) throws(Error) -> Void,
                 poll:
                     @escaping (
-                        _ deadline: Clock.Continuous.Deadline?, _ output: inout [Kernel.Event]
+                        _ deadline: Clock.Continuous.Deadline?, _ output: inout [POSIX.Kernel.Event]
                     ) throws(Error) -> Int,
                 close: @escaping () -> Void
             ) {
@@ -57,9 +57,9 @@
                     // WHY: `Registration` is ~Copyable; only the Dictionary module's `Dictionary` holds it.
                     // swiftlint:disable:next syntactic_sugar
                     typealias Registry = Dictionary::Dictionary<
-                        Kernel.Event.ID, Registration
+                        POSIX.Kernel.Event.ID, Registration
                     >
-                    var nextID = Kernel.Event.ID(_unchecked: 0)
+                    var nextID = POSIX.Kernel.Event.ID(_unchecked: 0)
                     var registry = Registry()
                 }
 
@@ -67,16 +67,16 @@
 
                 self._register = {
                     (
-                        descriptor: consuming Kernel.Descriptor,
-                        interest: Kernel.Event.Interest
-                    ) throws(Error) -> Kernel.Event.ID in
+                        descriptor: consuming POSIX.Kernel.Descriptor,
+                        interest: POSIX.Kernel.Event.Interest
+                    ) throws(Error) -> POSIX.Kernel.Event.ID in
 
                     shared.nextID = shared.nextID.map { $0 &+ 1 }
                     let id = shared.nextID
 
                     try add(descriptor, id, interest)
 
-                    var box: Kernel.Descriptor? = consume descriptor
+                    var box: POSIX.Kernel.Descriptor? = consume descriptor
                     guard let owned = box.take() else {
                         preconditionFailure("The descriptor box was just filled")
                     }
@@ -89,9 +89,9 @@
                 }
 
                 self._modify = {
-                    (id: Kernel.Event.ID, newInterest: Kernel.Event.Interest) throws(Error) in
+                    (id: POSIX.Kernel.Event.ID, newInterest: POSIX.Kernel.Event.Interest) throws(Error) in
 
-                    guard var entry = shared.registry.removeValue(forKey: id) else {
+                    guard var entry = shared.registry.remove(forKey: id) else {
                         throw Error.notRegistered
                     }
                     do throws(Error) {
@@ -105,17 +105,17 @@
                 }
 
                 self._deregister = {
-                    (id: Kernel.Event.ID) throws(Error) in
+                    (id: POSIX.Kernel.Event.ID) throws(Error) in
 
-                    guard let removed = shared.registry.removeValue(forKey: id) else { return }
+                    guard let removed = shared.registry.remove(forKey: id) else { return }
 
                     try remove(removed.descriptor, id, removed.interest)
                 }
 
                 self._arm = {
-                    (id: Kernel.Event.ID, interest: Kernel.Event.Interest) throws(Error) in
+                    (id: POSIX.Kernel.Event.ID, interest: POSIX.Kernel.Event.Interest) throws(Error) in
 
-                    guard var entry = shared.registry.removeValue(forKey: id) else {
+                    guard var entry = shared.registry.remove(forKey: id) else {
                         throw Error.notRegistered
                     }
 
@@ -133,7 +133,7 @@
                 self._poll = {
                     (
                         deadline: Clock.Continuous.Deadline?,
-                        buffer: inout [Kernel.Event]
+                        buffer: inout [POSIX.Kernel.Event]
                     ) throws(Error) -> Int in
 
                     let rawCount = try poll(deadline, &buffer)
@@ -149,7 +149,7 @@
 
                     for i in 0..<write {
                         let event = buffer[i]
-                        guard var entry = shared.registry.removeValue(forKey: event.id) else {
+                        guard var entry = shared.registry.remove(forKey: event.id) else {
                             continue
                         }
                         let residual = entry.armedInterest.subtracting(event.interest)
@@ -168,7 +168,7 @@
                 }
 
                 self._close = {
-                    shared.registry.removeAll(keepingCapacity: false)
+                    shared.registry.removeAll(capacity: .released)
                     close()
                 }
             }

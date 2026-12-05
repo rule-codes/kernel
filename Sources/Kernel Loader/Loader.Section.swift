@@ -2,9 +2,9 @@
     public import Loader_Vocabulary
 
     #if canImport(Darwin)
-        public import Darwin_Loader
+        public import Darwin_Kernel
     #elseif os(Linux) || os(FreeBSD) || os(OpenBSD) || os(Android)
-        public import Linux_Loader
+        public import Linux
     #endif
 
     extension Loader.Section {

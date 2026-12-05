@@ -152,8 +152,8 @@ extension `Kernel.File.Clone Tests`.Test.Unit {
         func `probe nonexistent path throws`() {
             typealias E = Path.String.Error<Darwin.Kernel.File.Clone.Error.Syscall>
 
-            expectThrows(
-                { (error: E) in
+            expect(
+                thrown: { (error: E) in
                     #expect(error.body != nil)
                 },
                 from: { () throws(E) in

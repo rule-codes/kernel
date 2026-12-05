@@ -1,14 +1,14 @@
-extension Kernel.Thread.Handle {
+extension POSIX.Kernel.Thread.Handle {
 
     // swift-linter:disable:next unchecked sendable without reason
     // REASON: the mutex owns `inner`; `join()` takes it under the lock, and `deinit` runs alone.
     public final class Reference: @unchecked Sendable {
-        private var inner: Kernel.Thread.Handle?
-        private let mutex: Kernel.Thread.Mutex
+        private var inner: POSIX.Kernel.Thread.Handle?
+        private let mutex: POSIX.Kernel.Thread.Mutex
 
-        public init(_ handle: consuming Kernel.Thread.Handle) {
+        public init(_ handle: consuming POSIX.Kernel.Thread.Handle) {
             self.inner = consume handle
-            self.mutex = Kernel.Thread.Mutex()
+            self.mutex = POSIX.Kernel.Thread.Mutex()
         }
 
         deinit {
@@ -21,9 +21,9 @@ extension Kernel.Thread.Handle {
     }
 }
 
-extension Kernel.Thread.Handle.Reference {
+extension POSIX.Kernel.Thread.Handle.Reference {
 
-    public func join() throws(Kernel.Thread.Error) {
+    public func join() throws(POSIX.Kernel.Thread.Error) {
         mutex.lock()
         let taken = inner.take()
         mutex.unlock()

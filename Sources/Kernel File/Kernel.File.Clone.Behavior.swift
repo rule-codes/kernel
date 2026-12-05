@@ -1,4 +1,4 @@
-extension Kernel.File.Clone {
+extension POSIX.Kernel.File.Clone {
 
     public enum Behavior: Sendable, Equatable {
 

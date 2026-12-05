@@ -1,4 +1,4 @@
-extension Kernel.Wakeup {
+extension POSIX.Kernel.Wakeup {
 
     public struct Channel: Sendable {
         private let signal: @Sendable () -> Void
@@ -9,7 +9,7 @@ extension Kernel.Wakeup {
     }
 }
 
-extension Kernel.Wakeup.Channel {
+extension POSIX.Kernel.Wakeup.Channel {
 
     public func wake() {
         signal()

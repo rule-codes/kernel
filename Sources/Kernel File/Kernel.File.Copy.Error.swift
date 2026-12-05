@@ -1,6 +1,6 @@
 #if !os(Windows)
 
-    extension Kernel.File.Copy {
+    extension POSIX.Kernel.File.Copy {
 
         public enum Error: Swift.Error, Sendable, Equatable {
 
@@ -12,23 +12,23 @@
 
             case permissionDenied
 
-            case clone(Kernel.File.Clone.Error)
+            case clone(POSIX.Kernel.File.Clone.Error)
 
-            case unlink(Kernel.File.Delete.Error)
+            case unlink(POSIX.Kernel.File.Delete.Error)
 
-            case attributes(Kernel.File.Attributes.Error)
+            case attributes(POSIX.Kernel.File.Attributes.Error)
 
-            case times(Kernel.File.Times.Error)
+            case times(POSIX.Kernel.File.Times.Error)
 
-            case mkdir(Kernel.Directory.Create.Error)
+            case mkdir(POSIX.Kernel.Directory.Create.Error)
 
-            case rmdir(Kernel.Directory.Remove.Error)
+            case rmdir(POSIX.Kernel.Directory.Remove.Error)
 
             case operation(Swift.String)
         }
     }
 
-    extension Kernel.File.Copy.Error: CustomStringConvertible {
+    extension POSIX.Kernel.File.Copy.Error: CustomStringConvertible {
         public var description: Swift.String {
             switch self {
             case .sourceNotFound:
@@ -67,7 +67,7 @@
         }
     }
 
-    extension Kernel.File.Copy.Error {
+    extension POSIX.Kernel.File.Copy.Error {
 
         public var isSourceNotFound: Bool {
             if case .sourceNotFound = self { return true }

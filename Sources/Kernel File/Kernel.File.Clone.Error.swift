@@ -1,6 +1,6 @@
 public import Error
 
-extension Kernel.File.Clone {
+extension POSIX.Kernel.File.Clone {
 
     public enum Error: Swift.Error, Sendable, Equatable, CustomStringConvertible {
 
@@ -20,7 +20,7 @@ extension Kernel.File.Clone {
     }
 }
 
-extension Kernel.File.Clone.Error {
+extension POSIX.Kernel.File.Clone.Error {
     public var description: Swift.String {
         switch self {
         case .notSupported:
@@ -47,7 +47,7 @@ extension Kernel.File.Clone.Error {
     }
 }
 
-extension Kernel.File.Clone.Error {
+extension POSIX.Kernel.File.Clone.Error {
 
     public init(from syscall: Syscall) {
         switch syscall {

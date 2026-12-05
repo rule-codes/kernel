@@ -190,27 +190,12 @@ let package = Package(
                     condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS])
                 ),
                 .product(
-                    name: "Darwin System",
-                    package: "darwin",
-                    condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS])
-                ),
-                .product(
                     name: "Linux",
                     package: "linux",
                     condition: .when(platforms: [.linux])
                 ),
                 .product(
-                    name: "Linux System",
-                    package: "linux",
-                    condition: .when(platforms: [.linux])
-                ),
-                .product(
-                    name: "Windows Kernel",
-                    package: "windows",
-                    condition: .when(platforms: [.windows])
-                ),
-                .product(
-                    name: "Windows Kernel Clock",
+                    name: "Windows",
                     package: "windows",
                     condition: .when(platforms: [.windows])
                 ),
@@ -251,7 +236,7 @@ let package = Package(
                 .target(name: "Kernel System"),
                 .product(name: "Error", package: "error"),
                 .product(
-                    name: "Linux Kernel System",
+                    name: "Linux",
                     package: "linux",
                     condition: .when(platforms: [.linux])
                 ),
@@ -324,7 +309,7 @@ let package = Package(
                     condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS])
                 ),
                 .product(
-                    name: "Linux Kernel Event",
+                    name: "Linux",
                     package: "linux",
                     condition: .when(platforms: [.linux])
                 ),
@@ -393,7 +378,7 @@ let package = Package(
                     condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])
                 ),
                 .product(
-                    name: "Windows Kernel Clock",
+                    name: "Windows",
                     package: "windows",
                     condition: .when(platforms: [.windows])
                 ),
@@ -409,11 +394,6 @@ let package = Package(
                 ),
                 .product(
                     name: "POSIX Kernel Socket",
-                    package: "posix",
-                    condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])
-                ),
-                .product(
-                    name: "POSIX Kernel Socket Address",
                     package: "posix",
                     condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])
                 ),
@@ -501,11 +481,11 @@ let package = Package(
                     condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])
                 ),
                 .product(
-                    name: "Darwin Loader",
+                    name: "Darwin Kernel",
                     package: "darwin",
                     condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS])
                 ),
-                .product(name: "Linux Loader", package: "linux", condition: .when(platforms: [.linux])),
+                .product(name: "Linux", package: "linux", condition: .when(platforms: [.linux])),
             ]
         ),
         .testTarget(
@@ -519,8 +499,8 @@ let package = Package(
             dependencies: [
                 .target(name: "Kernel Core"),
                 .product(name: "Random", package: "random"),
-                .product(name: "RFC 4122", package: "ietf-rfc-4122"),
-                .product(name: "RFC 9562", package: "ietf-rfc-9562"),
+                .product(name: "IETF RFC 4122", package: "ietf-rfc-4122"),
+                .product(name: "IETF RFC 9562", package: "ietf-rfc-9562"),
             ]
         ),
         .testTarget(

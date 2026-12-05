@@ -17,12 +17,7 @@ private func createLockFile(prefix: Swift.String) throws(LockFileFailure) -> Swi
     let pathString = Kernel.Temporary.path(prefix: prefix)
     do {
         try Path.scope(pathString) { path in
-            let fd = try Kernel.File.Open.open(
-                path: path,
-                mode: .readWrite,
-                options: [.create, .truncate],
-                permissions: .ownerReadWrite
-            )
+            let fd = try Kernel.File.Open.open(path: path, mode: .readWrite, permissions: .ownerReadWrite, options: [.create, .truncate])
             let data = [UInt8](repeating: 0x78, count: 1024)
             _ = try data.withUnsafeBytes { buffer in
                 try unsafe Kernel.IO.Write.write(fd, from: buffer)
@@ -38,12 +33,7 @@ private func openForLock(
     _ pathString: Swift.String
 ) throws(Path.String.Error<Kernel.File.Open.Error>) -> Kernel.Descriptor {
     try Path.scope(pathString) { path throws(Kernel.File.Open.Error) in
-        try Kernel.File.Open.open(
-            path: path,
-            mode: .readWrite,
-            options: [],
-            permissions: .ownerReadWrite
-        )
+        try Kernel.File.Open.open(path: path, mode: .readWrite, permissions: .ownerReadWrite, options: [])
     }
 }
 

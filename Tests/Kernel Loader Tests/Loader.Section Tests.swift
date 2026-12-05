@@ -8,7 +8,7 @@
         @Suite struct Test {
             @Suite struct Unit {
                 @Test func `type metadata sections are discoverable in the loaded image`() {
-                    let bounds = Array(Loader.Section.all(.swiftTypeMetadata))
+                    let bounds = Array(Loader.Section.all(.swift.types))
 
                     #if canImport(Darwin) || os(Linux)
                         #expect(
@@ -21,7 +21,7 @@
                 }
 
                 @Test func `every discovered section bound spans a non-empty buffer`() {
-                    for bound in Loader.Section.all(.swiftTypeMetadata) {
+                    for bound in Loader.Section.all(.swift.types) {
                         let buffer = unsafe bound.buffer
                         #expect(buffer.count > 0)
                         #expect(unsafe buffer.baseAddress != nil)
@@ -30,7 +30,7 @@
 
                 @Test func `test content sections enumerate without fault`() {
                     var count = 0
-                    for bound in Loader.Section.all(.swiftTestContent) {
+                    for bound in Loader.Section.all(.swift.tests) {
                         #expect(unsafe bound.buffer.count >= 0)
                         count += 1
                     }
@@ -38,8 +38,8 @@
                 }
 
                 @Test func `enumeration is repeatable`() {
-                    let first = Array(Loader.Section.all(.swiftTypeMetadata)).count
-                    let second = Array(Loader.Section.all(.swiftTypeMetadata)).count
+                    let first = Array(Loader.Section.all(.swift.types)).count
+                    let second = Array(Loader.Section.all(.swift.types)).count
                     #expect(first == second)
                 }
             }

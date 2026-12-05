@@ -2,36 +2,36 @@
     public import POSIX_Kernel_Descriptor
 #endif
 
-extension Kernel {
+extension POSIX.Kernel {
 
     public enum Failure: Swift.Error, Sendable, Equatable {
 
         case path(Path.Resolution.Error)
 
-        case handle(Kernel.Descriptor.Validity.Error)
+        case handle(POSIX.Kernel.Descriptor.Validity.Error)
 
-        case io(Kernel.IO.Error)
+        case io(POSIX.Kernel.IO.Error)
 
-        case lock(Kernel.Lock.Error)
+        case lock(POSIX.Kernel.Lock.Error)
 
         case memory(Memory.Allocation.Error)
 
-        case permission(Kernel.Permission.Error)
+        case permission(POSIX.Kernel.Permission.Error)
 
-        case space(Kernel.Storage.Error)
+        case space(POSIX.Kernel.Storage.Error)
 
         #if !os(Windows)
 
-            case signal(Kernel.Signal.Error)
+            case signal(POSIX.Kernel.Signal.Error)
         #endif
 
-        case blocking(Kernel.IO.Blocking.Error)
+        case blocking(POSIX.Kernel.IO.Blocking.Error)
 
         case platform(Error::Error)
     }
 }
 
-extension Kernel.Failure: CustomStringConvertible {
+extension POSIX.Kernel.Failure: CustomStringConvertible {
     public var description: Swift.String {
         switch self {
         case .path(let error):
@@ -69,7 +69,7 @@ extension Kernel.Failure: CustomStringConvertible {
     }
 }
 
-extension Kernel.Failure {
+extension POSIX.Kernel.Failure {
     public init?(
         _ code: Error::Error.Code
     ) {
@@ -78,25 +78,25 @@ extension Kernel.Failure {
             self = .path(e)
             return
         }
-        if let e = Kernel.Permission.Error(code: code) {
+        if let e = POSIX.Kernel.Permission.Error(code: code) {
             self = .permission(e)
             return
         }
-        if let e = Kernel.Descriptor.Validity.Error(code: code) {
+        if let e = POSIX.Kernel.Descriptor.Validity.Error(code: code) {
             self = .handle(e)
             return
         }
         #if !os(Windows)
-            if let e = Kernel.Signal.Error(code: code) {
+            if let e = POSIX.Kernel.Signal.Error(code: code) {
                 self = .signal(e)
                 return
             }
         #endif
-        if let e = Kernel.IO.Blocking.Error(code: code) {
+        if let e = POSIX.Kernel.IO.Blocking.Error(code: code) {
             self = .blocking(e)
             return
         }
-        if let e = Kernel.Storage.Error(code: code) {
+        if let e = POSIX.Kernel.Storage.Error(code: code) {
             self = .space(e)
             return
         }
@@ -104,11 +104,11 @@ extension Kernel.Failure {
             self = .memory(e)
             return
         }
-        if let e = Kernel.IO.Error(code: code) {
+        if let e = POSIX.Kernel.IO.Error(code: code) {
             self = .io(e)
             return
         }
-        if let e = Kernel.Lock.Error(code: code) {
+        if let e = POSIX.Kernel.Lock.Error(code: code) {
             self = .lock(e)
             return
         }
@@ -116,7 +116,7 @@ extension Kernel.Failure {
     }
 }
 
-extension Kernel.Failure {
+extension POSIX.Kernel.Failure {
 
     public static func message(for code: Error::Error.Code) -> Swift.String? {
         #if os(Windows)

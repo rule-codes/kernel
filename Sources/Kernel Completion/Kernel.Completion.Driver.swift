@@ -2,21 +2,21 @@
     public import POSIX_Kernel_Descriptor
 #endif
 
-extension Kernel.Completion {
+extension POSIX.Kernel.Completion {
 
     public struct Driver: ~Copyable {
 
         package let _submit:
             (
-                Kernel.Completion.Submission,
-                borrowing Kernel.Descriptor
+                POSIX.Kernel.Completion.Submission,
+                borrowing POSIX.Kernel.Descriptor
             ) throws(Kernel.Completion.Error) -> Void
 
         package let _flush: () throws(Kernel.Completion.Error) -> Submission.Count
 
         package let _drain:
             (
-                (Kernel.Completion.Event) -> Void
+                (POSIX.Kernel.Completion.Event) -> Void
             ) -> Event.Count
 
         package let _close: () -> Void
@@ -25,10 +25,10 @@ extension Kernel.Completion {
 
         public init(
             submit:
-                @escaping (Kernel.Completion.Submission, borrowing Kernel.Descriptor) throws(Kernel
+                @escaping (POSIX.Kernel.Completion.Submission, borrowing POSIX.Kernel.Descriptor) throws(Kernel
                 .Completion.Error) -> Void,
             flush: @escaping () throws(Kernel.Completion.Error) -> Submission.Count,
-            drain: @escaping ((Kernel.Completion.Event) -> Void) -> Event.Count,
+            drain: @escaping ((POSIX.Kernel.Completion.Event) -> Void) -> Event.Count,
             close: @escaping () -> Void,
             overflowCount: @escaping () -> Event.Count = { .zero }
         ) {

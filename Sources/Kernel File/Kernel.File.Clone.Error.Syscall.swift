@@ -1,6 +1,6 @@
 public import Error
 
-extension Kernel.File.Clone.Error {
+extension POSIX.Kernel.File.Clone.Error {
 
     public enum Syscall: Swift.Error, Sendable {
 

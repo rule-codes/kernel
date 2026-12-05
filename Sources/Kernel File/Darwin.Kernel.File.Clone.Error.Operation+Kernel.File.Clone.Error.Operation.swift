@@ -2,7 +2,7 @@
 
     internal import Darwin_Kernel
 
-    extension Kernel.File.Clone.Error.Operation {
+    extension POSIX.Kernel.File.Clone.Error.Operation {
 
         internal init(_ operation: Darwin.Kernel.File.Clone.Error.Operation) {
             switch operation {

@@ -1,4 +1,4 @@
-extension Kernel.File.Direct.Requirements {
+extension POSIX.Kernel.File.Direct.Requirements {
 
     public enum Reason: Sendable, Equatable, CustomStringConvertible {
 
@@ -12,7 +12,7 @@ extension Kernel.File.Direct.Requirements {
     }
 }
 
-extension Kernel.File.Direct.Requirements.Reason {
+extension POSIX.Kernel.File.Direct.Requirements.Reason {
     public var description: Swift.String {
         switch self {
         case .platformUnsupported:

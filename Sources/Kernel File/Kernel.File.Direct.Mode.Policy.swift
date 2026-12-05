@@ -1,4 +1,4 @@
-extension Kernel.File.Direct.Mode {
+extension POSIX.Kernel.File.Direct.Mode {
 
     public enum Policy: Sendable, Equatable {
 

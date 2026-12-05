@@ -1,4 +1,4 @@
-extension Kernel.Completion.Event {
+extension POSIX.Kernel.Completion.Event {
 
     public struct Result: Sendable, Equatable, Hashable {
         public let rawValue: Int32
@@ -9,7 +9,7 @@ extension Kernel.Completion.Event {
     }
 }
 
-extension Kernel.Completion.Event.Result {
+extension POSIX.Kernel.Completion.Event.Result {
 
     public var isSuccess: Bool { rawValue >= 0 }
 
@@ -18,7 +18,7 @@ extension Kernel.Completion.Event.Result {
     }
 }
 
-extension Kernel.Completion.Event.Result {
+extension POSIX.Kernel.Completion.Event.Result {
 
     public var failure: Error::Error? {
         guard !isSuccess else { return nil }

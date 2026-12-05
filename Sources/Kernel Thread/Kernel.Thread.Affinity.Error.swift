@@ -1,6 +1,6 @@
 public import Error
 
-extension Kernel.Thread.Affinity {
+extension POSIX.Kernel.Thread.Affinity {
 
     public enum Error: Swift.Error, Sendable, Equatable, Hashable {
 
@@ -14,7 +14,7 @@ extension Kernel.Thread.Affinity {
     }
 }
 
-extension Kernel.Thread.Affinity.Error: CustomStringConvertible {
+extension POSIX.Kernel.Thread.Affinity.Error: CustomStringConvertible {
     public var description: Swift.String {
         switch self {
         case .unsupported:

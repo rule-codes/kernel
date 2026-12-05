@@ -2,7 +2,7 @@
 
     internal import Darwin_Kernel
 
-    extension Kernel.File.Clone.Error {
+    extension POSIX.Kernel.File.Clone.Error {
 
         internal init(from syscall: Darwin.Kernel.File.Clone.Error.Syscall) {
             switch syscall {

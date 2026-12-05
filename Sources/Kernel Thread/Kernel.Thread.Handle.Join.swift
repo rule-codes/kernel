@@ -1,4 +1,4 @@
-extension Kernel.Thread.Handle {
+extension POSIX.Kernel.Thread.Handle {
 
     /// How `join(_:)` joins.
     public enum Join: Sendable {

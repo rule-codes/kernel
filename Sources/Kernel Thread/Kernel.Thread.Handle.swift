@@ -1,7 +1,7 @@
-extension Kernel.Thread.Handle {
+extension POSIX.Kernel.Thread.Handle {
 
     @inlinable
-    public consuming func join(_ join: Join) throws(Kernel.Thread.Error) {
+    public consuming func join(_ join: Join) throws(POSIX.Kernel.Thread.Error) {
         switch join {
         case .checked:
             precondition(

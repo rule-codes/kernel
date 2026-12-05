@@ -1,4 +1,4 @@
-extension Kernel.Thread.Count {
+extension POSIX.Kernel.Thread.Count {
 
     @inlinable
     public init(_ processorCount: Int) {

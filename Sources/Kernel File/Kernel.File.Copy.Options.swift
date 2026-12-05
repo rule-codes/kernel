@@ -1,6 +1,6 @@
 #if !os(Windows)
 
-    extension Kernel.File.Copy {
+    extension POSIX.Kernel.File.Copy {
 
         public struct Options: Sendable, Equatable {
 
@@ -22,7 +22,7 @@
         }
     }
 
-    extension Kernel.File.Copy.Options {
+    extension POSIX.Kernel.File.Copy.Options {
 
         @available(*, deprecated, renamed: "attributes")
         public var copyAttributes: Bool {

@@ -15,7 +15,7 @@ extension `Kernel.Completion.Buffer Tests` {
 extension `Kernel.Completion.Buffer Tests`.Test.Unit {
     @Test
     func `buffer namespace exists`() {
-        _ = Kernel.Completion.Buffer.self
+        _ = POSIX.Kernel.Completion.Buffer.self
     }
 }
 
@@ -29,21 +29,21 @@ extension `Kernel.Completion.Buffer Tests` {
 extension `Kernel.Completion.Buffer Tests`.`Completion Buffer Group Tests`.Unit {
     @Test
     func `none group`() {
-        let group = Kernel.Completion.Buffer.Group.none
+        let group = POSIX.Kernel.Completion.Buffer.Group.none
         #expect(group == 0)
     }
 
     @Test
     func `init from identifier`() {
-        let group = Kernel.Completion.Buffer.Group(7)
+        let group = POSIX.Kernel.Completion.Buffer.Group(7)
         #expect(group == 7)
     }
 
     @Test
     func `groups are equatable`() {
-        let a = Kernel.Completion.Buffer.Group(1)
-        let b = Kernel.Completion.Buffer.Group(1)
-        let c = Kernel.Completion.Buffer.Group(2)
+        let a = POSIX.Kernel.Completion.Buffer.Group(1)
+        let b = POSIX.Kernel.Completion.Buffer.Group(1)
+        let c = POSIX.Kernel.Completion.Buffer.Group(2)
         #expect(a == b)
         #expect(a != c)
     }

@@ -2,10 +2,10 @@
     @_exported public import Loader_Vocabulary
 
     #if canImport(Darwin)
-        @_exported public import Darwin_Loader
+        @_exported public import Darwin_Kernel
     #elseif os(Linux) || os(FreeBSD) || os(OpenBSD) || os(Android)
         @_exported public import POSIX_Loader
-        @_exported public import Linux_Loader
+        @_exported public import Linux
     #elseif os(Windows)
 
     #endif

@@ -1,4 +1,4 @@
-extension Kernel.Completion {
+extension POSIX.Kernel.Completion {
 
     public struct Submission: Sendable {
 
@@ -24,7 +24,7 @@ extension Kernel.Completion {
     }
 }
 
-extension Kernel.Completion.Submission {
+extension POSIX.Kernel.Completion.Submission {
 
     @available(*, deprecated, message: "rewrite: Kernel.Completion.Submission(opcode: $0, token: $1, bufferGroup: $3, flags: $2)")
     public init(
@@ -37,7 +37,7 @@ extension Kernel.Completion.Submission {
     }
 }
 
-extension Kernel.Completion.Submission {
+extension POSIX.Kernel.Completion.Submission {
 
-    public typealias Count = Tagged<Kernel.Completion.Submission, Cardinal>
+    public typealias Count = Tagged<POSIX.Kernel.Completion.Submission, Cardinal>
 }

@@ -1,6 +1,6 @@
 public import Tagged
 
-extension Kernel {
+extension POSIX.Kernel {
 
     public struct Event: Sendable, Equatable {
 
@@ -18,23 +18,23 @@ extension Kernel {
     }
 }
 
-extension Kernel.Event {
+extension POSIX.Kernel.Event {
 
-    public typealias ID = Tagged<Kernel.Event, UInt>
+    public typealias ID = Tagged<POSIX.Kernel.Event, UInt>
 }
 
-extension Kernel.Event {
+extension POSIX.Kernel.Event {
 
     /// A number of events, such as how many one poll may return.
-    public typealias Count = Tagged<Kernel.Event, Cardinal>
+    public typealias Count = Tagged<POSIX.Kernel.Event, Cardinal>
 }
 
-extension Kernel.Event {
+extension POSIX.Kernel.Event {
 
     public static let empty = Self(id: ID(_unchecked: 0), interest: [], flags: [])
 }
 
-extension Kernel.Event: CustomStringConvertible {
+extension POSIX.Kernel.Event: CustomStringConvertible {
     public var description: Swift.String {
         var parts = ["Event(id: \(id), interest: \(interest)"]
         if !flags.isEmpty {

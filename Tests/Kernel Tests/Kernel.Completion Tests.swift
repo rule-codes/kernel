@@ -14,21 +14,21 @@ extension `Kernel.Completion Tests` {
 extension `Kernel.Completion Tests`.Test.Unit {
     @Test
     func `completion namespace exists`() {
-        _ = Kernel.Completion.self
+        _ = POSIX.Kernel.Completion.self
     }
 
     @Test
     func `token typealias exists`() {
-        let _: Kernel.Completion.Token.Type = Kernel.Completion.Token.self
+        let _: POSIX.Kernel.Completion.Token.Type = POSIX.Kernel.Completion.Token.self
     }
 
     @Test
     func `submission typealias count exists`() {
-        let _: Kernel.Completion.Submission.Count.Type = Kernel.Completion.Submission.Count.self
+        let _: POSIX.Kernel.Completion.Submission.Count.Type = POSIX.Kernel.Completion.Submission.Count.self
     }
 
     @Test
     func `event count typealias exists`() {
-        let _: Kernel.Completion.Event.Count.Type = Kernel.Completion.Event.Count.self
+        let _: POSIX.Kernel.Completion.Event.Count.Type = POSIX.Kernel.Completion.Event.Count.self
     }
 }

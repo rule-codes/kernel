@@ -1,4 +1,4 @@
-extension Kernel.Completion.Event {
+extension POSIX.Kernel.Completion.Event {
 
     @available(*, deprecated, renamed: "Options")
     public typealias Flags = Options
@@ -12,7 +12,7 @@ extension Kernel.Completion.Event {
     }
 }
 
-extension Kernel.Completion.Event.Options {
+extension POSIX.Kernel.Completion.Event.Options {
 
     public static let more = Self(rawValue: 1 << 0)
 }

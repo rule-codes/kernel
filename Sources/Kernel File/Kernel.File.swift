@@ -11,7 +11,7 @@ public import Path
 
 #endif
 
-extension Kernel.File {
+extension POSIX.Kernel.File {
 
     public static func open(
         _ path: borrowing Path.Borrowed,
@@ -40,12 +40,7 @@ extension Kernel.File {
             if resolved == .direct { kernelOptions.insert(.noCache) }
         #endif
 
-        let descriptor = try Open.open(
-            path: path,
-            mode: configuration.mode,
-            options: kernelOptions,
-            permissions: .standard
-        )
+        let descriptor = try Open.open(path: path, mode: configuration.mode, permissions: .standard, options: kernelOptions)
 
         return Handle(
             descriptor: descriptor,

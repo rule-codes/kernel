@@ -1,14 +1,14 @@
-extension Kernel.File.Open {
+extension POSIX.Kernel.File.Open {
 
     public struct Configuration: Sendable, Equatable {
 
-        public var mode: Kernel.File.Open.Mode
+        public var mode: POSIX.Kernel.File.Open.Mode
 
         public var create: Bool
 
         public var truncate: Bool
 
-        public var cache: Kernel.File.Direct.Mode
+        public var cache: POSIX.Kernel.File.Direct.Mode
 
         public init() {
             self.mode = .read
@@ -17,7 +17,7 @@ extension Kernel.File.Open {
             self.cache = .buffered
         }
 
-        public init(mode: Kernel.File.Open.Mode) {
+        public init(mode: POSIX.Kernel.File.Open.Mode) {
             self.mode = mode
             self.create = false
             self.truncate = false

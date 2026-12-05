@@ -1,4 +1,4 @@
-extension Kernel.Copy {
+extension POSIX.Kernel.Copy {
 
     public enum Clone {}
 }

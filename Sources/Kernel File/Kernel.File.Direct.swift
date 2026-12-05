@@ -1,11 +1,11 @@
 public import Memory
 public import Path
 
-extension Kernel.File {
+extension POSIX.Kernel.File {
     public enum Direct {}
 }
 
-extension Kernel.File.Direct {
+extension POSIX.Kernel.File.Direct {
 
     public static func requirements(
         for path: borrowing Path
@@ -14,7 +14,7 @@ extension Kernel.File.Direct {
     }
 }
 
-extension Kernel.File.Direct.Requirements {
+extension POSIX.Kernel.File.Direct.Requirements {
 
     public init(
         buffer: Memory.Alignment,

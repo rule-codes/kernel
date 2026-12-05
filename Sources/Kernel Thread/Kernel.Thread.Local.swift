@@ -1,4 +1,4 @@
-extension Kernel.Thread {
+extension POSIX.Kernel.Thread {
 
     @safe
     public final class Local<Payload: AnyObject>: Sendable {
@@ -11,7 +11,7 @@ extension Kernel.Thread {
         #endif
 
         @inlinable
-        public init() throws(Kernel.Thread.Error) {
+        public init() throws(POSIX.Kernel.Thread.Error) {
             #if canImport(Darwin) || canImport(Glibc) || canImport(Musl)
                 _slot = try unsafe ISO.`9945`.Kernel.Thread.Key(destructor: _kernelThreadLocalRelease)
             #elseif os(Windows)
@@ -21,7 +21,7 @@ extension Kernel.Thread {
     }
 }
 
-extension Kernel.Thread.Local {
+extension POSIX.Kernel.Thread.Local {
 
     @inlinable
     public var value: Payload? {

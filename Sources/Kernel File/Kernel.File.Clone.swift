@@ -1,12 +1,12 @@
 public import Path
 
-extension Kernel.File {
+extension POSIX.Kernel.File {
     public enum Clone {}
 }
 
-extension Kernel.File.Clone.Capability {
+extension POSIX.Kernel.File.Clone.Capability {
 
-    public static func probe(at path: borrowing Path) -> Kernel.File.Clone.Capability {
+    public static func probe(at path: borrowing Path) -> POSIX.Kernel.File.Clone.Capability {
         _ = path
         return .none
     }
@@ -28,13 +28,13 @@ extension Kernel.File.Clone.Capability {
     public import Windows_Kernel_File
 #endif
 
-extension Kernel.File.Clone {
+extension POSIX.Kernel.File.Clone {
 
     public static func clone(
         from source: borrowing Path.Borrowed,
         to destination: borrowing Path.Borrowed,
         behavior: Behavior
-    ) throws(Kernel.File.Clone.Error) -> Result {
+    ) throws(POSIX.Kernel.File.Clone.Error) -> Result {
         switch behavior {
         case .reflinkOrFail:
             return try cloneReflinkOnly(from: source, to: destination)
@@ -49,12 +49,12 @@ extension Kernel.File.Clone {
     }
 }
 
-extension Kernel.File.Clone {
+extension POSIX.Kernel.File.Clone {
 
     private static func cloneReflinkOnly(
         from source: borrowing Path.Borrowed,
         to destination: borrowing Path.Borrowed
-    ) throws(Kernel.File.Clone.Error) -> Result {
+    ) throws(POSIX.Kernel.File.Clone.Error) -> Result {
         #if os(macOS)
             let cloned: Bool
             do throws(Darwin.Kernel.File.Clone.Error.Syscall) {
@@ -110,7 +110,7 @@ extension Kernel.File.Clone {
     private static func cloneWithFallback(
         from source: borrowing Path.Borrowed,
         to destination: borrowing Path.Borrowed
-    ) throws(Kernel.File.Clone.Error) -> Result {
+    ) throws(POSIX.Kernel.File.Clone.Error) -> Result {
         #if os(macOS)
 
             var cloned = false
@@ -189,7 +189,7 @@ extension Kernel.File.Clone {
     private static func copyOnly(
         from source: borrowing Path.Borrowed,
         to destination: borrowing Path.Borrowed
-    ) throws(Kernel.File.Clone.Error) {
+    ) throws(POSIX.Kernel.File.Clone.Error) {
         #if os(macOS)
             do throws(Darwin.Kernel.File.Clone.Error.Syscall) {
                 try Darwin.Kernel.File.Clone.Copyfile.data(

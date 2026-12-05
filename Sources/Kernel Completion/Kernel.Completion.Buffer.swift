@@ -1,11 +1,11 @@
 public import Tagged
 
-extension Kernel.Completion {
+extension POSIX.Kernel.Completion {
 
     public enum Buffer {}
 }
 
-extension Kernel.Completion.Buffer {
+extension POSIX.Kernel.Completion.Buffer {
 
-    public typealias Group = Tagged<Kernel.Completion.Buffer, UInt16>
+    public typealias Group = Tagged<POSIX.Kernel.Completion.Buffer, UInt16>
 }

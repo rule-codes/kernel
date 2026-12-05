@@ -4,13 +4,13 @@ public import Tagged
     public import POSIX_Kernel_Descriptor
 #endif
 
-extension Kernel {
+extension POSIX.Kernel {
 
     public struct Completion: ~Copyable {
 
         package let driver: Driver
 
-        public let wakeup: Kernel.Wakeup.Channel
+        public let wakeup: POSIX.Kernel.Wakeup.Channel
 
         public let notification: Notification?
 
@@ -18,7 +18,7 @@ extension Kernel {
 
         public init(
             driver: consuming Driver,
-            wakeup: Kernel.Wakeup.Channel,
+            wakeup: POSIX.Kernel.Wakeup.Channel,
             notification: consuming Notification?,
             capabilities: Capabilities
         ) {
@@ -30,17 +30,17 @@ extension Kernel {
     }
 }
 
-extension Kernel.Completion {
+extension POSIX.Kernel.Completion {
 
     public func submit(
         _ submission: Submission,
-        target: borrowing Kernel.Descriptor
+        target: borrowing POSIX.Kernel.Descriptor
     ) throws(Error) {
         try driver._submit(submission, target)
     }
 
     public func submit(_ submission: Submission) throws(Error) {
-        let sentinel = Kernel.Descriptor.invalid
+        let sentinel = POSIX.Kernel.Descriptor.invalid
         try driver._submit(submission, sentinel)
     }
 
@@ -63,9 +63,9 @@ extension Kernel.Completion {
     }
 }
 
-extension Kernel.Completion {
+extension POSIX.Kernel.Completion {
 
-    public static func platform() throws(Error) -> Kernel.Completion {
+    public static func platform() throws(Error) -> POSIX.Kernel.Completion {
         #if os(Linux)
             try .iouring()
         #else
@@ -74,7 +74,7 @@ extension Kernel.Completion {
     }
 }
 
-extension Kernel.Completion {
+extension POSIX.Kernel.Completion {
 
-    public typealias Token = Tagged<Kernel.Completion, UInt64>
+    public typealias Token = Tagged<POSIX.Kernel.Completion, UInt64>
 }

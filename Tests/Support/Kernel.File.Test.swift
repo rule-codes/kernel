@@ -27,12 +27,7 @@
                 let pathString = Kernel.Temporary.path(prefix: prefix)
                 do throws(Path.String.Error<Kernel.File.Open.Error>) {
                     let fd = try Path.scope(pathString) { path throws(Kernel.File.Open.Error) in
-                        try Kernel.File.Open.open(
-                            path: path,
-                            mode: .readWrite,
-                            options: [.create, .truncate, .exclusive],
-                            permissions: .ownerReadWrite
-                        )
+                        try Kernel.File.Open.open(path: path, mode: .readWrite, permissions: .ownerReadWrite, options: [.create, .truncate, .exclusive])
                     }
                     return Temporary(path: pathString, descriptor: fd)
                 } catch {
@@ -76,12 +71,7 @@
                     return try Path.scope(pathString) { path throws(Failure<E>) in
                         let fd: Kernel.Descriptor
                         do throws(Kernel.File.Open.Error) {
-                            fd = try Kernel.File.Open.open(
-                                path: path,
-                                mode: .readWrite,
-                                options: [.create, .truncate, .exclusive],
-                                permissions: .ownerReadWrite
-                            )
+                            fd = try Kernel.File.Open.open(path: path, mode: .readWrite, permissions: .ownerReadWrite, options: [.create, .truncate, .exclusive])
                         } catch {
                             throw .setup
                         }
@@ -119,7 +109,7 @@
             ) throws(Error) {
                 let written = Array(content.utf8).withUnsafeBytes { buffer in
                     do throws(POSIX.Kernel.IO.Write.Error) {
-                        try unsafe POSIX.Kernel.IO.Write.writeAll(descriptor, from: buffer)
+                        try unsafe POSIX.Kernel.IO.Write.all(descriptor, from: buffer)
                         return true
                     } catch {
                         return false

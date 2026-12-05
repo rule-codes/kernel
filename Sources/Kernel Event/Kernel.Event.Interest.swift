@@ -1,4 +1,4 @@
-extension Kernel.Event {
+extension POSIX.Kernel.Event {
 
     public struct Interest: OptionSet, Sendable, Hashable {
         public let rawValue: UInt8
@@ -9,7 +9,7 @@ extension Kernel.Event {
     }
 }
 
-extension Kernel.Event.Interest {
+extension POSIX.Kernel.Event.Interest {
 
     public static let read = Self(rawValue: 1 << 0)
 
@@ -18,7 +18,7 @@ extension Kernel.Event.Interest {
     public static let priority = Self(rawValue: 1 << 2)
 }
 
-extension Kernel.Event.Interest: CustomStringConvertible {
+extension POSIX.Kernel.Event.Interest: CustomStringConvertible {
     public var description: Swift.String {
         var parts: [Swift.String] = []
         if contains(.read) { parts.append("read") }
@@ -42,7 +42,7 @@ extension Kernel.Event.Interest: CustomStringConvertible {
     /// They exist only where the event source is kqueue, which watches a descriptor opened on
     /// the node itself. Linux has no descriptor-based equivalent under epoll (inotify watches
     /// paths), so these members are absent there and code that names them does not compile.
-    extension Kernel.Event.Interest {
+    extension POSIX.Kernel.Event.Interest {
 
         /// The node's contents changed: written or extended. For a directory, an entry was
         /// added, removed or renamed.

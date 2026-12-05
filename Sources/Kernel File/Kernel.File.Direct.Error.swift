@@ -1,7 +1,7 @@
 public import Error
 public import Memory
 
-extension Kernel.File.Direct {
+extension POSIX.Kernel.File.Direct {
 
     public enum Error: Swift.Error, Sendable, Equatable {
 
@@ -21,7 +21,7 @@ extension Kernel.File.Direct {
     }
 }
 
-extension Kernel.File.Direct.Error: CustomStringConvertible {
+extension POSIX.Kernel.File.Direct.Error: CustomStringConvertible {
     public var description: Swift.String {
         switch self {
         case .notSupported:
@@ -48,7 +48,7 @@ extension Kernel.File.Direct.Error: CustomStringConvertible {
     }
 }
 
-extension Kernel.File.Direct.Error {
+extension POSIX.Kernel.File.Direct.Error {
 
     public init(from syscall: Syscall) {
         switch syscall {

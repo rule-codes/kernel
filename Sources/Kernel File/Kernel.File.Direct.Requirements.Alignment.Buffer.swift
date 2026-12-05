@@ -1,15 +1,15 @@
 public import Memory
 
-extension Kernel.File.Direct.Requirements.Alignment {
+extension POSIX.Kernel.File.Direct.Requirements.Alignment {
 
     public struct Buffer: Sendable {
-        let alignment: Kernel.File.Direct.Requirements.Alignment
+        let alignment: POSIX.Kernel.File.Direct.Requirements.Alignment
     }
 
     public var buffer: Buffer { Buffer(alignment: self) }
 }
 
-extension Kernel.File.Direct.Requirements.Alignment.Buffer {
+extension POSIX.Kernel.File.Direct.Requirements.Alignment.Buffer {
 
     /// The alignment the buffer must meet.
     public var required: Memory.Alignment { alignment.required.buffer }

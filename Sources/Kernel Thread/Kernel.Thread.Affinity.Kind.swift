@@ -1,4 +1,4 @@
-extension Kernel.Thread.Affinity {
+extension POSIX.Kernel.Thread.Affinity {
 
     public enum Kind: Sendable, Equatable {
 

@@ -1,17 +1,17 @@
-extension Kernel.Completion {
+extension POSIX.Kernel.Completion {
 
     public struct Event: Sendable {
 
-        public let token: Kernel.Completion.Token
+        public let token: POSIX.Kernel.Completion.Token
 
-        public let result: Kernel.Completion.Event.Result
+        public let result: POSIX.Kernel.Completion.Event.Result
 
-        public let flags: Kernel.Completion.Event.Options
+        public let flags: POSIX.Kernel.Completion.Event.Options
 
         public init(
-            token: Kernel.Completion.Token,
-            result: Kernel.Completion.Event.Result,
-            flags: Kernel.Completion.Event.Options = []
+            token: POSIX.Kernel.Completion.Token,
+            result: POSIX.Kernel.Completion.Event.Result,
+            flags: POSIX.Kernel.Completion.Event.Options = []
         ) {
             self.token = token
             self.result = result
@@ -20,7 +20,7 @@ extension Kernel.Completion {
     }
 }
 
-extension Kernel.Completion.Event {
+extension POSIX.Kernel.Completion.Event {
 
-    public typealias Count = Tagged<Kernel.Completion.Event, Cardinal>
+    public typealias Count = Tagged<POSIX.Kernel.Completion.Event, Cardinal>
 }

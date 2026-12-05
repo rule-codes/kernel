@@ -1,6 +1,6 @@
 public import Tagged
 
-extension Kernel.Completion.Token {
+extension POSIX.Kernel.Completion.Token {
 
     public init(_ identifier: UInt64) {
         self = Self(_unchecked: identifier)

@@ -20,7 +20,7 @@
 
 #endif
 
-extension Kernel.Thread {
+extension POSIX.Kernel.Thread {
 
-    public typealias Count = Tagged<Kernel.Thread, Cardinal>
+    public typealias Count = Tagged<POSIX.Kernel.Thread, Cardinal>
 }

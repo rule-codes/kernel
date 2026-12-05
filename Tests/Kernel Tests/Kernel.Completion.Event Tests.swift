@@ -15,7 +15,7 @@ extension `Kernel.Completion.Event Tests` {
 extension `Kernel.Completion.Event Tests`.Test.Unit {
     @Test
     func `init with defaults`() {
-        let event = Kernel.Completion.Event(
+        let event = POSIX.Kernel.Completion.Event(
             token: .zero,
             result: .init(rawValue: 0)
         )
@@ -27,7 +27,7 @@ extension `Kernel.Completion.Event Tests`.Test.Unit {
 
     @Test
     func `init with flags`() {
-        let event = Kernel.Completion.Event(
+        let event = POSIX.Kernel.Completion.Event(
             token: .init(42),
             result: .init(rawValue: 100),
             flags: .more
@@ -40,7 +40,7 @@ extension `Kernel.Completion.Event Tests`.Test.Unit {
 
     @Test
     func `event is sendable`() {
-        let event = Kernel.Completion.Event(
+        let event = POSIX.Kernel.Completion.Event(
             token: .zero,
             result: .init(rawValue: 0)
         )
@@ -60,13 +60,13 @@ extension `Kernel.Completion.Event.Flags Tests` {
 extension `Kernel.Completion.Event.Flags Tests`.Test.Unit {
     @Test
     func `more flag has nonzero rawValue`() {
-        let more = Kernel.Completion.Event.Options.more
+        let more = POSIX.Kernel.Completion.Event.Options.more
         #expect(more.rawValue != 0)
     }
 
     @Test
     func `empty flags`() {
-        let empty: Kernel.Completion.Event.Options = []
+        let empty: POSIX.Kernel.Completion.Event.Options = []
         #expect(empty.rawValue == 0)
         let hasMore = empty.contains(.more)
         #expect(!hasMore)

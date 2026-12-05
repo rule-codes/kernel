@@ -1,4 +1,4 @@
-extension Kernel.File.Clone.Error {
+extension POSIX.Kernel.File.Clone.Error {
 
     public enum Operation: Swift.String, Sendable, Equatable {
         case clonefile

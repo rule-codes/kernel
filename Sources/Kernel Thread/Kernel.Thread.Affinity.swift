@@ -1,4 +1,4 @@
-extension Kernel.Thread {
+extension POSIX.Kernel.Thread {
 
     public struct Affinity: Sendable, Equatable {
 
@@ -10,7 +10,7 @@ extension Kernel.Thread {
     }
 }
 
-extension Kernel.Thread.Affinity {
+extension POSIX.Kernel.Thread.Affinity {
 
     public static let any = Self(kind: .any)
 
@@ -31,13 +31,13 @@ extension Kernel.Thread.Affinity {
 }
 
 #if os(Linux)
-    internal import Linux_Kernel_System
+    internal import Linux
 #elseif os(Windows)
     internal import Windows_32_Kernel_System
     internal import Windows_32_Kernel_Thread
 #endif
 
-extension Kernel.Thread.Affinity {
+extension POSIX.Kernel.Thread.Affinity {
 
     public static var support: Support {
         #if os(Linux)
@@ -50,8 +50,8 @@ extension Kernel.Thread.Affinity {
     }
 
     public static func apply(
-        _ affinity: Kernel.Thread.Affinity
-    ) throws(Kernel.Thread.Affinity.Error) {
+        _ affinity: POSIX.Kernel.Thread.Affinity
+    ) throws(POSIX.Kernel.Thread.Affinity.Error) {
         switch affinity.kind {
         case .any:
             return
@@ -65,11 +65,11 @@ extension Kernel.Thread.Affinity {
     }
 }
 
-extension Kernel.Thread.Affinity {
+extension POSIX.Kernel.Thread.Affinity {
 
     private static func pin(
         to cores: Set<Int>
-    ) throws(Kernel.Thread.Affinity.Error) {
+    ) throws(POSIX.Kernel.Thread.Affinity.Error) {
         #if os(Linux)
             do throws(Linux.Kernel.Thread.Affinity.Error) {
                 try Linux.Kernel.Thread.Affinity.setMask(cores: cores)
@@ -106,7 +106,7 @@ extension Kernel.Thread.Affinity {
 
     private static func cpus(
         of node: Int
-    ) throws(Kernel.Thread.Affinity.Error) -> Set<Int> {
+    ) throws(POSIX.Kernel.Thread.Affinity.Error) -> Set<Int> {
         #if os(Linux) || os(Windows)
             guard case .nonUniform(let nodes) = CPU.NUMA.state,
                 let match = nodes.first(where: { Int(bitPattern: $0.id.underlying) == node })

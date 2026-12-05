@@ -4,7 +4,7 @@
     @_spi(Syscall) public import POSIX_Kernel_Descriptor
 #endif
 
-extension Tagged where Tag == Kernel.Event, Underlying == UInt {
+extension Tagged where Tag == POSIX.Kernel.Event, Underlying == UInt {
 
     /// The identifier of the event source a raw descriptor number names.
     @inlinable
@@ -21,10 +21,10 @@ extension Tagged where Tag == Kernel.Event, Underlying == UInt {
 
 #if !os(Windows)
 
-    extension Tagged where Tag == Kernel.Event, Underlying == UInt {
+    extension Tagged where Tag == POSIX.Kernel.Event, Underlying == UInt {
 
         /// The identifier of the event source `descriptor` names.
-        public static func descriptor(_ descriptor: borrowing Kernel.Descriptor) -> Self {
+        public static func descriptor(_ descriptor: borrowing POSIX.Kernel.Descriptor) -> Self {
             Self(_unchecked: UInt(bitPattern: Int(descriptor._rawValue)))
         }
 

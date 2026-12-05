@@ -1,6 +1,6 @@
 public import Error
 
-extension Kernel.File.Direct.Error {
+extension POSIX.Kernel.File.Direct.Error {
 
     public enum Syscall: Swift.Error, Sendable, Equatable {
 

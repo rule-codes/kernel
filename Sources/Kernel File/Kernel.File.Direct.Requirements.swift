@@ -1,6 +1,6 @@
 public import Path
 
-extension Kernel.File.Direct {
+extension POSIX.Kernel.File.Direct {
 
     public enum Requirements: Sendable, Equatable {
 
@@ -10,7 +10,7 @@ extension Kernel.File.Direct {
     }
 }
 
-extension Kernel.File.Direct.Requirements {
+extension POSIX.Kernel.File.Direct.Requirements {
 
     public init(_ path: borrowing Path.Borrowed) {
         self = .platformDefault

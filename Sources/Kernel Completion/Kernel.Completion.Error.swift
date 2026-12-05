@@ -1,4 +1,4 @@
-extension Kernel.Completion {
+extension POSIX.Kernel.Completion {
 
     public enum Error: Swift.Error, Sendable, Equatable {
 

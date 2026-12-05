@@ -9,12 +9,12 @@
 #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS) || os(Linux) || os(Android) || os(OpenBSD)
     @_exported public import POSIX_Kernel_Clock
 #elseif os(Windows)
-    @_exported public import Windows_Kernel_Clock
+    @_exported public import Windows
 #endif
 
 #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS) || os(Linux)
 
-    @_exported public import POSIX_Kernel_Socket_Address
+    @_exported public import POSIX_Kernel_Socket
 
 #endif
 

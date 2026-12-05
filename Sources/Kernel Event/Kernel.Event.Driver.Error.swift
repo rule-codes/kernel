@@ -1,5 +1,5 @@
 #if !os(Windows)
-    extension Kernel.Event.Driver {
+    extension POSIX.Kernel.Event.Driver {
 
         public enum Error: Swift.Error, Sendable, Equatable {
 

@@ -20,22 +20,22 @@ extension `Kernel.Completion.Submission.Opcode Tests`.Test {
 extension `Kernel.Completion.Submission.Opcode Tests`.Test.Unit {
     @Test
     func `same cancel targets compare equal`() {
-        let a: Kernel.Completion.Submission.Opcode = .cancel(target: 42)
-        let b: Kernel.Completion.Submission.Opcode = .cancel(target: 42)
+        let a: POSIX.Kernel.Completion.Submission.Opcode = .cancel(target: 42)
+        let b: POSIX.Kernel.Completion.Submission.Opcode = .cancel(target: 42)
         #expect(a == b)
     }
 
     @Test
     func `different cancel targets compare unequal`() {
-        let a: Kernel.Completion.Submission.Opcode = .cancel(target: 1)
-        let b: Kernel.Completion.Submission.Opcode = .cancel(target: 2)
+        let a: POSIX.Kernel.Completion.Submission.Opcode = .cancel(target: 1)
+        let b: POSIX.Kernel.Completion.Submission.Opcode = .cancel(target: 2)
         #expect(a != b)
     }
 
     @Test
     func `different opcode variants compare unequal`() {
-        let a: Kernel.Completion.Submission.Opcode = .noOperation
-        let b: Kernel.Completion.Submission.Opcode = .close
+        let a: POSIX.Kernel.Completion.Submission.Opcode = .noOperation
+        let b: POSIX.Kernel.Completion.Submission.Opcode = .close
         #expect(a != b)
     }
 
@@ -43,12 +43,12 @@ extension `Kernel.Completion.Submission.Opcode Tests`.Test.Unit {
     func `read opcodes with matching fields compare equal`() {
         let address: Memory.Address = 0x1000
         let length: Memory.Address.Count = 256
-        let a: Kernel.Completion.Submission.Opcode = .read(
+        let a: POSIX.Kernel.Completion.Submission.Opcode = .read(
             address: address,
             length: length,
             offset: 64
         )
-        let b: Kernel.Completion.Submission.Opcode = .read(
+        let b: POSIX.Kernel.Completion.Submission.Opcode = .read(
             address: address,
             length: length,
             offset: 64
@@ -60,12 +60,12 @@ extension `Kernel.Completion.Submission.Opcode Tests`.Test.Unit {
     func `read opcode with nil offset differs from read with zero offset`() {
         let address: Memory.Address = 0x1000
         let length: Memory.Address.Count = 256
-        let streamMode: Kernel.Completion.Submission.Opcode = .read(
+        let streamMode: POSIX.Kernel.Completion.Submission.Opcode = .read(
             address: address,
             length: length,
             offset: nil
         )
-        let positional: Kernel.Completion.Submission.Opcode = .read(
+        let positional: POSIX.Kernel.Completion.Submission.Opcode = .read(
             address: address,
             length: length,
             offset: 0
@@ -81,7 +81,7 @@ extension `Kernel.Completion.Submission.Opcode Tests`.Test.Exhaustiveness {
         func `switch covers every variant`() {
             let address: Memory.Address = 0x10
             let length: Memory.Address.Count = 1
-            let variants: [Kernel.Completion.Submission.Opcode] = [
+            let variants: [POSIX.Kernel.Completion.Submission.Opcode] = [
                 .noOperation,
                 .read(address: address, length: length, offset: nil),
                 .write(address: address, length: length, offset: nil),

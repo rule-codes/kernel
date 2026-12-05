@@ -1,4 +1,4 @@
-extension Kernel.Thread {
+extension POSIX.Kernel.Thread {
 
     public struct Spawn: Sendable {
         @usableFromInline
@@ -8,22 +8,22 @@ extension Kernel.Thread {
     public static var spawn: Spawn { Spawn() }
 }
 
-extension Kernel.Thread.Spawn {
+extension POSIX.Kernel.Thread.Spawn {
 
     @inlinable
     public func callAsFunction(
         _ body: @escaping @Sendable () -> Void
-    ) throws(Kernel.Thread.Error) -> Kernel.Thread.Handle {
-        try Kernel.Thread.create(body)
+    ) throws(POSIX.Kernel.Thread.Error) -> POSIX.Kernel.Thread.Handle {
+        try POSIX.Kernel.Thread.create(body)
     }
 
     @inlinable
     public func callAsFunction<T: ~Copyable>(
         _ value: consuming sending T,
         _ body: @escaping @Sendable (consuming T) -> Void
-    ) throws(Kernel.Thread.Error) -> Kernel.Thread.Handle {
+    ) throws(POSIX.Kernel.Thread.Error) -> POSIX.Kernel.Thread.Handle {
 
-        let cell = Ownership.Transfer.Value<T>.Outgoing(value)
+        let cell = Ownership.Outgoing<T>(value)
         let token = cell.token()
 
         return try self {

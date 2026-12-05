@@ -20,13 +20,13 @@
 
 #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
     @_exported public import Darwin_Kernel
-    @_exported public import Darwin_System
+    @_exported public import Darwin_Kernel
 #elseif os(Linux) || os(Android) || os(OpenBSD)
     @_exported public import Linux
-    @_exported public import Linux_System
+    @_exported public import Linux
 #elseif os(Windows)
-    @_exported public import Windows_Kernel
-    @_exported public import Windows_Kernel_Clock
+    @_exported public import Windows
+    @_exported public import Windows
     @_exported public import Windows_Kernel_Process
     @_exported public import Windows_Kernel_Lock
 #endif

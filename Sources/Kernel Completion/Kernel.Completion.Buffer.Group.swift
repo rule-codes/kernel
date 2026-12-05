@@ -1,6 +1,6 @@
 public import Tagged
 
-extension Kernel.Completion.Buffer.Group {
+extension POSIX.Kernel.Completion.Buffer.Group {
 
     public init(_ id: UInt16) {
         self = Self(_unchecked: id)

@@ -1,6 +1,6 @@
 public import Error
 
-extension Kernel.Copy {
+extension POSIX.Kernel.Copy {
 
     public enum Error: Swift.Error, Sendable, Equatable, Hashable {
 
@@ -24,7 +24,7 @@ extension Kernel.Copy {
     }
 }
 
-extension Kernel.Copy.Error: CustomStringConvertible {
+extension POSIX.Kernel.Copy.Error: CustomStringConvertible {
     public var description: Swift.String {
         switch self {
         case .invalidDescriptor: return "invalid file descriptor"
@@ -42,7 +42,7 @@ extension Kernel.Copy.Error: CustomStringConvertible {
 
 #if canImport(Darwin) || canImport(Glibc) || canImport(Musl)
 
-    extension Kernel.Copy.Error {
+    extension POSIX.Kernel.Copy.Error {
 
         public init(posixErrno: Int32) {
             switch Error::Error.Code.posix(posixErrno) {

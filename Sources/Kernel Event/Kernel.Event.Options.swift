@@ -1,4 +1,4 @@
-extension Kernel.Event {
+extension POSIX.Kernel.Event {
 
     public struct Options: OptionSet, Sendable, Hashable {
         public let rawValue: UInt8
@@ -9,7 +9,7 @@ extension Kernel.Event {
     }
 }
 
-extension Kernel.Event.Options {
+extension POSIX.Kernel.Event.Options {
 
     public static let error = Self(rawValue: 1 << 0)
 
@@ -17,7 +17,7 @@ extension Kernel.Event.Options {
 
     /// The peer closed its side for the directions in `interest`: `.read` for the read side,
     /// `.write` for the write side. Other members of `interest` add nothing.
-    public static func hangup(_ interest: Kernel.Event.Interest) -> Self {
+    public static func hangup(_ interest: POSIX.Kernel.Event.Interest) -> Self {
         var options: Self = []
         if interest.contains(.read) { options.insert(Self(rawValue: 1 << 2)) }
         if interest.contains(.write) { options.insert(Self(rawValue: 1 << 3)) }
@@ -31,7 +31,7 @@ extension Kernel.Event.Options {
     public static var writeHangup: Self { .hangup(.write) }
 }
 
-extension Kernel.Event.Options: CustomStringConvertible {
+extension POSIX.Kernel.Event.Options: CustomStringConvertible {
     public var description: Swift.String {
         var parts: [Swift.String] = []
         if contains(.error) { parts.append("error") }

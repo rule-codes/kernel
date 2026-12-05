@@ -1,4 +1,4 @@
-extension Kernel.File.Direct {
+extension POSIX.Kernel.File.Direct {
 
     public enum Mode: Sendable, Equatable {
 
@@ -12,11 +12,11 @@ extension Kernel.File.Direct {
     }
 }
 
-extension Kernel.File.Direct.Mode {
+extension POSIX.Kernel.File.Direct.Mode {
 
     public func resolve(
-        given requirements: Kernel.File.Direct.Requirements
-    ) throws(Kernel.File.Direct.Error) -> Resolved {
+        given requirements: POSIX.Kernel.File.Direct.Requirements
+    ) throws(POSIX.Kernel.File.Direct.Error) -> Resolved {
         #if canImport(Darwin)
             return try resolveDarwin()
         #else
@@ -26,7 +26,7 @@ extension Kernel.File.Direct.Mode {
 
     #if canImport(Darwin)
 
-        private func resolveDarwin() throws(Kernel.File.Direct.Error) -> Resolved {
+        private func resolveDarwin() throws(POSIX.Kernel.File.Direct.Error) -> Resolved {
             switch self {
             case .direct:
 

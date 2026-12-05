@@ -26,7 +26,7 @@ public import Path
 
 #else
 
-    extension Kernel.File.Move {
+    extension POSIX.Kernel.File.Move {
 
         /// Renames `oldPath` to `newPath` in one step, refusing with `.exists`
         /// when `newPath` already exists; never replaces the destination.

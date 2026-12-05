@@ -18,12 +18,7 @@ extension `Kernel.File.Move Tests` {
 
         static func create(_ path: Swift.String) throws {
             let descriptor = try Path.scope(path) { path in
-                try Kernel.File.Open.open(
-                    path: path,
-                    mode: .write,
-                    options: [.create, .exclusive],
-                    permissions: .ownerReadWrite
-                )
+                try Kernel.File.Open.open(path: path, mode: .write, permissions: .ownerReadWrite, options: [.create, .exclusive])
             }
             try Kernel.Close.close(descriptor)
         }

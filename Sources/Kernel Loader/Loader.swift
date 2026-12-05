@@ -8,7 +8,7 @@
         ) -> [Any.Type] {
             var result: [Any.Type] = []
 
-            for bounds in Self.Section.all(.swiftTypeMetadata) {
+            for bounds in Self.Section.all(.swift.types) {
                 let buffer = unsafe bounds.buffer
                 let stride = SWTTypeMetadataRecordByteCount
                 guard stride > 0 else { continue }

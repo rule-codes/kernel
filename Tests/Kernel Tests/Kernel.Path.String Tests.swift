@@ -36,7 +36,7 @@ extension Path.String {
             enum A: Swift.Error { case a }
             enum B: Swift.Error { case b }
             let original: Path.String.Error<A> = .conversion(.interiorNUL(index: 1))
-            let mapped = original.mapBody { _ in B.b }
+            let mapped = original.map { _ in B.b }
             #expect(mapped.conversion == .interiorNUL(index: 1))
         }
 
@@ -45,7 +45,7 @@ extension Path.String {
             enum A: Swift.Error, Equatable { case a }
             enum B: Swift.Error, Equatable { case b }
             let original: Path.String.Error<A> = .body(.a)
-            let mapped = original.mapBody { _ in B.b }
+            let mapped = original.map { _ in B.b }
             #expect(mapped.body == .b)
         }
     }

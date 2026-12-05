@@ -31,16 +31,16 @@ import Testing
             _ = source
         }
 
-        @Test func `kqueue factory accepts custom max events`() throws {
-            let source = try Kernel.Event.Source.kqueue(maxEvents: 64)
+        @Test func `kqueue factory accepts a custom maximum`() throws {
+            let source = try Kernel.Event.Source.kqueue(maximum: Kernel.Event.Count(UInt(clamping: 64)))
             _ = source
         }
 
         @Test func `poll with output buffer smaller than ready registrations does not drop events`()
             throws
         {
-            let pipeA = try Kernel.Event.Test.makePipe()
-            let pipeB = try Kernel.Event.Test.makePipe()
+            let pipeA = try Kernel.Event.Test.pipe()
+            let pipeB = try Kernel.Event.Test.pipe()
 
             let source = try Kernel.Event.Source.kqueue()
 
@@ -52,8 +52,8 @@ import Testing
             try source.arm(id: idA, interest: .read)
             try source.arm(id: idB, interest: .read)
 
-            Kernel.Event.Test.writeByte(pipeA.write)
-            Kernel.Event.Test.writeByte(pipeB.write)
+            Kernel.Event.Test.write(pipeA.write)
+            Kernel.Event.Test.write(pipeB.write)
 
             let deadline = Clock.Continuous.Deadline.after(.seconds(2), from: Clock.Continuous.now)
 
@@ -76,29 +76,19 @@ import Testing
         @Test func `vnode interest reports a change when a file appears in a watched directory`()
             throws
         {
-            let directory = Kernel.Temporary.filePath(prefix: "vnode")
+            let directory = Kernel.Temporary.path(prefix: "vnode")
             try Path.scope(directory) { path in
                 try Kernel.Directory.Create.create(path)
                 defer { try? Kernel.Directory.Remove.remove(path) }
 
-                let watched = try Kernel.File.Open.open(
-                    path: path,
-                    mode: .read,
-                    options: [.eventOnly, .execClose],
-                    permissions: Kernel.File.Permissions(rawValue: 0)
-                )
+                let watched = try Kernel.File.Open.open(path: path, mode: .read, permissions: Kernel.File.Permissions(rawValue: 0), options: [.eventOnly, .execClose])
                 let source = try Kernel.Event.Source.kqueue()
                 let id = try source.register(descriptor: watched, interest: [.change, .delete])
                 try source.arm(id: id, interest: [.change, .delete])
 
                 try Path.scope(directory + "/new") { file in
-                    let created = try Kernel.File.Open.open(
-                        path: file,
-                        mode: .write,
-                        options: [.create],
-                        permissions: .ownerReadWrite
-                    )
-                    Kernel.Event.Test.closeNoThrow(created)
+                    let created = try Kernel.File.Open.open(path: file, mode: .write, permissions: .ownerReadWrite, options: [.create])
+                    Kernel.Event.Test.close(created)
 
                     let deadline = Clock.Continuous.Deadline.after(.seconds(2), from: Clock.Continuous.now)
                     var events = [Kernel.Event](repeating: .empty, count: 4)
@@ -116,16 +106,11 @@ import Testing
         }
 
         @Test func `vnode interest reports the deletion of the watched directory`() throws {
-            let directory = Kernel.Temporary.filePath(prefix: "vnode")
+            let directory = Kernel.Temporary.path(prefix: "vnode")
             try Path.scope(directory) { path in
                 try Kernel.Directory.Create.create(path)
 
-                let watched = try Kernel.File.Open.open(
-                    path: path,
-                    mode: .read,
-                    options: [.eventOnly, .execClose],
-                    permissions: Kernel.File.Permissions(rawValue: 0)
-                )
+                let watched = try Kernel.File.Open.open(path: path, mode: .read, permissions: Kernel.File.Permissions(rawValue: 0), options: [.eventOnly, .execClose])
                 let source = try Kernel.Event.Source.kqueue()
                 let id = try source.register(descriptor: watched, interest: [.change])
                 try source.modify(id: id, interest: [.change, .rename, .delete])
@@ -164,8 +149,8 @@ import Testing
             _ = source
         }
 
-        @Test func `epoll factory accepts custom max events`() throws {
-            let source = try Kernel.Event.Source.epoll(maxEvents: Kernel.Event.Count(UInt(clamping: 64)))
+        @Test func `epoll factory accepts a custom maximum`() throws {
+            let source = try Kernel.Event.Source.epoll(maximum: Kernel.Event.Count(UInt(clamping: 64)))
             _ = source
         }
 

@@ -1,4 +1,4 @@
-extension Kernel.File.Direct {
+extension POSIX.Kernel.File.Direct {
 
     public enum Capability: Sendable, Equatable {
 
@@ -10,13 +10,13 @@ extension Kernel.File.Direct {
     }
 }
 
-extension Kernel.File.Direct.Capability {
+extension POSIX.Kernel.File.Direct.Capability {
 
     public var direct: Direct { Direct(capability: self) }
 
 }
 
-extension Kernel.File.Direct.Capability.Direct {
+extension POSIX.Kernel.File.Direct.Capability.Direct {
 
     public var isSupported: Bool {
         if case .directSupported = capability { return true }
@@ -24,13 +24,13 @@ extension Kernel.File.Direct.Capability.Direct {
     }
 }
 
-extension Kernel.File.Direct.Capability {
+extension POSIX.Kernel.File.Direct.Capability {
 
     public var bypass: Bypass { Bypass(capability: self) }
 
 }
 
-extension Kernel.File.Direct.Capability.Bypass {
+extension POSIX.Kernel.File.Direct.Capability.Bypass {
 
     public var isSupported: Bool {
         switch capability {
@@ -43,9 +43,9 @@ extension Kernel.File.Direct.Capability.Bypass {
     }
 }
 
-extension Kernel.File.Direct.Capability {
+extension POSIX.Kernel.File.Direct.Capability {
 
-    public var alignment: Kernel.File.Direct.Requirements.Alignment? {
+    public var alignment: POSIX.Kernel.File.Direct.Requirements.Alignment? {
         if case .directSupported(let alignment) = self {
             return alignment
         }

@@ -1,4 +1,4 @@
-extension Kernel.File.Direct.Error {
+extension POSIX.Kernel.File.Direct.Error {
 
     public enum Operation: Sendable, Equatable {
         case open
@@ -9,5 +9,5 @@ extension Kernel.File.Direct.Error {
     }
 }
 
-extension Kernel.File.Direct.Error.Operation {
+extension POSIX.Kernel.File.Direct.Error.Operation {
 }

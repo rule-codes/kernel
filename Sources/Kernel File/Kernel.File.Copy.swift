@@ -1,13 +1,13 @@
 internal import Error
 public import Path
 
-extension Kernel.File.Copy {
+extension POSIX.Kernel.File.Copy {
 
     public static func copy(
         from source: borrowing Path.Borrowed,
         to destination: borrowing Path.Borrowed,
         options: Options = .init()
-    ) throws(Kernel.File.Copy.Error) {
+    ) throws(POSIX.Kernel.File.Copy.Error) {
 
         let sourceStats = try getSourceStats(source, followSymlinks: options.followSymlinks)
 
@@ -43,16 +43,16 @@ extension Kernel.File.Copy {
     }
 }
 
-extension Kernel.File.Copy {
+extension POSIX.Kernel.File.Copy {
     private static func getSourceStats(
         _ source: borrowing Path.Borrowed,
         followSymlinks: Bool
-    ) throws(Kernel.File.Copy.Error) -> Kernel.File.Stats {
+    ) throws(POSIX.Kernel.File.Copy.Error) -> POSIX.Kernel.File.Stats {
         do throws(Kernel.File.Stats.Error) {
             if followSymlinks {
-                return try Kernel.File.Stats.get(path: source)
+                return try POSIX.Kernel.File.Stats.get(path: source)
             }
-            return try Kernel.File.Stats.lget(path: source)
+            return try POSIX.Kernel.File.Stats.lget(path: source)
         } catch let error {
 
             #if os(Windows)
@@ -75,19 +75,19 @@ extension Kernel.File.Copy {
     }
 }
 
-extension Kernel.File.Copy {
+extension POSIX.Kernel.File.Copy {
     private static func handleDestination(
         _ destination: borrowing Path.Borrowed,
         overwrite: Bool
-    ) throws(Kernel.File.Copy.Error) {
+    ) throws(POSIX.Kernel.File.Copy.Error) {
 
         guard overwrite else {
             return
         }
 
-        let destStats: Kernel.File.Stats?
+        let destStats: POSIX.Kernel.File.Stats?
         do throws(Kernel.File.Stats.Error) {
-            destStats = try Kernel.File.Stats.lget(path: destination)
+            destStats = try POSIX.Kernel.File.Stats.lget(path: destination)
         } catch {
 
             destStats = nil
@@ -102,20 +102,20 @@ extension Kernel.File.Copy {
         }
 
         do throws(Kernel.File.Delete.Error) {
-            try Kernel.File.Delete.delete(destination)
+            try POSIX.Kernel.File.Delete.delete(destination)
         } catch let error {
             throw .unlink(error)
         }
     }
 }
 
-extension Kernel.File.Copy {
+extension POSIX.Kernel.File.Copy {
     private static func cloneFile(
         from source: borrowing Path.Borrowed,
         to destination: borrowing Path.Borrowed
-    ) throws(Kernel.File.Copy.Error) {
+    ) throws(POSIX.Kernel.File.Copy.Error) {
         do throws(Kernel.File.Clone.Error) {
-            _ = try Kernel.File.Clone.clone(
+            _ = try POSIX.Kernel.File.Clone.clone(
                 from: source,
                 to: destination,
                 behavior: .reflinkOrCopy
@@ -142,15 +142,15 @@ extension Kernel.File.Copy {
     }
 }
 
-extension Kernel.File.Copy {
+extension POSIX.Kernel.File.Copy {
     private static func copySymlink(
         from source: borrowing Path.Borrowed,
         to destination: borrowing Path.Borrowed
-    ) throws(Kernel.File.Copy.Error) {
+    ) throws(POSIX.Kernel.File.Copy.Error) {
 
         let target: Swift.String
         do throws(Kernel.Link.Symbolic.Error) {
-            let kernelTarget = try Kernel.Link.Symbolic.readTarget(at: source)
+            let kernelTarget = try POSIX.Kernel.Link.Symbolic.target(at: source)
             target = Swift.String(kernelTarget)
         } catch let error {
 
@@ -159,7 +159,7 @@ extension Kernel.File.Copy {
 
         do throws(Path.String.Error<Kernel.Link.Symbolic.Error>) {
             try Path.scope(target) { targetView throws(Kernel.Link.Symbolic.Error) in
-                try Kernel.Link.Symbolic.create(target: targetView, at: destination)
+                try POSIX.Kernel.Link.Symbolic.create(target: targetView, at: destination)
             }
         } catch {
             if case .body(.exists) = error {
@@ -170,22 +170,22 @@ extension Kernel.File.Copy {
     }
 }
 
-extension Kernel.File.Copy {
+extension POSIX.Kernel.File.Copy {
     private static func copyAttributes(
         to destination: borrowing Path.Borrowed,
-        permissions: Kernel.File.Permissions,
-        accessTime: Kernel.Time,
-        modificationTime: Kernel.Time
-    ) throws(Kernel.File.Copy.Error) {
+        permissions: POSIX.Kernel.File.Permissions,
+        accessTime: POSIX.Kernel.Time,
+        modificationTime: POSIX.Kernel.Time
+    ) throws(POSIX.Kernel.File.Copy.Error) {
 
         do throws(Kernel.File.Attributes.Error) {
-            try Kernel.File.Attributes.set(permissions, at: destination)
+            try POSIX.Kernel.File.Attributes.set(permissions, at: destination)
         } catch {
             throw .attributes(error)
         }
 
         do throws(Kernel.File.Times.Error) {
-            try Kernel.File.Times.set(
+            try POSIX.Kernel.File.Times.set(
                 access: accessTime,
                 modification: modificationTime,
                 at: destination

@@ -2,7 +2,7 @@
     #if os(Linux)
 
         import Cardinal
-        import Linux_Kernel_Event
+        import Linux
 
         private typealias RawEvent = Linux.Kernel.Event.Poll.Event
 
@@ -82,16 +82,23 @@
 
         extension Kernel.Event.Source {
 
-            @available(*, deprecated, message: "rewrite: epoll(maxEvents: Kernel.Event.Count(UInt(clamping: $0)))")
+            @available(*, deprecated, message: "rewrite: epoll(maximum: Kernel.Event.Count(UInt(clamping: $0)))")
             @_disfavoredOverload
             public static func epoll(
                 maxEvents: Int
             ) throws(Kernel.Event.Driver.Error) -> Kernel.Event.Source {
-                try epoll(maxEvents: Kernel.Event.Count(UInt(clamping: maxEvents)))
+                try epoll(maximum: Kernel.Event.Count(UInt(clamping: maxEvents)))
+            }
+
+            @available(*, deprecated, renamed: "epoll(maximum:)")
+            public static func epoll(
+                maxEvents count: Kernel.Event.Count
+            ) throws(Kernel.Event.Driver.Error) -> Kernel.Event.Source {
+                try epoll(maximum: count)
             }
 
             public static func epoll(
-                maxEvents count: Kernel.Event.Count = 256
+                maximum count: Kernel.Event.Count = 256
             ) throws(Kernel.Event.Driver.Error) -> Kernel.Event.Source {
                 let maxEvents = Int(clamping: count)
 

@@ -10,7 +10,7 @@ public import Memory
     public import Windows_Kernel_File
 #endif
 
-extension Kernel.Completion.Submission {
+extension POSIX.Kernel.Completion.Submission {
 
     public enum Opcode: Sendable, Equatable, Hashable {
 
@@ -19,13 +19,13 @@ extension Kernel.Completion.Submission {
         case read(
             address: Memory.Address,
             length: Memory.Address.Count,
-            offset: Kernel.File.Offset?
+            offset: POSIX.Kernel.File.Offset?
         )
 
         case write(
             address: Memory.Address,
             length: Memory.Address.Count,
-            offset: Kernel.File.Offset?
+            offset: POSIX.Kernel.File.Offset?
         )
 
         case close
@@ -47,13 +47,13 @@ extension Kernel.Completion.Submission {
             length: Memory.Address.Count
         )
 
-        case cancel(target: Kernel.Completion.Token)
+        case cancel(target: POSIX.Kernel.Completion.Token)
 
         case synchronize
 
         #if !os(Windows)
 
-            case readiness(events: Kernel.Event.Interest)
+            case readiness(events: POSIX.Kernel.Event.Interest)
         #endif
     }
 }

@@ -1,4 +1,4 @@
-extension Kernel.Completion.Submission {
+extension POSIX.Kernel.Completion.Submission {
 
     @available(*, deprecated, renamed: "Options")
     public typealias Flags = Options

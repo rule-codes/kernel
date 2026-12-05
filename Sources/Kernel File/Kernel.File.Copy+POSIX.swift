@@ -1,6 +1,6 @@
 #if !os(Windows)
 
-    extension Kernel.File {
+    extension POSIX.Kernel.File {
 
         public enum Copy {}
     }

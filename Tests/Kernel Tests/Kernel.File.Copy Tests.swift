@@ -48,7 +48,7 @@ extension `Kernel.File.Copy Tests` {
             defer { Kernel.Temporary.remove(destination) }
 
             let readBackTarget = try Path.scope(destination) { destinationPath in
-                Swift.String(try Kernel.Link.Symbolic.readTarget(at: destinationPath))
+                Swift.String(try Kernel.Link.Symbolic.target(at: destinationPath))
             }
 
             #expect(readBackTarget == target)
