@@ -496,7 +496,7 @@
 
         @Test
         func `consecutive negative values are all failures`() {
-            (Int32(-100)...Int32(-1)).forEach { raw in
+            for raw in (Int32(-100)...Int32(-1)) {
                 let result = Kernel.Completion.Event.Result(rawValue: raw)
                 let isSuccess = result.isSuccess
                 #expect(!isSuccess, "rawValue \(raw) should be failure")

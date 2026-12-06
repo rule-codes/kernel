@@ -113,8 +113,8 @@ extension `Kernel.File.Direct.Requirements.Reason Tests`.Test.`Edge Case` {
             .invalidHandle,
         ]
 
-        (0..<reasons.count).forEach { i in
-            ((i + 1)..<reasons.count).forEach { j in
+        for i in (0..<reasons.count) {
+            for j in ((i + 1)..<reasons.count) {
                 #expect(reasons[i] != reasons[j])
             }
         }

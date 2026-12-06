@@ -91,8 +91,8 @@ extension `Kernel.File.Direct.Mode Tests`.Test.`Edge Case` {
             .buffered,
         ]
 
-        (0..<cases.count).forEach { i in
-            ((i + 1)..<cases.count).forEach { j in
+        for i in (0..<cases.count) {
+            for j in ((i + 1)..<cases.count) {
                 #expect(cases[i] != cases[j])
             }
         }

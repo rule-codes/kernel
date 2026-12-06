@@ -26,7 +26,6 @@
         }
     }
 
-    // The Swift ABI's records of the types an image declares, read as the runtime lays them out.
     extension Loader {
 
         /// A relative pointer: a 32-bit offset from its own address, whose low bits under `mask` hold flags. Zero is null.
@@ -52,7 +51,6 @@
         private static func type(record: UnsafeRawPointer, nameContaining needle: [UInt8]) -> Any.Type? {
             guard let descriptor = unsafe descriptor(record: record) else { return nil }
 
-            // A generic type has no metadata without its arguments.
             let flags = unsafe descriptor.loadUnaligned(as: UInt32.self)
             guard flags & 0x80 == 0 else { return nil }
 
@@ -62,7 +60,6 @@
 
             let field = unsafe descriptor + 12
             #if arch(wasm32)
-                // WebAssembly stores the function's address itself.
                 let raw = UInt(unsafe field.loadUnaligned(as: UInt32.self))
                 guard let access = unsafe UnsafeRawPointer(bitPattern: raw) else { return nil }
             #else

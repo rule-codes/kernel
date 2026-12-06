@@ -148,7 +148,11 @@ let package = Package(
         ),
         .package(url: "https://github.com/rule-codes/cpu", branch: "main"),
         .package(url: "https://github.com/rule-codes/either", branch: "main"),
-        .package(url: "https://github.com/rule-codes/posix", branch: "main", traits: [.trait(name: "Loader", condition: .when(traits: ["Loader"])), .trait(name: "Glob", condition: .when(traits: ["Glob"]))]),
+        .package(
+            url: "https://github.com/rule-codes/posix",
+            branch: "main",
+            traits: [.trait(name: "Loader", condition: .when(traits: ["Loader"])), .trait(name: "Glob", condition: .when(traits: ["Glob"]))]
+        ),
         .package(url: "https://github.com/rule-codes/darwin", branch: "main", traits: [.trait(name: "Loader", condition: .when(traits: ["Loader"]))]),
         .package(url: "https://github.com/rule-codes/linux-kernel", branch: "main", traits: [.trait(name: "Loader", condition: .when(traits: ["Loader"]))]),
         .package(url: "https://github.com/rule-codes/windows", branch: "main"),
