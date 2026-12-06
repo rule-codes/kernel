@@ -151,12 +151,16 @@ let package = Package(
         .package(
             url: "https://github.com/rule-codes/posix",
             branch: "main",
-            traits: [.trait(name: "Loader", condition: .when(traits: ["Loader"])), .trait(name: "Glob", condition: .when(traits: ["Glob"]))]
+            traits: [
+                .trait(name: "LoaderVocabulary", condition: .when(traits: ["Loader"])),
+                .trait(name: "Glob", condition: .when(traits: ["Glob"])),
+            ]
         ),
+        .package(url: "https://github.com/rule-codes/iso-9945", branch: "main"),
         .package(url: "https://github.com/rule-codes/darwin", branch: "main", traits: [.trait(name: "Loader", condition: .when(traits: ["Loader"]))]),
         .package(url: "https://github.com/rule-codes/linux-kernel", branch: "main", traits: [.trait(name: "Loader", condition: .when(traits: ["Loader"]))]),
         .package(url: "https://github.com/rule-codes/windows", branch: "main"),
-        .package(url: "https://github.com/rule-codes/microsoft-windows-32", branch: "main"),
+        .package(url: "https://github.com/rule-codes/microsoft-windows-32", branch: "main", traits: ["Kernel", "System"]),
         .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
     ],
     targets: [
@@ -179,11 +183,20 @@ let package = Package(
                 .product(name: "Ownership", package: "ownership"),
                 .product(name: "Space", package: "space"),
                 .product(name: "Queue", package: "queue"),
-                .product(
-                    name: "POSIX Kernel",
-                    package: "posix",
-                    condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])
-                ),
+                .product(name: "POSIX", package: "posix", condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])),
+                .product(name: "POSIX Kernel Directory", package: "posix", condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])),
+                .product(name: "POSIX Kernel Environment", package: "posix", condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])),
+                .product(name: "POSIX Kernel File", package: "posix", condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])),
+                .product(name: "POSIX Kernel Identity", package: "posix", condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])),
+                .product(name: "POSIX Kernel Lock", package: "posix", condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])),
+                .product(name: "POSIX Kernel Memory", package: "posix", condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])),
+                .product(name: "POSIX Kernel Poll", package: "posix", condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])),
+                .product(name: "POSIX Kernel Process", package: "posix", condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])),
+                .product(name: "POSIX Kernel Signal", package: "posix", condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])),
+                .product(name: "POSIX Kernel Socket", package: "posix", condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])),
+                .product(name: "POSIX Kernel System", package: "posix", condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])),
+                .product(name: "POSIX Kernel Terminal", package: "posix", condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])),
+                .product(name: "POSIX Kernel Thread", package: "posix", condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])),
                 .product(
                     name: "POSIX Kernel Descriptor",
                     package: "posix",
@@ -227,7 +240,7 @@ let package = Package(
                     condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])
                 ),
                 .product(
-                    name: "Windows 32 Kernel System",
+                    name: "Microsoft Windows 32 Kernel System",
                     package: "microsoft-windows-32",
                     condition: .when(platforms: [.windows])
                 ),
@@ -251,12 +264,12 @@ let package = Package(
                     condition: .when(platforms: [.windows])
                 ),
                 .product(
-                    name: "Windows 32 Kernel System",
+                    name: "Microsoft Windows 32 Kernel System",
                     package: "microsoft-windows-32",
                     condition: .when(platforms: [.windows])
                 ),
                 .product(
-                    name: "Windows 32 Kernel Thread",
+                    name: "Microsoft Windows 32 Kernel Thread",
                     package: "microsoft-windows-32",
                     condition: .when(platforms: [.windows])
                 ),
@@ -378,8 +391,8 @@ let package = Package(
                 .target(name: "Kernel Completion"),
                 .product(name: "Clock", package: "clock"),
                 .product(
-                    name: "POSIX Kernel Clock",
-                    package: "posix",
+                    name: "ISO 9945 Kernel Clock",
+                    package: "iso-9945",
                     condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])
                 ),
                 .product(
