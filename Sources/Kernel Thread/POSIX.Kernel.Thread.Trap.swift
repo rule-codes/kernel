@@ -14,7 +14,7 @@ extension POSIX.Kernel.Thread.Trap {
     public func callAsFunction(
         _ body: @escaping @Sendable () -> Void
     ) -> POSIX.Kernel.Thread.Handle {
-        do throws(Kernel.Thread.Error) { return try POSIX.Kernel.Thread.spawn(body) } catch {
+        do throws(POSIX.Kernel.Thread.Error) { return try POSIX.Kernel.Thread.spawn(body) } catch {
             // swift-linter:disable:next fatal error outside tests
             // REASON: `trap` is the spelling of `spawn` that stops the process when no thread can be made.
             fatalError(error.description)
@@ -26,7 +26,7 @@ extension POSIX.Kernel.Thread.Trap {
         _ value: consuming sending T,
         _ body: @escaping @Sendable (consuming T) -> Void
     ) -> POSIX.Kernel.Thread.Handle {
-        do throws(Kernel.Thread.Error) { return try POSIX.Kernel.Thread.spawn(value, body) } catch {
+        do throws(POSIX.Kernel.Thread.Error) { return try POSIX.Kernel.Thread.spawn(value, body) } catch {
             // swift-linter:disable:next fatal error outside tests
             // REASON: `trap` is the spelling of `spawn` that stops the process when no thread can be made.
             fatalError(error.description)

@@ -11,7 +11,7 @@
     extension Path {
 
         /// One component of a path: on Windows, a filename as Win32 defines it.
-        public typealias Component = Windows.`32`.Filename
+        public typealias Component = Microsoft.Windows.`32`.Filename
     }
 
 #endif

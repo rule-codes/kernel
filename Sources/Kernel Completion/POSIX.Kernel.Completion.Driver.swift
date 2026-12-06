@@ -25,8 +25,7 @@ extension POSIX.Kernel.Completion {
 
         public init(
             submit:
-                @escaping (POSIX.Kernel.Completion.Submission, borrowing POSIX.Kernel.Descriptor) throws(Kernel
-                .Completion.Error) -> Void,
+                @escaping (POSIX.Kernel.Completion.Submission, borrowing POSIX.Kernel.Descriptor) throws(POSIX.Kernel.Completion.Error) -> Void,
             flush: @escaping () throws(POSIX.Kernel.Completion.Error) -> Submission.Count,
             drain: @escaping ((POSIX.Kernel.Completion.Event) -> Void) -> Event.Count,
             close: @escaping () -> Void,

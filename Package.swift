@@ -309,6 +309,7 @@ let package = Package(
             name: "Kernel Event",
             dependencies: [
                 .target(name: "Kernel Core"),
+                .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Tagged", package: "tagged"),
                 .product(name: "Dictionary", package: "dictionary"),
                 .product(name: "Hash Table Indexed", package: "hash-table"),
@@ -435,17 +436,16 @@ let package = Package(
                     package: "windows",
                     condition: .when(platforms: [.windows])
                 ),
+                .product(name: "String", package: "string", condition: .when(platforms: [.windows])),
             ]
         ),
 
         .target(
             name: "Kernel Test Support",
             dependencies: [
-                .target(name: "Kernel"),
-                .product(name: "String", package: "string", condition: .when(platforms: [.windows])),
+                .target(name: "Kernel")
             ],
-            path: "Tests/Support",
-            exclude: ["_Lock Test Process"]
+            path: "Tests/Support"
         ),
 
         .executableTarget(
@@ -459,7 +459,7 @@ let package = Package(
                     condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])
                 ),
             ],
-            path: "Tests/Support/_Lock Test Process"
+            path: "Tests/_Lock Test Process"
         ),
         .testTarget(
             name: "Kernel Tests",

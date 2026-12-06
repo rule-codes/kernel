@@ -1,16 +1,5 @@
 public import Path
 
-#if os(Windows)
-
-    public import Windows_Kernel_File
-
-    extension Kernel.File {
-
-        public typealias Copy = Windows.`32`.Kernel.File.Copy
-    }
-
-#endif
-
 extension POSIX.Kernel.File {
 
     public static func open(
@@ -21,7 +10,7 @@ extension POSIX.Kernel.File {
         let requirements = Direct.Requirements(path)
 
         let resolved: Direct.Mode.Resolved
-        do throws(Kernel.File.Direct.Error) {
+        do throws(POSIX.Kernel.File.Direct.Error) {
             resolved = try configuration.cache.resolve(given: requirements)
         } catch {
             #if os(Windows)

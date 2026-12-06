@@ -15,7 +15,21 @@
 @_exported public import Time
 
 #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS) || os(Linux) || os(Android) || os(OpenBSD)
-    @_exported public import POSIX_Kernel
+    @_exported public import POSIX
+    @_exported public import POSIX_Kernel_Descriptor
+    @_exported public import POSIX_Kernel_Directory
+    @_exported public import POSIX_Kernel_Environment
+    @_exported public import POSIX_Kernel_File
+    @_exported public import POSIX_Kernel_Identity
+    @_exported public import POSIX_Kernel_Lock
+    @_exported public import POSIX_Kernel_Memory
+    @_exported public import POSIX_Kernel_Poll
+    @_exported public import POSIX_Kernel_Process
+    @_exported public import POSIX_Kernel_Signal
+    @_exported public import POSIX_Kernel_Socket
+    @_exported public import POSIX_Kernel_System
+    @_exported public import POSIX_Kernel_Terminal
+    @_exported public import POSIX_Kernel_Thread
 #endif
 
 #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)

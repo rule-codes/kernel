@@ -40,9 +40,9 @@
 
             public func enter() throws(Terminal.Error) -> Token {
                 do throws(Error::Error) {
-                    let original = try ISO.`9945`.Kernel.Termios.Attributes.get(fd: stream.rawValue)
+                    let original = try ISO.`9945`.Kernel.Termios.Attributes.get(fd: Int32(stream))
                     let raw = original.withRaw()
-                    try ISO.`9945`.Kernel.Termios.Attributes.set(raw, fd: stream.rawValue)
+                    try ISO.`9945`.Kernel.Termios.Attributes.set(raw, fd: Int32(stream))
                     return Token(stream: stream, previous: original)
                 } catch {
                     throw Terminal.Error(operation: .enterRaw, underlying: .kernel(error))
@@ -55,7 +55,7 @@
             public mutating func restore() throws(Terminal.Error) {
                 guard !restored else { return }
                 do throws(Error::Error) {
-                    try ISO.`9945`.Kernel.Termios.Attributes.set(previous, fd: stream.rawValue)
+                    try ISO.`9945`.Kernel.Termios.Attributes.set(previous, fd: Int32(stream))
                     restored = true
                 } catch let error {
                     throw Terminal.Error(operation: .exitRaw, underlying: .kernel(error))

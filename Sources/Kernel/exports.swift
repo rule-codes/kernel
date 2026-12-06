@@ -7,8 +7,9 @@
 @_exported public import Kernel_Thread
 
 #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS) || os(Linux) || os(Android) || os(OpenBSD)
-    @_exported public import POSIX_Kernel_Clock
+    @_exported public import ISO_9945_Kernel_Clock
 #elseif os(Windows)
+    @_exported public import String
     @_exported public import Windows
 #endif
 

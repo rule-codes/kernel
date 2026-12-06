@@ -78,14 +78,14 @@ extension Kernel.Test.Unit {
             let written = try testData.withUnsafeBytes { buffer in
                 try unsafe Kernel.IO.Write.write(fd, from: buffer)
             }
-            #expect(written == testData.count)
+            #expect(written == Cardinal(UInt(testData.count)))
 
             var readBuffer = [UInt8](repeating: 0, count: testData.count)
             let bytesRead = try readBuffer.withUnsafeMutableBytes { buffer in
                 try unsafe Kernel.IO.Read.pread(fd, into: buffer, at: 0)
             }
 
-            #expect(bytesRead == testData.count)
+            #expect(bytesRead == Cardinal(UInt(testData.count)))
             #expect(readBuffer == testData)
         }
     }

@@ -81,8 +81,8 @@ extension POSIX.Kernel.Thread.Affinity {
             }
 
         #elseif os(Windows)
-            do throws(Windows.`32`.Kernel.Thread.Affinity.Error) {
-                try Windows.`32`.Kernel.Thread.Affinity.setMask(cores: cores)
+            do throws(Microsoft.Windows.`32`.Kernel.Thread.Affinity.Error) {
+                try Microsoft.Windows.`32`.Kernel.Thread.Affinity.setMask(cores: cores)
             } catch {
                 switch error {
                 case .unsupported:

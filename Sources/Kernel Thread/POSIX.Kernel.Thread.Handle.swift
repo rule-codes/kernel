@@ -14,7 +14,7 @@ extension POSIX.Kernel.Thread.Handle {
 
     @available(*, deprecated, message: "rewrite: join(.checked)")
     @inlinable
-    public consuming func joinChecked() throws(Kernel.Thread.Error) {
+    public consuming func joinChecked() throws(POSIX.Kernel.Thread.Error) {
         try join(.checked)
     }
 }

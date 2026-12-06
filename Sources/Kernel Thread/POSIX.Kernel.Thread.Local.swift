@@ -7,7 +7,7 @@ extension POSIX.Kernel.Thread {
             let _slot: ISO.`9945`.Kernel.Thread.Key
         #elseif os(Windows)
             @usableFromInline
-            let _slot: Windows.`32`.Kernel.Thread.Index
+            let _slot: Microsoft.Windows.`32`.Kernel.Thread.Index
         #endif
 
         @inlinable
@@ -15,7 +15,7 @@ extension POSIX.Kernel.Thread {
             #if canImport(Darwin) || canImport(Glibc) || canImport(Musl)
                 _slot = try unsafe ISO.`9945`.Kernel.Thread.Key(destructor: _kernelThreadLocalRelease)
             #elseif os(Windows)
-                _slot = try Windows.`32`.Kernel.Thread.Index()
+                _slot = try Microsoft.Windows.`32`.Kernel.Thread.Index()
             #endif
         }
     }
@@ -35,9 +35,9 @@ extension POSIX.Kernel.Thread.Local {
             }
             if let newValue {
                 let retained = unsafe Unmanaged.passRetained(newValue).toOpaque()
-                unsafe (_slot.value = retained)
+                unsafe _slot.value = retained
             } else {
-                unsafe (_slot.value = nil)
+                unsafe _slot.value = nil
             }
         }
     }

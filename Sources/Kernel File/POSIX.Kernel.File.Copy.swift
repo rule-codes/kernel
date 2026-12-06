@@ -48,7 +48,7 @@ extension POSIX.Kernel.File.Copy {
         _ source: borrowing Path.Borrowed,
         followSymlinks: Bool
     ) throws(POSIX.Kernel.File.Copy.Error) -> POSIX.Kernel.File.Stats {
-        do throws(Kernel.File.Stats.Error) {
+        do throws(POSIX.Kernel.File.Stats.Error) {
             if followSymlinks {
                 return try POSIX.Kernel.File.Stats.get(path: source)
             }
@@ -57,8 +57,8 @@ extension POSIX.Kernel.File.Copy {
 
             #if os(Windows)
                 if case .platform(let platformError) = error,
-                    platformError.code == .Windows.ERROR_FILE_NOT_FOUND
-                        || platformError.code == .Windows.ERROR_PATH_NOT_FOUND
+                    platformError.code == .ERROR_FILE_NOT_FOUND
+                        || platformError.code == .ERROR_PATH_NOT_FOUND
                 {
                     throw .sourceNotFound
                 }
@@ -86,7 +86,7 @@ extension POSIX.Kernel.File.Copy {
         }
 
         let destStats: POSIX.Kernel.File.Stats?
-        do throws(Kernel.File.Stats.Error) {
+        do throws(POSIX.Kernel.File.Stats.Error) {
             destStats = try POSIX.Kernel.File.Stats.lget(path: destination)
         } catch {
 
@@ -101,7 +101,7 @@ extension POSIX.Kernel.File.Copy {
             throw .isDirectory
         }
 
-        do throws(Kernel.File.Delete.Error) {
+        do throws(POSIX.Kernel.File.Delete.Error) {
             try POSIX.Kernel.File.Delete.delete(destination)
         } catch let error {
             throw .unlink(error)
@@ -114,7 +114,7 @@ extension POSIX.Kernel.File.Copy {
         from source: borrowing Path.Borrowed,
         to destination: borrowing Path.Borrowed
     ) throws(POSIX.Kernel.File.Copy.Error) {
-        do throws(Kernel.File.Clone.Error) {
+        do throws(POSIX.Kernel.File.Clone.Error) {
             _ = try POSIX.Kernel.File.Clone.clone(
                 from: source,
                 to: destination,
@@ -149,7 +149,7 @@ extension POSIX.Kernel.File.Copy {
     ) throws(POSIX.Kernel.File.Copy.Error) {
 
         let target: Swift.String
-        do throws(Kernel.Link.Symbolic.Error) {
+        do throws(POSIX.Kernel.Link.Symbolic.Error) {
             let kernelTarget = try POSIX.Kernel.Link.Symbolic.target(at: source)
             target = Swift.String(kernelTarget)
         } catch let error {
@@ -157,8 +157,8 @@ extension POSIX.Kernel.File.Copy {
             throw .operation("readlink failed: \(error)")
         }
 
-        do throws(Path.String.Error<Kernel.Link.Symbolic.Error>) {
-            try Path.scope(target) { targetView throws(Kernel.Link.Symbolic.Error) in
+        do throws(Path.String.Error<POSIX.Kernel.Link.Symbolic.Error>) {
+            try Path.scope(target) { targetView throws(POSIX.Kernel.Link.Symbolic.Error) in
                 try POSIX.Kernel.Link.Symbolic.create(target: targetView, at: destination)
             }
         } catch {
@@ -174,17 +174,17 @@ extension POSIX.Kernel.File.Copy {
     private static func copyAttributes(
         to destination: borrowing Path.Borrowed,
         permissions: POSIX.Kernel.File.Permissions,
-        accessTime: POSIX.Kernel.Time,
-        modificationTime: POSIX.Kernel.Time
+        accessTime: Time.Instant,
+        modificationTime: Time.Instant
     ) throws(POSIX.Kernel.File.Copy.Error) {
 
-        do throws(Kernel.File.Attributes.Error) {
+        do throws(POSIX.Kernel.File.Attributes.Error) {
             try POSIX.Kernel.File.Attributes.set(permissions, at: destination)
         } catch {
             throw .attributes(error)
         }
 
-        do throws(Kernel.File.Times.Error) {
+        do throws(POSIX.Kernel.File.Times.Error) {
             try POSIX.Kernel.File.Times.set(
                 access: accessTime,
                 modification: modificationTime,

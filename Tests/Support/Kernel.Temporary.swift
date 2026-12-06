@@ -7,7 +7,6 @@ public import Kernel
 #elseif canImport(Musl)
     import Musl
 #elseif os(Windows)
-    import String
     import WinSDK
 #endif
 

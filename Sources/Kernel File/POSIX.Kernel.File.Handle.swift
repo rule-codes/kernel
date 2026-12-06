@@ -126,7 +126,7 @@
             into buffer: UnsafeMutableRawBufferPointer
         ) throws(Either<POSIX.Kernel.File.Handle.Error, ISO.`9945`.Kernel.Interrupt>) -> Int {
             do throws(ISO.`9945`.Kernel.IO.Read.Error) {
-                return try unsafe ISO.`9945`.Kernel.IO.Read.read(descriptor, into: buffer)
+                return try unsafe Int(clamping: ISO.`9945`.Kernel.IO.Read.read(descriptor, into: buffer))
             } catch {
                 if error.code.isInterrupted {
                     throw .right(.occurred)
@@ -140,7 +140,7 @@
             at offset: ISO.`9945`.Kernel.File.Offset
         ) throws(Either<POSIX.Kernel.File.Handle.Error, ISO.`9945`.Kernel.Interrupt>) -> Int {
             do throws(ISO.`9945`.Kernel.IO.Read.Error) {
-                return try unsafe ISO.`9945`.Kernel.IO.Read.pread(descriptor, into: buffer, at: offset)
+                return try unsafe Int(clamping: ISO.`9945`.Kernel.IO.Read.pread(descriptor, into: buffer, at: offset))
             } catch {
                 if error.code.isInterrupted {
                     throw .right(.occurred)
@@ -156,7 +156,7 @@
             into span: inout Span<Byte>.Mutable
         ) throws(Either<POSIX.Kernel.File.Handle.Error, ISO.`9945`.Kernel.Interrupt>) -> Int {
             do throws(ISO.`9945`.Kernel.IO.Read.Error) {
-                return try ISO.`9945`.Kernel.IO.Read.read(descriptor, into: &span)
+                return try Int(clamping: ISO.`9945`.Kernel.IO.Read.read(descriptor, into: &span))
             } catch {
                 if error.code.isInterrupted {
                     throw .right(.occurred)
@@ -170,7 +170,7 @@
             at offset: ISO.`9945`.Kernel.File.Offset
         ) throws(Either<POSIX.Kernel.File.Handle.Error, ISO.`9945`.Kernel.Interrupt>) -> Int {
             do throws(ISO.`9945`.Kernel.IO.Read.Error) {
-                return try ISO.`9945`.Kernel.IO.Read.pread(descriptor, into: &span, at: offset)
+                return try Int(clamping: ISO.`9945`.Kernel.IO.Read.pread(descriptor, into: &span, at: offset))
             } catch {
                 if error.code.isInterrupted {
                     throw .right(.occurred)
@@ -192,7 +192,7 @@
             from buffer: UnsafeRawBufferPointer
         ) throws(Either<POSIX.Kernel.File.Handle.Error, ISO.`9945`.Kernel.Interrupt>) -> Int {
             do throws(ISO.`9945`.Kernel.IO.Write.Error) {
-                return try unsafe ISO.`9945`.Kernel.IO.Write.write(descriptor, from: buffer)
+                return try unsafe Int(clamping: ISO.`9945`.Kernel.IO.Write.write(descriptor, from: buffer))
             } catch {
                 if error.code.isInterrupted {
                     throw .right(.occurred)
@@ -206,7 +206,7 @@
             at offset: ISO.`9945`.Kernel.File.Offset
         ) throws(Either<POSIX.Kernel.File.Handle.Error, ISO.`9945`.Kernel.Interrupt>) -> Int {
             do throws(ISO.`9945`.Kernel.IO.Write.Error) {
-                return try unsafe ISO.`9945`.Kernel.IO.Write.pwrite(descriptor, from: buffer, at: offset)
+                return try unsafe Int(clamping: ISO.`9945`.Kernel.IO.Write.pwrite(descriptor, from: buffer, at: offset))
             } catch {
                 if error.code.isInterrupted {
                     throw .right(.occurred)
@@ -222,7 +222,7 @@
             from span: Swift.Span<Byte>
         ) throws(Either<POSIX.Kernel.File.Handle.Error, ISO.`9945`.Kernel.Interrupt>) -> Int {
             do throws(ISO.`9945`.Kernel.IO.Write.Error) {
-                return try ISO.`9945`.Kernel.IO.Write.write(descriptor, from: span)
+                return try Int(clamping: ISO.`9945`.Kernel.IO.Write.write(descriptor, from: span))
             } catch {
                 if error.code.isInterrupted {
                     throw .right(.occurred)
@@ -236,7 +236,7 @@
             at offset: ISO.`9945`.Kernel.File.Offset
         ) throws(Either<POSIX.Kernel.File.Handle.Error, ISO.`9945`.Kernel.Interrupt>) -> Int {
             do throws(ISO.`9945`.Kernel.IO.Write.Error) {
-                return try ISO.`9945`.Kernel.IO.Write.pwrite(descriptor, from: span, at: offset)
+                return try Int(clamping: ISO.`9945`.Kernel.IO.Write.pwrite(descriptor, from: span, at: offset))
             } catch {
                 if error.code.isInterrupted {
                     throw .right(.occurred)
@@ -278,7 +278,7 @@
                 )
                 let n: Int
                 do throws(ISO.`9945`.Kernel.IO.Write.Error) {
-                    n = try unsafe ISO.`9945`.Kernel.IO.Write.write(descriptor, from: remaining)
+                    n = try unsafe Int(clamping: ISO.`9945`.Kernel.IO.Write.write(descriptor, from: remaining))
                 } catch {
                     if error.code.isInterrupted {
                         if written > 0 { continue }

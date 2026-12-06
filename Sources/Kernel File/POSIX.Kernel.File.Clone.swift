@@ -174,7 +174,7 @@ extension POSIX.Kernel.File.Clone {
             }
 
         #elseif os(Windows)
-            do throws(Windows.`32`.Kernel.File.Clone.Error.Syscall) {
+            do throws(Microsoft.Windows.`32`.Kernel.File.Clone.Error.Syscall) {
                 try Kernel.File.Copy.file(source: source, destination: destination)
                 return .copied
             } catch {
@@ -222,7 +222,7 @@ extension POSIX.Kernel.File.Clone {
             }
 
         #elseif os(Windows)
-            do throws(Windows.`32`.Kernel.File.Clone.Error.Syscall) {
+            do throws(Microsoft.Windows.`32`.Kernel.File.Clone.Error.Syscall) {
                 try Kernel.File.Copy.file(source: source, destination: destination)
             } catch {
                 throw Error(from: error)
