@@ -3,7 +3,7 @@
     import Kernel_Core
 
     import Kernel_Event
-    import Linux_Kernel_IO_Uring
+    import Linux_Kernel
 
     extension POSIX.Kernel.Completion.Error {
         fileprivate init(_ uringError: Linux.Kernel.IO.Uring.Error) {

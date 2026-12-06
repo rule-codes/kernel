@@ -1,6 +1,6 @@
 #if os(Linux)
 
-    internal import Linux_Kernel_File
+    internal import Linux_Kernel
 
     extension POSIX.Kernel.File.Clone.Error {
 

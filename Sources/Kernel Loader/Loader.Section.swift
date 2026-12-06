@@ -4,7 +4,8 @@
     #if canImport(Darwin)
         public import Darwin_Kernel
     #elseif os(Linux) || os(FreeBSD) || os(OpenBSD) || os(Android)
-        public import Linux
+        public import Linux_Kernel
+        public import Linux_Kernel_Loader
     #endif
 
     extension Loader.Section {

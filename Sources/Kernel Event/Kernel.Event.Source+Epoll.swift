@@ -2,7 +2,7 @@
     #if os(Linux)
 
         import Cardinal
-        import Linux
+        import Linux_Kernel
 
         private typealias RawEvent = Linux.Kernel.Event.Poll.Event
 

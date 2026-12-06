@@ -150,7 +150,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/either", branch: "main"),
         .package(url: "https://github.com/rule-codes/posix", branch: "main", traits: [.trait(name: "Loader", condition: .when(traits: ["Loader"])), .trait(name: "Glob", condition: .when(traits: ["Glob"]))]),
         .package(url: "https://github.com/rule-codes/darwin", branch: "main", traits: [.trait(name: "Loader", condition: .when(traits: ["Loader"]))]),
-        .package(url: "https://github.com/rule-codes/linux", branch: "main", traits: [.trait(name: "Loader", condition: .when(traits: ["Loader"]))]),
+        .package(url: "https://github.com/rule-codes/linux-kernel", branch: "main", traits: [.trait(name: "Loader", condition: .when(traits: ["Loader"]))]),
         .package(url: "https://github.com/rule-codes/windows", branch: "main"),
         .package(url: "https://github.com/rule-codes/microsoft-windows-32", branch: "main"),
         .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
@@ -191,8 +191,8 @@ let package = Package(
                     condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS])
                 ),
                 .product(
-                    name: "Linux",
-                    package: "linux",
+                    name: "Linux Kernel",
+                    package: "linux-kernel",
                     condition: .when(platforms: [.linux])
                 ),
                 .product(
@@ -237,8 +237,8 @@ let package = Package(
                 .target(name: "Kernel System"),
                 .product(name: "Error", package: "error"),
                 .product(
-                    name: "Linux",
-                    package: "linux",
+                    name: "Linux Kernel",
+                    package: "linux-kernel",
                     condition: .when(platforms: [.linux])
                 ),
                 .product(
@@ -276,8 +276,8 @@ let package = Package(
                     condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS])
                 ),
                 .product(
-                    name: "Linux Kernel File",
-                    package: "linux",
+                    name: "Linux Kernel",
+                    package: "linux-kernel",
                     condition: .when(platforms: [.linux])
                 ),
                 .product(
@@ -310,8 +310,8 @@ let package = Package(
                     condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS])
                 ),
                 .product(
-                    name: "Linux",
-                    package: "linux",
+                    name: "Linux Kernel",
+                    package: "linux-kernel",
                     condition: .when(platforms: [.linux])
                 ),
             ]
@@ -337,8 +337,8 @@ let package = Package(
                     condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])
                 ),
                 .product(
-                    name: "Linux Kernel IO Uring",
-                    package: "linux",
+                    name: "Linux Kernel",
+                    package: "linux-kernel",
                     condition: .when(platforms: [.linux])
                 ),
                 .product(
@@ -464,8 +464,8 @@ let package = Package(
                     condition: .when(platforms: [.windows])
                 ),
                 .product(
-                    name: "Linux Kernel IO Uring",
-                    package: "linux",
+                    name: "Linux Kernel",
+                    package: "linux-kernel",
                     condition: .when(platforms: [.linux])
                 ),
             ],
@@ -487,7 +487,8 @@ let package = Package(
                     package: "darwin",
                     condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS])
                 ),
-                .product(name: "Linux", package: "linux", condition: .when(platforms: [.linux])),
+                .product(name: "Linux Kernel", package: "linux-kernel", condition: .when(platforms: [.linux])),
+                .product(name: "Linux Kernel Loader", package: "linux-kernel", condition: .when(platforms: [.linux])),
             ]
         ),
         .testTarget(

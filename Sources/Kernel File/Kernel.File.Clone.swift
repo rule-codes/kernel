@@ -20,7 +20,7 @@ extension POSIX.Kernel.File.Clone.Capability {
 #if os(macOS)
     internal import Darwin_Kernel
 #elseif os(Linux)
-    internal import Linux_Kernel_File
+    internal import Linux_Kernel
 #endif
 
 #if os(Windows)

@@ -29,7 +29,7 @@ extension Tagged where Tag == POSIX.Kernel.Event, Underlying == UInt {
         }
 
         @available(*, deprecated, message: "rewrite: Kernel.Event.ID.descriptor($0)")
-        public init(descriptor: borrowing Kernel.Descriptor) {
+        public init(descriptor: borrowing POSIX.Kernel.Descriptor) {
             self = .descriptor(descriptor)
         }
     }

@@ -1,6 +1,6 @@
 # kernel
 
-Use this package when you need operating system calls from Swift under one name on macOS, Linux and Windows, with typed errors and no retry or buffering added. `Kernel` resolves to the POSIX or the Windows kernel namespace for the platform you build on. Start from `Kernel.File.open(_:configuration:)` and `Kernel.File.Handle` for files, `Kernel.Event.Source.platform()` for readiness events, `Kernel.Completion.platform()` for completion-based I/O, and `Kernel.Thread.spawn` for threads. If you need calls that exist on only one platform, use swift-posix, swift-darwin, swift-linux or swift-windows directly. If you want files and directories as values, use swift-file-system.
+Use this package when you need operating system calls from Swift under one name on macOS, Linux and Windows, with typed errors and no retry or buffering added. `Kernel` resolves to the POSIX or the Windows kernel namespace for the platform you build on. Start from `Kernel.File.open(_:configuration:)` and `Kernel.File.Handle` for files, `Kernel.Event.Source.platform()` for readiness events, `Kernel.Completion.platform()` for completion-based I/O, and `Kernel.Thread.spawn` for threads. If you need calls that exist on only one platform, use swift-posix, swift-darwin, linux-kernel or swift-windows directly. If you want files and directories as values, use swift-file-system.
 
 ## Laws
 

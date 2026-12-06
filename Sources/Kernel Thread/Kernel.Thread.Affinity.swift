@@ -31,7 +31,7 @@ extension POSIX.Kernel.Thread.Affinity {
 }
 
 #if os(Linux)
-    internal import Linux
+    internal import Linux_Kernel
 #elseif os(Windows)
     internal import Windows_32_Kernel_System
     internal import Windows_32_Kernel_Thread

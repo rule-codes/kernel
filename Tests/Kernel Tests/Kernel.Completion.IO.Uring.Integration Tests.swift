@@ -2,7 +2,7 @@
 
     import Testing
     import Kernel_Test_Support
-    import Linux_Kernel_IO_Uring
+    import Linux_Kernel
     @_spi(Syscall) @testable import Kernel
 
     enum `Kernel.Completion.IO.Uring.Integration Tests` {}

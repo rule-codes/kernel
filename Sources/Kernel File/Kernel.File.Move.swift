@@ -3,7 +3,7 @@ public import Path
 #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
     internal import Darwin_Kernel
 #elseif os(Linux)
-    internal import Linux_Kernel_File
+    internal import Linux_Kernel
 #endif
 
 #if os(Windows)
