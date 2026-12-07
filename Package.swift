@@ -156,7 +156,11 @@ let package = Package(
                 .trait(name: "Glob", condition: .when(traits: ["Glob"])),
             ]
         ),
-        .package(url: "https://github.com/rule-codes/iso-9945", branch: "main"),
+        .package(
+            url: "https://github.com/rule-codes/iso-9945",
+            branch: "main",
+            traits: ["Clock"]
+        ),
         .package(url: "https://github.com/rule-codes/darwin", branch: "main", traits: [.trait(name: "Loader", condition: .when(traits: ["Loader"]))]),
         .package(url: "https://github.com/rule-codes/linux-kernel", branch: "main", traits: [.trait(name: "Loader", condition: .when(traits: ["Loader"]))]),
         .package(url: "https://github.com/rule-codes/windows", branch: "main"),
