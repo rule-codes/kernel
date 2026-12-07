@@ -14,6 +14,7 @@ let package = Package(
     products: [
         .library(name: "Kernel UUID", targets: ["Kernel UUID"]),
         .library(name: "Kernel Loader", targets: ["Kernel Loader"]),
+        .library(name: "Kernel Dependency", targets: ["Kernel Dependency"]),
 
         .library(
             name: "Kernel Core",
@@ -57,6 +58,7 @@ let package = Package(
     ],
     traits: [
         .trait(name: "Terminal", description: "Kernel Terminal and the dependencies only it needs"),
+        .trait(name: "Dependency", description: "Kernel Dependency: the key `date` of the dependency values, which reads the system's clock"),
         .trait(name: "RFC9562", description: "Kernel UUID: version 4 and version 7 UUIDs filled from the system's random source"),
         .trait(name: "Loader", description: "Kernel Loader: dynamic libraries, symbols and metadata sections on Darwin and Linux"),
         .trait(name: "Glob", description: "Glob matching over the file system, which POSIX Kernel carries behind its own trait Glob"),
@@ -111,6 +113,7 @@ let package = Package(
             url: "https://github.com/rule-codes/error",
             branch: "main"
         ),
+        .package(url: "https://github.com/rule-codes/dependency", branch: "main"),
         .package(
             url: "https://github.com/rule-codes/random",
             branch: "main"
@@ -164,7 +167,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/darwin", branch: "main", traits: [.trait(name: "Loader", condition: .when(traits: ["Loader"]))]),
         .package(url: "https://github.com/rule-codes/linux-kernel", branch: "main", traits: [.trait(name: "Loader", condition: .when(traits: ["Loader"]))]),
         .package(url: "https://github.com/rule-codes/windows", branch: "main"),
-        .package(url: "https://github.com/rule-codes/microsoft-windows-32", branch: "main", traits: ["Kernel", "System"]),
+        .package(url: "https://github.com/rule-codes/microsoft-windows-32", branch: "main", traits: ["Kernel", "System", .trait(name: "Clock", condition: .when(traits: ["Dependency"]))]),
         .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
     ],
     targets: [
@@ -516,6 +519,30 @@ let package = Package(
             name: "Kernel Loader Tests",
             dependencies: [
                 .target(name: "Kernel Loader")
+            ]
+        ),
+        .target(
+            name: "Kernel Dependency",
+            dependencies: [
+                .product(name: "Dependency", package: "dependency"),
+                .product(name: "Time", package: "time"),
+                .product(
+                    name: "ISO 9945 Kernel Time",
+                    package: "iso-9945",
+                    condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])
+                ),
+                .product(
+                    name: "Microsoft Windows 32 Kernel Time",
+                    package: "microsoft-windows-32",
+                    condition: .when(platforms: [.windows])
+                ),
+            ]
+        ),
+        .testTarget(
+            name: "Kernel Dependency Tests",
+            dependencies: [
+                .target(name: "Kernel Dependency"),
+                .product(name: "Dependency Test Support", package: "dependency"),
             ]
         ),
         .target(

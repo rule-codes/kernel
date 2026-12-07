@@ -1,6 +1,6 @@
 # kernel
 
-Use this package when you need operating system calls from Swift under one name on macOS, Linux and Windows, with typed errors and no retry or buffering added. `Kernel` resolves to the POSIX or the Windows kernel namespace for the platform you build on. Start from `Kernel.File.open(_:configuration:)` and `Kernel.File.Handle` for files, `Kernel.Event.Source.platform()` for readiness events, `Kernel.Completion.platform()` for completion-based I/O, and `Kernel.Thread.spawn` for threads. If you need calls that exist on only one platform, use swift-posix, swift-darwin, linux-kernel or swift-windows directly. If you want files and directories as values, use swift-file-system.
+Use this package when you need operating system calls from Swift under one name on macOS, Linux and Windows, with typed errors and no retry or buffering added. `Kernel` resolves to the POSIX or the Windows kernel namespace for the platform you build on. Start from `Kernel.File.open(_:configuration:)` and `Kernel.File.Handle` for files, `Kernel.Event.Source.platform()` for readiness events, `Kernel.Completion.platform()` for completion-based I/O, and `Kernel.Thread.spawn` for threads. If you need calls that exist on only one platform, use swift-posix, swift-darwin, linux-kernel or swift-windows directly. If you want files and directories as values, use swift-file-system. With the trait `Dependency`, `Kernel Dependency` adds `Dependency.Values.date` and the date generator for the package dependency.
 
 ## Laws
 
@@ -22,3 +22,4 @@ Use this package when you need operating system calls from Swift under one name 
 - `Kernel.Lock.Acquire.timeout(_:)` turns the duration into a deadline on the continuous clock at the moment it is called.
 - `Loader.types(named:)` reads the type metadata records of every loaded image in Swift: the relative pointers, the generic flag and the name. Two steps stay in the C target `Type Metadata Shims`, because Swift cannot express them. An indirect record's slot is signed on arm64e and must be loaded with pointer authentication. A type's metadata access function is reached through a raw address and must be called with the Swift calling convention, signed again on arm64e.
 - `Terminal.Mode.Raw.Token.restore()` only restores once and does nothing after that. A token that is dropped without being restored leaves the terminal in raw mode.
+- With the trait `Dependency`, `Dependency.Values.date` reads the system clock on every access when live. In tests it is fixed at 1234567890 seconds after the Unix epoch.
