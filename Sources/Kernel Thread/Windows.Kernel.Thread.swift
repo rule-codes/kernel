@@ -1,6 +1,6 @@
 #if os(Windows)
 
-    public import Windows_32_Kernel_Thread
+    public import Microsoft_Windows_32_Kernel_Thread
     public import Windows_Kernel_Thread
 
     extension Windows.Kernel.Thread {
@@ -8,7 +8,7 @@
         @inlinable
         public static func create(
             _ body: @escaping @Sendable () -> Void
-        ) throws(Kernel.Thread.Error) -> Kernel.Thread.Handle {
+        ) throws(Windows.Kernel.Thread.Error) -> Windows.Kernel.Thread.Handle {
             try Microsoft.Windows.`32`.Kernel.Thread.create(body)
         }
 

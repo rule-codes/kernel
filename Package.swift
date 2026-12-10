@@ -234,6 +234,11 @@ let package = Package(
                     package: "windows",
                     condition: .when(platforms: [.windows])
                 ),
+                .product(
+                    name: "Microsoft Windows 32 Kernel File",
+                    package: "microsoft-windows-32",
+                    condition: .when(platforms: [.windows])
+                ),
             ]
         ),
 

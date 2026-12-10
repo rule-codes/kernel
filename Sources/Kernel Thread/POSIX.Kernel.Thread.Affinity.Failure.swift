@@ -1,11 +1,13 @@
-extension POSIX.Kernel.Thread.Affinity {
+#if !os(Windows)
+    extension POSIX.Kernel.Thread.Affinity {
 
-    public enum Failure: Sendable, Equatable {
+        public enum Failure: Sendable, Equatable {
 
-        case ignore
+            case ignore
 
-        case report
+            case report
 
-        case fatal
+            case fatal
+        }
     }
-}
+#endif

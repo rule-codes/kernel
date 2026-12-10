@@ -5,7 +5,7 @@
     extension Windows.Kernel.File.Flush {
 
         @inlinable
-        public static func data(_ descriptor: borrowing Kernel.Descriptor) throws(Error) {
+        public static func data(_ descriptor: borrowing Windows.Kernel.Descriptor) throws(Error) {
             try Microsoft.Windows.`32`.Kernel.File.Flush.flush(descriptor)
         }
 

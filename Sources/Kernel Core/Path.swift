@@ -2,15 +2,14 @@
 
     extension Path {
 
-        /// One component of a path: on POSIX, a filename as ISO 9945 defines it.
         public typealias Component = ISO.`9945`.Filename
     }
 
 #elseif os(Windows)
+    public import Microsoft_Windows_32_Kernel_File
 
     extension Path {
 
-        /// One component of a path: on Windows, a filename as Win32 defines it.
         public typealias Component = Microsoft.Windows.`32`.Filename
     }
 

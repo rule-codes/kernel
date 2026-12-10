@@ -1,4 +1,4 @@
-#if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS) || os(Linux) || os(Android) || os(OpenBSD) || os(Windows)
+#if !os(Windows)
 
     extension POSIX.Kernel.Lock.Acquire {
 

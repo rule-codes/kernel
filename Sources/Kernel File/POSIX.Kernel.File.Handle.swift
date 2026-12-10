@@ -41,70 +41,6 @@
 
 #endif
 
-#if os(Windows)
-
-    extension Kernel.File.Handle {
-
-        public init(
-            descriptor: consuming Kernel.Descriptor,
-            mode direct: Kernel.File.Direct.Mode.Resolved,
-            requirements: Kernel.File.Direct.Requirements
-        ) {
-
-            switch requirements {
-            case .known(let alignment):
-                self.init(
-                    descriptor: descriptor,
-                    direct: {
-                        switch direct {
-                        case .direct: .direct
-
-                        case .uncached: .uncached
-
-                        case .buffered: .buffered
-                        }
-                    }(),
-                    requirements: .known(
-                        .init(
-                            bufferAlignment: alignment.buffer.required,
-                            offsetAlignment: alignment.offset.required,
-                            lengthMultiple: alignment.length.required
-                        )
-                    )
-                )
-
-            case .unknown(let reason):
-                self.init(
-                    descriptor: descriptor,
-                    direct: {
-                        switch direct {
-                        case .direct: .direct
-
-                        case .uncached: .uncached
-
-                        case .buffered: .buffered
-                        }
-                    }(),
-                    requirements: .unknown(
-                        reason: {
-                            switch reason {
-                            case .platformUnsupported: .platformUnsupported
-
-                            case .sectorSizeUndetermined: .sectorSizeUndetermined
-
-                            case .filesystemUnsupported: .filesystemUnsupported
-
-                            case .invalidHandle: .invalidHandle
-                            }
-                        }()
-                    )
-                )
-            }
-        }
-    }
-
-#endif
-
 #if !os(Windows)
 
     extension POSIX.Kernel.File.Handle {
@@ -254,11 +190,6 @@
 
     extension POSIX.Kernel.File.Handle {
 
-        /// Writes every byte of `buffer`, retrying short writes.
-        ///
-        /// An interruption before any byte is written throws `.right(.occurred)`, so the whole
-        /// call can be repeated. Once some bytes are written, an interruption is retried instead,
-        /// because the caller could not tell how many bytes reached the file.
         @inlinable
         public borrowing func write(
             all buffer: UnsafeRawBufferPointer
@@ -271,7 +202,7 @@
             let total = buffer.count
 
             while written < total {
-                // WHY: write(2) takes a raw pointer; this is the unwritten tail of the caller's buffer.
+                // SAFETY: write(2) takes a raw pointer; this is the unwritten tail of the caller's buffer.
                 let remaining = unsafe UnsafeRawBufferPointer(
                     start: baseAddress.advanced(by: written),
                     count: total - written

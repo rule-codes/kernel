@@ -1,112 +1,77 @@
-extension POSIX.Kernel.File.Clone.Error {
+#if !os(Windows)
+    extension POSIX.Kernel.File.Clone.Error {
 
-    public enum Operation: Swift.String, Sendable, Equatable {
-        case clonefile
-        case copyfile
-        case ficlone
-        case copyFileRange
-        case duplicateExtents
-        case statfs
-        case stat
-        case copy
-    }
-}
-
-#if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
-
-    internal import Darwin_Kernel
-
-    extension POSIX.Kernel.File.Clone.Error.Operation {
-
-        internal init(_ operation: Darwin.Kernel.File.Clone.Error.Operation) {
-            switch operation {
-            case .clonefile:
-                self = .clonefile
-
-            case .copyfile:
-                self = .copyfile
-
-            case .ficlone:
-                self = .ficlone
-
-            case .copyFileRange:
-                self = .copyFileRange
-
-            case .duplicateExtents:
-                self = .duplicateExtents
-
-            case .statfs:
-                self = .statfs
-
-            case .stat:
-                self = .stat
-
-            case .copy:
-                self = .copy
-            }
+        public enum Operation: Swift.String, Sendable, Equatable {
+            case clonefile
+            case copyfile
+            case ficlone
+            case copyFileRange
+            case duplicateExtents
+            case statfs
+            case stat
+            case copy
         }
     }
 
-#endif
+    #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
 
-#if os(Linux)
+        internal import Darwin_Kernel
 
-    internal import Linux_Kernel
+        extension POSIX.Kernel.File.Clone.Error.Operation {
 
-    extension POSIX.Kernel.File.Clone.Error.Operation {
+            internal init(_ operation: Darwin.Kernel.File.Clone.Error.Operation) {
+                switch operation {
+                case .clonefile:
+                    self = .clonefile
 
-        internal init(_ operation: Linux.Kernel.File.Clone.Error.Operation) {
-            switch operation {
-            case .statfs:
-                self = .statfs
+                case .copyfile:
+                    self = .copyfile
 
-            case .stat:
-                self = .stat
+                case .ficlone:
+                    self = .ficlone
 
-            case .ficlone:
-                self = .ficlone
+                case .copyFileRange:
+                    self = .copyFileRange
 
-            case .copyFileRange:
-                self = .copyFileRange
+                case .duplicateExtents:
+                    self = .duplicateExtents
+
+                case .statfs:
+                    self = .statfs
+
+                case .stat:
+                    self = .stat
+
+                case .copy:
+                    self = .copy
+                }
             }
         }
-    }
 
-#endif
+    #endif
 
-#if os(Windows)
+    #if os(Linux)
 
-    internal import Windows_Kernel_File
+        internal import Linux_Kernel
 
-    extension POSIX.Kernel.File.Clone.Error.Operation {
+        extension POSIX.Kernel.File.Clone.Error.Operation {
 
-        internal init(_ operation: Microsoft.Windows.`32`.Kernel.File.Clone.Error.Operation) {
-            switch operation {
-            case .clonefile:
-                self = .clonefile
+            internal init(_ operation: Linux.Kernel.File.Clone.Error.Operation) {
+                switch operation {
+                case .statfs:
+                    self = .statfs
 
-            case .copyfile:
-                self = .copyfile
+                case .stat:
+                    self = .stat
 
-            case .ficlone:
-                self = .ficlone
+                case .ficlone:
+                    self = .ficlone
 
-            case .copyFileRange:
-                self = .copyFileRange
-
-            case .duplicateExtents:
-                self = .duplicateExtents
-
-            case .statfs:
-                self = .statfs
-
-            case .stat:
-                self = .stat
-
-            case .copy:
-                self = .copy
+                case .copyFileRange:
+                    self = .copyFileRange
+                }
             }
         }
-    }
 
+    #endif
 #endif

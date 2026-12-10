@@ -1,9 +1,11 @@
-extension POSIX.Kernel.File.Clone {
+#if !os(Windows)
+    extension POSIX.Kernel.File.Clone {
 
-    public enum Capability: Sendable, Equatable {
+        public enum Capability: Sendable, Equatable {
 
-        case reflink
+            case reflink
 
-        case none
+            case none
+        }
     }
-}
+#endif

@@ -1,11 +1,13 @@
-extension POSIX.Kernel.Thread.Affinity {
+#if !os(Windows)
+    extension POSIX.Kernel.Thread.Affinity {
 
-    public enum Kind: Sendable, Equatable {
+        public enum Kind: Sendable, Equatable {
 
-        case any
+            case any
 
-        case cores(Set<Int>)
+            case cores(Set<Int>)
 
-        case numaNode(Int)
+            case numaNode(Int)
+        }
     }
-}
+#endif

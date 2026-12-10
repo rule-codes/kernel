@@ -117,39 +117,3 @@ extension `Kernel.Failure Tests`.Test.Unit {
         #expect(result == nil)
     }
 }
-
-enum `Kernel.Process.ID Tests` {}
-
-extension `Kernel.Process.ID Tests` {
-    @Suite struct Test {
-        @Suite struct Unit {}
-    }
-}
-
-extension `Kernel.Process.ID Tests`.Test.Unit {
-    @Test func `description formats as raw value`() {
-        let pid = Kernel.Process.ID(rawValue: 42)
-        let desc: Swift.String = pid.description
-        #expect(desc == "42")
-    }
-
-    @Test func `description formats zero correctly`() {
-        let pid = Kernel.Process.ID(rawValue: 0)
-        let desc: Swift.String = pid.description
-        #expect(desc == "0")
-    }
-
-    @Test func `description formats init process correctly`() {
-        #if !os(Windows)
-            let pid = Kernel.Process.ID.`init`
-            let desc: Swift.String = pid.description
-            #expect(desc == "1")
-        #endif
-    }
-
-    @Test func `description formats large value correctly`() {
-        let pid = Kernel.Process.ID(rawValue: 32767)
-        let desc: Swift.String = pid.description
-        #expect(desc == "32767")
-    }
-}

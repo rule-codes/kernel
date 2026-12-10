@@ -1,9 +1,11 @@
-extension POSIX.Kernel.File.Direct.Mode {
+#if !os(Windows)
+    extension POSIX.Kernel.File.Direct.Mode {
 
-    public enum Policy: Sendable, Equatable {
+        public enum Policy: Sendable, Equatable {
 
-        case fallbackToBuffered
+            case fallbackToBuffered
 
-        case errorOnViolation
+            case errorOnViolation
+        }
     }
-}
+#endif

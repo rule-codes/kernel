@@ -1,6 +1,8 @@
-extension POSIX.Kernel {
+#if !os(Windows)
+    extension POSIX.Kernel {
 
-    public enum Copy: Sendable {
+        public enum Copy: Sendable {
 
+        }
     }
-}
+#endif

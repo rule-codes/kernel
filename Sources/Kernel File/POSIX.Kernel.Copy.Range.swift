@@ -1,4 +1,6 @@
-extension POSIX.Kernel.Copy {
+#if !os(Windows)
+    extension POSIX.Kernel.Copy {
 
-    public enum Range {}
-}
+        public enum Range {}
+    }
+#endif

@@ -1,10 +1,9 @@
-extension POSIX.Kernel.Thread.Handle {
+#if !os(Windows)
+    extension POSIX.Kernel.Thread.Handle {
 
-    /// How `join(_:)` joins.
-    public enum Join: Sendable {
+        public enum Join: Sendable {
 
-        /// Stop the process with a precondition failure when the calling thread is the thread
-        /// being joined, which would deadlock.
-        case checked
+            case checked
+        }
     }
-}
+#endif

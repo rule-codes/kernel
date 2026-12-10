@@ -1,11 +1,13 @@
-extension POSIX.Kernel.File.Direct.Mode {
+#if !os(Windows)
+    extension POSIX.Kernel.File.Direct.Mode {
 
-    public enum Resolved: Sendable, Equatable {
+        public enum Resolved: Sendable, Equatable {
 
-        case direct
+            case direct
 
-        case uncached
+            case uncached
 
-        case buffered
+            case buffered
+        }
     }
-}
+#endif

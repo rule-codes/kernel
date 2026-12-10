@@ -1,13 +1,15 @@
-extension POSIX.Kernel.Completion {
+#if !os(Windows)
+    extension POSIX.Kernel.Completion {
 
-    public enum Error: Swift.Error, Sendable, Equatable {
+        public enum Error: Swift.Error, Sendable, Equatable {
 
-        case platform(Error::Error.Code)
+            case platform(Error::Error.Code)
 
-        case submissionQueueFull
+            case submissionQueueFull
 
-        case invalidDescriptor
+            case invalidDescriptor
 
-        case unsupportedPlatform
+            case unsupportedPlatform
+        }
     }
-}
+#endif

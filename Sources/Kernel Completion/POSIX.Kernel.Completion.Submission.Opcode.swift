@@ -1,59 +1,50 @@
-public import Memory
-
 #if !os(Windows)
+    public import Memory
 
     public import Kernel_Event
-#endif
 
-#if os(Windows)
+    extension POSIX.Kernel.Completion.Submission {
 
-    public import Windows_Kernel_File
-#endif
+        public enum Opcode: Sendable, Equatable, Hashable {
 
-extension POSIX.Kernel.Completion.Submission {
+            case noOperation
 
-    public enum Opcode: Sendable, Equatable, Hashable {
+            case read(
+                address: Memory.Address,
+                length: Memory.Address.Count,
+                offset: POSIX.Kernel.File.Offset?
+            )
 
-        case noOperation
+            case write(
+                address: Memory.Address,
+                length: Memory.Address.Count,
+                offset: POSIX.Kernel.File.Offset?
+            )
 
-        case read(
-            address: Memory.Address,
-            length: Memory.Address.Count,
-            offset: POSIX.Kernel.File.Offset?
-        )
+            case close
 
-        case write(
-            address: Memory.Address,
-            length: Memory.Address.Count,
-            offset: POSIX.Kernel.File.Offset?
-        )
+            case accept
 
-        case close
+            case connect(
+                address: Memory.Address,
+                length: Memory.Address.Count
+            )
 
-        case accept
+            case send(
+                address: Memory.Address,
+                length: Memory.Address.Count
+            )
 
-        case connect(
-            address: Memory.Address,
-            length: Memory.Address.Count
-        )
+            case receive(
+                address: Memory.Address,
+                length: Memory.Address.Count
+            )
 
-        case send(
-            address: Memory.Address,
-            length: Memory.Address.Count
-        )
+            case cancel(target: POSIX.Kernel.Completion.Token)
 
-        case receive(
-            address: Memory.Address,
-            length: Memory.Address.Count
-        )
-
-        case cancel(target: POSIX.Kernel.Completion.Token)
-
-        case synchronize
-
-        #if !os(Windows)
+            case synchronize
 
             case readiness(events: POSIX.Kernel.Event.Interest)
-        #endif
+        }
     }
-}
+#endif

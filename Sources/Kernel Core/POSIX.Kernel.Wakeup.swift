@@ -1,4 +1,6 @@
-extension POSIX.Kernel {
+#if !os(Windows)
+    extension POSIX.Kernel {
 
-    public enum Wakeup {}
-}
+        public enum Wakeup {}
+    }
+#endif

@@ -1,20 +1,19 @@
-#if canImport(Darwin) || canImport(Glibc) || canImport(Musl)
-    public import POSIX_Kernel_Descriptor
-#endif
+#if !os(Windows)
+    #if canImport(Darwin) || canImport(Glibc) || canImport(Musl)
+        public import POSIX_Kernel_Descriptor
+    #endif
 
-extension POSIX.Kernel.Completion {
+    extension POSIX.Kernel.Completion {
 
-    public struct Notification: ~Copyable {
+        public struct Notification: ~Copyable {
 
-        public let descriptor: POSIX.Kernel.Descriptor
+            public let descriptor: POSIX.Kernel.Descriptor
 
-        public init(descriptor: consuming POSIX.Kernel.Descriptor) {
-            self.descriptor = descriptor
+            public init(descriptor: consuming POSIX.Kernel.Descriptor) {
+                self.descriptor = descriptor
+            }
         }
     }
-}
-
-#if !os(Windows)
 
     import POSIX_Kernel_File
 
@@ -37,5 +36,4 @@ extension POSIX.Kernel.Completion {
             }
         }
     }
-
 #endif

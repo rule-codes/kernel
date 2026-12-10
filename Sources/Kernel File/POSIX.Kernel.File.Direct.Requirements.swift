@@ -1,30 +1,30 @@
-public import Path
+#if !os(Windows)
+    public import Path
 
-extension POSIX.Kernel.File.Direct {
+    extension POSIX.Kernel.File.Direct {
 
-    public enum Requirements: Sendable, Equatable {
+        public enum Requirements: Sendable, Equatable {
 
-        case known(Alignment)
+            case known(Alignment)
 
-        case unknown(reason: Reason)
-    }
-}
-
-extension POSIX.Kernel.File.Direct.Requirements {
-
-    public init(_ path: borrowing Path.Borrowed) {
-        self = .platformDefault
+            case unknown(reason: Reason)
+        }
     }
 
-    internal static var platformDefault: Self {
-        #if canImport(Darwin)
-            .unknown(reason: .platformUnsupported)
-        #elseif os(Linux)
-            .unknown(reason: .sectorSizeUndetermined)
-        #elseif os(Windows)
-            .known(Alignment(uniform: .`4096`))
-        #else
-            .unknown(reason: .platformUnsupported)
-        #endif
+    extension POSIX.Kernel.File.Direct.Requirements {
+
+        public init(_ path: borrowing Path.Borrowed) {
+            self = .platformDefault
+        }
+
+        internal static var platformDefault: Self {
+            #if canImport(Darwin)
+                .unknown(reason: .platformUnsupported)
+            #elseif os(Linux)
+                .unknown(reason: .sectorSizeUndetermined)
+            #else
+                .unknown(reason: .platformUnsupported)
+            #endif
+        }
     }
-}
+#endif
