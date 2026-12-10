@@ -173,7 +173,7 @@ let package = Package(
                 .trait(name: "Glob", condition: .when(traits: ["Glob"]))
             ]
         ),
-        .package(url: "https://github.com/rule-codes/microsoft-windows-32", branch: "main", traits: ["Kernel", "System", .trait(name: "Clock", condition: .when(traits: ["Dependency"]))]),
+        .package(url: "https://github.com/rule-codes/microsoft-windows-32", branch: "main", traits: ["Kernel", "System", "Clock"]),
         .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
     ],
     targets: [
@@ -448,6 +448,11 @@ let package = Package(
                     name: "ISO 9945 Kernel Clock",
                     package: "iso-9945",
                     condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])
+                ),
+                .product(
+                    name: "Microsoft Windows 32 Kernel Clock",
+                    package: "microsoft-windows-32",
+                    condition: .when(platforms: [.windows])
                 ),
                 .product(
                     name: "Windows",
