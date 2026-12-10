@@ -38,6 +38,14 @@
     @_exported public import Linux_Kernel
 #elseif os(Windows)
     @_exported public import Windows
-    @_exported public import Windows_Kernel_Process
+    @_exported public import Windows_Kernel_Descriptor
+    @_exported public import Windows_Kernel_Directory
+    @_exported public import Windows_Kernel_Environment
+    @_exported public import Windows_Kernel_File
+    @_exported public import Windows_Kernel_Identity
     @_exported public import Windows_Kernel_Lock
+    @_exported public import Windows_Kernel_Process
+    @_exported public import Windows_Kernel_Socket
+    @_exported public import Windows_Kernel_System
+    @_exported public import Windows_Kernel_Thread
 #endif

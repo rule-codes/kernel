@@ -1,4 +1,6 @@
-public import Path
+#if !os(Windows)
+    public import Path
+#endif
 
 #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
     internal import Darwin_Kernel
@@ -10,12 +12,6 @@ public import Path
 
     extension POSIX.Kernel.File.Move {
 
-        /// Renames `oldPath` to `newPath` in one step, refusing with `.exists`
-        /// when `newPath` already exists; never replaces the destination.
-        ///
-        /// Darwin uses `renamex_np(RENAME_EXCL)`, Linux `renameat2(RENAME_NOREPLACE)`.
-        /// A file system that cannot rename exclusively fails with `.notSupported`;
-        /// there is no check-then-rename fallback.
         public static func exclusive(
             from oldPath: borrowing Path.Borrowed,
             to newPath: borrowing Path.Borrowed

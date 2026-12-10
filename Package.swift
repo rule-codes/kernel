@@ -61,7 +61,7 @@ let package = Package(
         .trait(name: "Dependency", description: "Kernel Dependency: the key `date` of the dependency values, which reads the system's clock"),
         .trait(name: "RFC9562", description: "Kernel UUID: version 4 and version 7 UUIDs filled from the system's random source"),
         .trait(name: "Loader", description: "Kernel Loader: dynamic libraries, symbols and metadata sections on Darwin and Linux"),
-        .trait(name: "Glob", description: "Glob matching over the file system, which POSIX Kernel carries behind its own trait Glob"),
+        .trait(name: "Glob", description: "Glob matching over the file system, which POSIX Kernel and Windows Kernel carry behind their own trait Glob"),
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/ietf-rfc-4122", branch: "main"),
@@ -166,7 +166,13 @@ let package = Package(
         ),
         .package(url: "https://github.com/rule-codes/darwin", branch: "main", traits: [.trait(name: "Loader", condition: .when(traits: ["Loader"]))]),
         .package(url: "https://github.com/rule-codes/linux-kernel", branch: "main", traits: [.trait(name: "Loader", condition: .when(traits: ["Loader"]))]),
-        .package(url: "https://github.com/rule-codes/windows", branch: "main"),
+        .package(
+            url: "https://github.com/rule-codes/windows",
+            branch: "main",
+            traits: [
+                .trait(name: "Glob", condition: .when(traits: ["Glob"]))
+            ]
+        ),
         .package(url: "https://github.com/rule-codes/microsoft-windows-32", branch: "main", traits: ["Kernel", "System", .trait(name: "Clock", condition: .when(traits: ["Dependency"]))]),
         .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
     ],
@@ -225,7 +231,27 @@ let package = Package(
                     condition: .when(platforms: [.windows])
                 ),
                 .product(
-                    name: "Windows Kernel Process",
+                    name: "Windows Kernel Descriptor",
+                    package: "windows",
+                    condition: .when(platforms: [.windows])
+                ),
+                .product(
+                    name: "Windows Kernel Directory",
+                    package: "windows",
+                    condition: .when(platforms: [.windows])
+                ),
+                .product(
+                    name: "Windows Kernel Environment",
+                    package: "windows",
+                    condition: .when(platforms: [.windows])
+                ),
+                .product(
+                    name: "Windows Kernel File",
+                    package: "windows",
+                    condition: .when(platforms: [.windows])
+                ),
+                .product(
+                    name: "Windows Kernel Identity",
                     package: "windows",
                     condition: .when(platforms: [.windows])
                 ),
@@ -235,8 +261,23 @@ let package = Package(
                     condition: .when(platforms: [.windows])
                 ),
                 .product(
-                    name: "Microsoft Windows 32 Kernel File",
-                    package: "microsoft-windows-32",
+                    name: "Windows Kernel Process",
+                    package: "windows",
+                    condition: .when(platforms: [.windows])
+                ),
+                .product(
+                    name: "Windows Kernel Socket",
+                    package: "windows",
+                    condition: .when(platforms: [.windows])
+                ),
+                .product(
+                    name: "Windows Kernel System",
+                    package: "windows",
+                    condition: .when(platforms: [.windows])
+                ),
+                .product(
+                    name: "Windows Kernel Thread",
+                    package: "windows",
                     condition: .when(platforms: [.windows])
                 ),
             ]
@@ -252,8 +293,8 @@ let package = Package(
                     condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])
                 ),
                 .product(
-                    name: "Microsoft Windows 32 Kernel System",
-                    package: "microsoft-windows-32",
+                    name: "Windows Kernel System",
+                    package: "windows",
                     condition: .when(platforms: [.windows])
                 ),
             ]
@@ -435,6 +476,11 @@ let package = Package(
                 ),
                 .product(
                     name: "Windows Kernel Descriptor",
+                    package: "windows",
+                    condition: .when(platforms: [.windows])
+                ),
+                .product(
+                    name: "Windows Kernel Directory",
                     package: "windows",
                     condition: .when(platforms: [.windows])
                 ),

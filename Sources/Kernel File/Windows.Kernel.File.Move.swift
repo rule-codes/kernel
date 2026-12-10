@@ -1,7 +1,5 @@
 #if os(Windows)
 
-    public import Path
-
     extension Windows.Kernel.File.Move {
 
         public static func exclusive(
@@ -10,7 +8,7 @@
         ) throws(Error) {
             try unsafe oldPath.withUnsafePointer { oldPtr throws(Error) in
                 try unsafe newPath.withUnsafePointer { newPtr throws(Error) in
-                    try move(from: oldPtr, to: newPtr, options: [])
+                    try unsafe Microsoft.Windows.`32`.Kernel.File.Move.move(from: oldPtr, to: newPtr, options: [])
                 }
             }
         }

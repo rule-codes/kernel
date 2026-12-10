@@ -37,5 +37,6 @@
     @_exported public import POSIX_Kernel_Socket
 #elseif os(Windows)
     @_exported public import Windows_Kernel_Descriptor
+    @_exported public import Windows_Kernel_Directory
     @_exported public import Windows_Kernel_Socket
 #endif

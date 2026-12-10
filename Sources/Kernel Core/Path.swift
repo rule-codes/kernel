@@ -6,8 +6,6 @@
     }
 
 #elseif os(Windows)
-    public import Microsoft_Windows_32_Kernel_File
-
     extension Path {
 
         public typealias Component = Microsoft.Windows.`32`.Filename
