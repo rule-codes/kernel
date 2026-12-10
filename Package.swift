@@ -102,7 +102,7 @@ let package = Package(
             branch: "main"
         ),
         .package(
-            url: "https://github.com/rule-codes/reference",
+            url: "https://github.com/rule-codes/sendability",
             branch: "main"
         ),
         .package(
@@ -186,7 +186,7 @@ let package = Package(
                 .product(name: "Memory", package: "memory"),
                 .product(name: "Random", package: "random"),
                 .product(name: "Path", package: "path"),
-                .product(name: "Reference", package: "reference"),
+                .product(name: "Sendability", package: "sendability"),
                 .product(name: "Ownership", package: "ownership"),
                 .product(name: "Space", package: "space"),
                 .product(name: "Queue", package: "queue"),
