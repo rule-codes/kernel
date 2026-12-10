@@ -1,60 +1,64 @@
-import Kernel
-import Tagged
-import Testing
+#if !os(Windows)
 
-enum `Kernel.File.Direct.Requirements.Alignment.Buffer Tests` {}
+    import Kernel
+    import Tagged
+    import Testing
 
-extension `Kernel.File.Direct.Requirements.Alignment.Buffer Tests` {
-    @Suite
-    struct Test {
-        @Suite struct Unit {}
-    }
-}
+    enum `Kernel.File.Direct.Requirements.Alignment.Buffer Tests` {}
 
-extension `Kernel.File.Direct.Requirements.Alignment.Buffer Tests`.Test {
-    @Suite struct `Edge Case` {}
-}
-
-extension `Kernel.File.Direct.Requirements.Alignment.Buffer Tests`.Test.Unit {
-    @Test
-    func `Buffer type exists`() {
-        let _: Kernel.File.Direct.Requirements.Alignment.Buffer.Type =
-            Kernel.File.Direct.Requirements.Alignment.Buffer.self
-    }
-
-    @Test
-    func `isAligned method exists`() {
-        let alignment = Kernel.File.Direct.Requirements.Alignment(uniform: .`4096`)
-        let buffer = alignment.buffer
-        let bytes = [UInt8](repeating: 0, count: 4096)
-        bytes.withUnsafeBytes { pointer in
-            _ = unsafe buffer.isAligned(Memory.Address(pointer.baseAddress!))
+    extension `Kernel.File.Direct.Requirements.Alignment.Buffer Tests` {
+        @Suite
+        struct Test {
+            @Suite struct Unit {}
         }
     }
-}
 
-extension `Kernel.File.Direct.Requirements.Alignment.Buffer Tests`.Test.Unit {
-    @Test
-    func `Buffer is Sendable`() {
-        let alignment = Kernel.File.Direct.Requirements.Alignment(uniform: .`4096`)
-        let buffer: any Sendable = alignment.buffer
-        #expect(buffer is Kernel.File.Direct.Requirements.Alignment.Buffer)
+    extension `Kernel.File.Direct.Requirements.Alignment.Buffer Tests`.Test {
+        @Suite struct `Edge Case` {}
     }
-}
 
-extension `Kernel.File.Direct.Requirements.Alignment.Buffer Tests`.Test.`Edge Case` {
-    @Test
-    func `buffer accessor returns consistent value`() {
-        let alignment = Kernel.File.Direct.Requirements.Alignment(uniform: .`4096`)
-        let buffer1 = alignment.buffer
-        let buffer2 = alignment.buffer
+    extension `Kernel.File.Direct.Requirements.Alignment.Buffer Tests`.Test.Unit {
+        @Test
+        func `Buffer type exists`() {
+            let _: Kernel.File.Direct.Requirements.Alignment.Buffer.Type =
+                Kernel.File.Direct.Requirements.Alignment.Buffer.self
+        }
 
-        let bytes = [UInt8](repeating: 0, count: 4096)
-        bytes.withUnsafeBytes { pointer in
-            let addr = unsafe Memory.Address(pointer.baseAddress!)
-            let result1 = buffer1.isAligned(addr)
-            let result2 = buffer2.isAligned(addr)
-            #expect(result1 == result2)
+        @Test
+        func `isAligned method exists`() {
+            let alignment = Kernel.File.Direct.Requirements.Alignment(uniform: .`4096`)
+            let buffer = alignment.buffer
+            let bytes = [UInt8](repeating: 0, count: 4096)
+            bytes.withUnsafeBytes { pointer in
+                _ = unsafe buffer.isAligned(Memory.Address(pointer.baseAddress!))
+            }
         }
     }
-}
+
+    extension `Kernel.File.Direct.Requirements.Alignment.Buffer Tests`.Test.Unit {
+        @Test
+        func `Buffer is Sendable`() {
+            let alignment = Kernel.File.Direct.Requirements.Alignment(uniform: .`4096`)
+            let buffer: any Sendable = alignment.buffer
+            #expect(buffer is Kernel.File.Direct.Requirements.Alignment.Buffer)
+        }
+    }
+
+    extension `Kernel.File.Direct.Requirements.Alignment.Buffer Tests`.Test.`Edge Case` {
+        @Test
+        func `buffer accessor returns consistent value`() {
+            let alignment = Kernel.File.Direct.Requirements.Alignment(uniform: .`4096`)
+            let buffer1 = alignment.buffer
+            let buffer2 = alignment.buffer
+
+            let bytes = [UInt8](repeating: 0, count: 4096)
+            bytes.withUnsafeBytes { pointer in
+                let addr = unsafe Memory.Address(pointer.baseAddress!)
+                let result1 = buffer1.isAligned(addr)
+                let result2 = buffer2.isAligned(addr)
+                #expect(result1 == result2)
+            }
+        }
+    }
+
+#endif

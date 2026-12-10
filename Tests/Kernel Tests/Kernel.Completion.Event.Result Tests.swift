@@ -1,82 +1,86 @@
-import Testing
+#if !os(Windows)
 
-@_spi(Syscall) @testable import Kernel_Completion
+    import Testing
 
-enum `Kernel.Completion.Event.Result Tests` {}
+    @_spi(Syscall) @testable import Kernel_Completion
 
-extension `Kernel.Completion.Event.Result Tests` {
-    @Suite
-    struct Test {
-        @Suite struct Unit {}
-        @Suite struct `Edge Case` {}
-    }
-}
+    enum `Kernel.Completion.Event.Result Tests` {}
 
-extension `Kernel.Completion.Event.Result Tests`.Test.Unit {
-    @Test
-    func `positive result is success`() {
-        let result = POSIX.Kernel.Completion.Event.Result(rawValue: 42)
-        let isSuccess = result.isSuccess
-        #expect(isSuccess)
+    extension `Kernel.Completion.Event.Result Tests` {
+        @Suite
+        struct Test {
+            @Suite struct Unit {}
+            @Suite struct `Edge Case` {}
+        }
     }
 
-    @Test
-    func `zero result is success`() {
-        let result = POSIX.Kernel.Completion.Event.Result(rawValue: 0)
-        let isSuccess = result.isSuccess
-        #expect(isSuccess)
+    extension `Kernel.Completion.Event.Result Tests`.Test.Unit {
+        @Test
+        func `positive result is success`() {
+            let result = POSIX.Kernel.Completion.Event.Result(rawValue: 42)
+            let isSuccess = result.isSuccess
+            #expect(isSuccess)
+        }
+
+        @Test
+        func `zero result is success`() {
+            let result = POSIX.Kernel.Completion.Event.Result(rawValue: 0)
+            let isSuccess = result.isSuccess
+            #expect(isSuccess)
+        }
+
+        @Test
+        func `negative result is failure`() {
+            let result = POSIX.Kernel.Completion.Event.Result(rawValue: -1)
+            let isSuccess = result.isSuccess
+            #expect(!isSuccess)
+        }
+
+        @Test
+        func `value returns rawValue on success`() {
+            let result = POSIX.Kernel.Completion.Event.Result(rawValue: 100)
+            #expect(result.value == 100)
+        }
+
+        @Test
+        func `value returns nil on failure`() {
+            let result = POSIX.Kernel.Completion.Event.Result(rawValue: -22)
+            #expect(result.value == nil)
+        }
+
+        @Test
+        func `result is equatable`() {
+            let a = POSIX.Kernel.Completion.Event.Result(rawValue: 10)
+            let b = POSIX.Kernel.Completion.Event.Result(rawValue: 10)
+            let c = POSIX.Kernel.Completion.Event.Result(rawValue: -1)
+            #expect(a == b)
+            #expect(a != c)
+        }
     }
 
-    @Test
-    func `negative result is failure`() {
-        let result = POSIX.Kernel.Completion.Event.Result(rawValue: -1)
-        let isSuccess = result.isSuccess
-        #expect(!isSuccess)
+    extension `Kernel.Completion.Event.Result Tests`.Test.`Edge Case` {
+        @Test
+        func `Int32 max is success`() {
+            let result = POSIX.Kernel.Completion.Event.Result(rawValue: .max)
+            let isSuccess = result.isSuccess
+            #expect(isSuccess)
+            #expect(result.value == .max)
+        }
+
+        @Test
+        func `Int32 min is failure`() {
+            let result = POSIX.Kernel.Completion.Event.Result(rawValue: .min)
+            let isSuccess = result.isSuccess
+            #expect(!isSuccess)
+            #expect(result.value == nil)
+        }
+
+        @Test
+        func `minus one is failure`() {
+            let result = POSIX.Kernel.Completion.Event.Result(rawValue: -1)
+            let isSuccess = result.isSuccess
+            #expect(!isSuccess)
+        }
     }
 
-    @Test
-    func `value returns rawValue on success`() {
-        let result = POSIX.Kernel.Completion.Event.Result(rawValue: 100)
-        #expect(result.value == 100)
-    }
-
-    @Test
-    func `value returns nil on failure`() {
-        let result = POSIX.Kernel.Completion.Event.Result(rawValue: -22)
-        #expect(result.value == nil)
-    }
-
-    @Test
-    func `result is equatable`() {
-        let a = POSIX.Kernel.Completion.Event.Result(rawValue: 10)
-        let b = POSIX.Kernel.Completion.Event.Result(rawValue: 10)
-        let c = POSIX.Kernel.Completion.Event.Result(rawValue: -1)
-        #expect(a == b)
-        #expect(a != c)
-    }
-}
-
-extension `Kernel.Completion.Event.Result Tests`.Test.`Edge Case` {
-    @Test
-    func `Int32 max is success`() {
-        let result = POSIX.Kernel.Completion.Event.Result(rawValue: .max)
-        let isSuccess = result.isSuccess
-        #expect(isSuccess)
-        #expect(result.value == .max)
-    }
-
-    @Test
-    func `Int32 min is failure`() {
-        let result = POSIX.Kernel.Completion.Event.Result(rawValue: .min)
-        let isSuccess = result.isSuccess
-        #expect(!isSuccess)
-        #expect(result.value == nil)
-    }
-
-    @Test
-    func `minus one is failure`() {
-        let result = POSIX.Kernel.Completion.Event.Result(rawValue: -1)
-        let isSuccess = result.isSuccess
-        #expect(!isSuccess)
-    }
-}
+#endif

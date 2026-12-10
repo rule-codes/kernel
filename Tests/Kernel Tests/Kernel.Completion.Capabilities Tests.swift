@@ -1,47 +1,51 @@
-import Testing
+#if !os(Windows)
 
-@testable import Kernel_Completion
+    import Testing
 
-enum `Kernel.Completion.Capabilities Tests` {}
+    @testable import Kernel_Completion
 
-extension `Kernel.Completion.Capabilities Tests` {
-    @Suite
-    struct Test {
-        @Suite struct Unit {}
-    }
-}
+    enum `Kernel.Completion.Capabilities Tests` {}
 
-extension `Kernel.Completion.Capabilities Tests`.Test.Unit {
-    @Test
-    func `default init has all capabilities false`() {
-        let caps = POSIX.Kernel.Completion.Capabilities()
-        #expect(!caps.multishot)
-        #expect(!caps.providedBuffers)
+    extension `Kernel.Completion.Capabilities Tests` {
+        @Suite
+        struct Test {
+            @Suite struct Unit {}
+        }
     }
 
-    @Test
-    func `init with explicit values`() {
-        let caps = POSIX.Kernel.Completion.Capabilities(
-            multishot: true,
-            providedBuffers: true
-        )
-        #expect(caps.multishot)
-        #expect(caps.providedBuffers)
+    extension `Kernel.Completion.Capabilities Tests`.Test.Unit {
+        @Test
+        func `default init has all capabilities false`() {
+            let caps = POSIX.Kernel.Completion.Capabilities()
+            #expect(!caps.multishot)
+            #expect(!caps.providedBuffers)
+        }
+
+        @Test
+        func `init with explicit values`() {
+            let caps = POSIX.Kernel.Completion.Capabilities(
+                multishot: true,
+                providedBuffers: true
+            )
+            #expect(caps.multishot)
+            #expect(caps.providedBuffers)
+        }
+
+        @Test
+        func `partial capabilities`() {
+            let caps = POSIX.Kernel.Completion.Capabilities(
+                multishot: true,
+                providedBuffers: false
+            )
+            #expect(caps.multishot)
+            #expect(!caps.providedBuffers)
+        }
+
+        @Test
+        func `capabilities is sendable`() {
+            let caps = POSIX.Kernel.Completion.Capabilities()
+            let _: any Sendable = caps
+        }
     }
 
-    @Test
-    func `partial capabilities`() {
-        let caps = POSIX.Kernel.Completion.Capabilities(
-            multishot: true,
-            providedBuffers: false
-        )
-        #expect(caps.multishot)
-        #expect(!caps.providedBuffers)
-    }
-
-    @Test
-    func `capabilities is sendable`() {
-        let caps = POSIX.Kernel.Completion.Capabilities()
-        let _: any Sendable = caps
-    }
-}
+#endif
