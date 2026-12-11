@@ -2,7 +2,7 @@
 
     extension Windows.Kernel.File {
 
-        @frozen public enum Copy {}
+        public enum Copy {}
     }
 
 #endif

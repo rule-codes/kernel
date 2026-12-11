@@ -2,7 +2,8 @@
 
     extension Windows.Kernel.File.Copy {
 
-        @frozen public struct Options: Sendable, Equatable {
+        // UNFROZEN: copy options gain fields as more copy behaviours are exposed.
+        public struct Options: Sendable, Equatable {
 
             public var overwrite: Bool
 

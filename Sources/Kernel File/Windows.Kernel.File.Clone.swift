@@ -3,7 +3,7 @@
 
     extension Windows.Kernel.File {
 
-        @frozen public enum Clone {}
+        public enum Clone {}
     }
 
     extension Windows.Kernel.File.Clone {

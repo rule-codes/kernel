@@ -3,7 +3,7 @@
 
     extension POSIX.Kernel.File {
 
-        @frozen
+        // UNFROZEN: a record of the open file's state that gains fields as handles grow.
         public struct Handle: ~Copyable, Sendable {
 
             public let descriptor: POSIX.Kernel.Descriptor
@@ -58,6 +58,8 @@
 
     extension POSIX.Kernel.File.Handle {
 
+        // swift-linter:disable:next unsafe pointer in public signature
+        // REASON: read(2) fills memory the caller has not initialized; a MutableSpan describes only initialized bytes.
         public borrowing func read(
             into buffer: UnsafeMutableRawBufferPointer
         ) throws(Either<POSIX.Kernel.File.Handle.Error, ISO.`9945`.Kernel.Interrupt>) -> Int {
@@ -71,6 +73,8 @@
             }
         }
 
+        // swift-linter:disable:next unsafe pointer in public signature
+        // REASON: read(2) fills memory the caller has not initialized; a MutableSpan describes only initialized bytes.
         public borrowing func pread(
             into buffer: UnsafeMutableRawBufferPointer,
             at offset: ISO.`9945`.Kernel.File.Offset
@@ -124,6 +128,8 @@
 
     extension POSIX.Kernel.File.Handle {
 
+        // swift-linter:disable:next unsafe pointer in public signature
+        // REASON: write(2) sends caller memory as given, such as a C or mapped buffer; the Span overload beside it serves Swift-owned memory.
         public borrowing func write(
             from buffer: UnsafeRawBufferPointer
         ) throws(Either<POSIX.Kernel.File.Handle.Error, ISO.`9945`.Kernel.Interrupt>) -> Int {
@@ -137,6 +143,8 @@
             }
         }
 
+        // swift-linter:disable:next unsafe pointer in public signature
+        // REASON: write(2) sends caller memory as given, such as a C or mapped buffer; the Span overload beside it serves Swift-owned memory.
         public borrowing func pwrite(
             from buffer: UnsafeRawBufferPointer,
             at offset: ISO.`9945`.Kernel.File.Offset
@@ -191,6 +199,8 @@
     extension POSIX.Kernel.File.Handle {
 
         @inlinable
+        // swift-linter:disable:next unsafe pointer in public signature
+        // REASON: write(2) sends caller memory as given, such as a C or mapped buffer; the Span overload beside it serves Swift-owned memory.
         public borrowing func write(
             all buffer: UnsafeRawBufferPointer
         ) throws(Either<Self.Error, ISO.`9945`.Kernel.Interrupt>) {
