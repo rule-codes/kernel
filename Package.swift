@@ -343,6 +343,7 @@ let package = Package(
                 .target(name: "Kernel Core"),
                 .product(name: "Either", package: "either"),
                 .product(name: "String", package: "string"),
+                .product(name: "String Standard Library Integration", package: "string"),
                 .product(name: "Error", package: "error"),
                 .product(name: "Memory", package: "memory"),
                 .product(name: "Path", package: "path"),

@@ -1,4 +1,5 @@
 @_exported public import Kernel_Core
+@_exported public import String_Standard_Library_Integration
 
 #if os(Windows)
 
