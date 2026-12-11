@@ -19,31 +19,32 @@ extension `Random Tests`.Test.Fill {
     func `fill(_:) on a 32-byte buffer produces non-zero bytes on every platform`() throws(Random
         .Error)
     {
-
-        var buffer: (UInt64, UInt64, UInt64, UInt64) = (0, 0, 0, 0)
-
-        try withUnsafeMutableBytes(of: &buffer) { raw throws(Random.Error) in
-            try unsafe Random.fill(raw)
-        }
-        #expect(buffer != (0, 0, 0, 0))
+        var buffer = [UInt8](repeating: 0, count: 32)
+        var span = buffer.mutableSpan
+        var bytes = span.mutableBytes
+        try Random.fill(&bytes)
+        #expect(buffer.contains { $0 != 0 })
     }
 
     @Test
     func `fill(_:) on an empty buffer is a no-op`() throws(Random.Error) {
-        let buffer = unsafe UnsafeMutableRawBufferPointer(start: nil, count: 0)
-        try unsafe Random.fill(buffer)
+        var buffer = [UInt8]()
+        var span = buffer.mutableSpan
+        var bytes = span.mutableBytes
+        try Random.fill(&bytes)
+        #expect(buffer.isEmpty)
     }
 
     @Test
     func `successive fill(_:) calls produce different bytes`() throws(Random.Error) {
-        var first: (UInt64, UInt64, UInt64, UInt64) = (0, 0, 0, 0)
-        var second: (UInt64, UInt64, UInt64, UInt64) = (0, 0, 0, 0)
-        try withUnsafeMutableBytes(of: &first) { raw throws(Random.Error) in
-            try unsafe Random.fill(raw)
-        }
-        try withUnsafeMutableBytes(of: &second) { raw throws(Random.Error) in
-            try unsafe Random.fill(raw)
-        }
+        var first = [UInt8](repeating: 0, count: 32)
+        var second = [UInt8](repeating: 0, count: 32)
+        var firstSpan = first.mutableSpan
+        var firstBytes = firstSpan.mutableBytes
+        try Random.fill(&firstBytes)
+        var secondSpan = second.mutableSpan
+        var secondBytes = secondSpan.mutableBytes
+        try Random.fill(&secondBytes)
         #expect(first != second)
     }
 }
