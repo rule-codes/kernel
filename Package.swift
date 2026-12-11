@@ -13,6 +13,7 @@ let package = Package(
     ],
     products: [
         .library(name: "Kernel UUID", targets: ["Kernel UUID"]),
+        .library(name: "Kernel Glob", targets: ["Kernel Glob"]),
         .library(name: "Kernel Loader", targets: ["Kernel Loader"]),
         .library(name: "Kernel Dependency", targets: ["Kernel Dependency"]),
 
@@ -599,6 +600,14 @@ let package = Package(
             dependencies: [
                 .target(name: "Kernel Dependency"),
                 .product(name: "Dependency Test Support", package: "dependency"),
+            ]
+        ),
+        .target(
+            name: "Kernel Glob",
+            dependencies: [
+                .target(name: "Kernel Core"),
+                .product(name: "POSIX Kernel Glob", package: "posix", condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])),
+                .product(name: "Windows Kernel Glob", package: "windows", condition: .when(platforms: [.windows])),
             ]
         ),
         .target(
