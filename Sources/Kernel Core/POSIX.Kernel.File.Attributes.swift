@@ -2,7 +2,6 @@
 
     extension POSIX.Kernel.File.Attributes {
 
-        /// Extended attributes: on Darwin, Darwin's own.
         public typealias Extended = Darwin.Kernel.File.Attributes.Extended
     }
 
@@ -10,7 +9,6 @@
 
     extension POSIX.Kernel.File.Attributes {
 
-        /// Extended attributes: on Linux, Linux's own.
         public typealias Extended = Linux.Kernel.File.Attributes.Extended
     }
 

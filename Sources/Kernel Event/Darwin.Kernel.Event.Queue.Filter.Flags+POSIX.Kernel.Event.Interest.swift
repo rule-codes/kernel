@@ -6,7 +6,6 @@
 
         extension POSIX.Kernel.Event.Interest {
 
-            /// The vnode interests a fired event's notes report.
             init(_ notes: Darwin.Kernel.Event.Queue.Filter.Flags) {
                 self = []
                 if notes.contains(.write) || notes.contains(.extend) { insert(.change) }

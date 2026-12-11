@@ -89,8 +89,6 @@ extension `Kernel.File.Move Tests` {
 
     extension `Kernel.File.Move Tests`.Test.`Edge Case` {
 
-        // A dangling symlink is an entry `stat` cannot see, standing in for a
-        // file that appears after a check: only an exclusive rename refuses it.
         @Test
         func `exclusive refuses a dangling symlink at the destination`() throws {
             let source = Kernel.Temporary.path(prefix: "kernel-move-exclusive-src")

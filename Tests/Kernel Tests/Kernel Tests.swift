@@ -38,7 +38,6 @@ extension Kernel.Test.Unit {
             do throws(Kernel.File.Delete.Error) {
                 try Kernel.File.Delete.delete(path)
             } catch {
-                // Cleanup only; the test has already passed.
             }
         }
     }
@@ -71,7 +70,6 @@ extension Kernel.Test.Unit {
                 do throws(Kernel.File.Delete.Error) {
                     try Kernel.File.Delete.delete(path)
                 } catch {
-                    // Cleanup only; the test has already passed.
                 }
             }
 
@@ -102,7 +100,6 @@ extension Kernel.Test.Unit {
                 do throws(Kernel.File.Delete.Error) {
                     try Kernel.File.Delete.delete(path)
                 } catch {
-                    // Cleanup only; the test has already passed.
                 }
             }
 

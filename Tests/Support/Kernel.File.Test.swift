@@ -50,17 +50,14 @@
                         try Kernel.File.Delete.delete(p)
                     }
                 } catch {
-                    // The file may already be gone; cleanup has nothing to report.
                 }
             }
 
-            /// A failure of `scope(content:prefix:_:)`: the temporary file could not be made, or the body threw.
             public enum Failure<Body: Swift.Error>: Swift.Error {
                 case setup
                 case body(Body)
             }
 
-            /// Runs `body` with a new temporary file, holding `content` when it is given, and deletes the file after.
             public static func scope<R, E: Swift.Error>(
                 content: Swift.String? = nil,
                 prefix: Swift.String = "io-test",
@@ -79,7 +76,6 @@
                             do throws(Kernel.File.Delete.Error) {
                                 try Kernel.File.Delete.delete(path)
                             } catch {
-                                // The body may have removed the file; cleanup has nothing to report.
                             }
                         }
                         if let content {

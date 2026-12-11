@@ -6,7 +6,6 @@
 
         extension Darwin.Kernel.Event.Queue.Filter.Flags {
 
-            /// The vnode notes for an interest, or nil when it names none.
             init?(_ interest: POSIX.Kernel.Event.Interest) {
                 var notes: Self = .none
                 if interest.contains(.change) { notes = notes | .write | .extend }

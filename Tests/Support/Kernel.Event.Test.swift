@@ -22,7 +22,6 @@
                 do throws(Kernel.Close.Error) {
                     try Kernel.Close.close(fd)
                 } catch {
-                    // A test that closes without checking has nothing to report.
                 }
             }
 
@@ -32,7 +31,6 @@
                     do throws(POSIX.Kernel.IO.Write.Error) {
                         _ = try unsafe POSIX.Kernel.IO.Write.write(fd, from: buffer)
                     } catch {
-                        // The byte only wakes the reader; a full pipe is already awake.
                     }
                 }
             }
@@ -43,7 +41,6 @@
                     do throws(POSIX.Kernel.IO.Read.Error) {
                         _ = try unsafe POSIX.Kernel.IO.Read.read(fd, into: buffer)
                     } catch {
-                        // An empty pipe has nothing to drain.
                     }
                 }
             }

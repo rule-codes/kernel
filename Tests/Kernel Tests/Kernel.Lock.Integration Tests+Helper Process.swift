@@ -57,7 +57,6 @@
                     includingPropertiesForKeys: nil
                 )
             } catch {
-                // No build directory: the other candidates stand.
             }
             for triple in contents {
                 for configuration in ["debug", "release"] {

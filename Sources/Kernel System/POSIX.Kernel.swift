@@ -3,7 +3,6 @@
 
     extension POSIX.Kernel {
 
-        /// The running system's identification: `uname()` on POSIX systems.
         public typealias Name = ISO.`9945`.Kernel.Name
     }
 #endif

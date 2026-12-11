@@ -2,7 +2,6 @@
 
     extension POSIX.Kernel.Thread {
 
-        /// A thread's identifier: on Darwin, Darwin's own.
         public typealias ID = Darwin.Kernel.Thread.ID
     }
 
@@ -10,7 +9,6 @@
 
     extension POSIX.Kernel.Thread {
 
-        /// A thread's identifier: on Linux, Linux's own.
         public typealias ID = Linux.Kernel.Thread.ID
     }
 

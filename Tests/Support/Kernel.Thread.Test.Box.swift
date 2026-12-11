@@ -5,7 +5,6 @@ public typealias LockedBox<T> = Kernel.Thread.Test.Box<T>
 
 extension Kernel.Thread.Test {
 
-    /// A value that threads share, read and written only under its mutex.
     public final class Box<T> {
         private var value: T
         private let lock: Kernel.Thread.Mutex

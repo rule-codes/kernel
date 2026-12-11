@@ -101,8 +101,6 @@
                 let flushed = try completion.flush()
                 #expect(flushed == 2)
 
-                // A drain-flagged entry may complete asynchronously after the
-                // flush returns, and drain only harvests what has completed.
                 var receivedTokens: Set<UInt64> = []
                 var count = 0
                 for _ in 0..<100_000 where count < 2 {

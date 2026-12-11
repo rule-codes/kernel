@@ -3,7 +3,6 @@
 
     extension Loader {
 
-        /// The non-generic types of every loaded image whose name contains `substring`.
         public static func types(
             named substring: some StringProtocol
         ) -> [Any.Type] {
@@ -28,15 +27,12 @@
 
     extension Loader {
 
-        /// A relative pointer: a 32-bit offset from its own address, whose low bits under `mask` hold flags. Zero is null.
         private static func relative(_ field: UnsafeRawPointer, mask: Int32 = 0) -> UnsafeRawPointer? {
             let offset = unsafe field.loadUnaligned(as: Int32.self) & ~mask
             guard offset != 0 else { return nil }
             return unsafe field + Int(offset)
         }
 
-        /// A type metadata record is a relative pointer whose two low bits say whether it points at
-        /// the type context descriptor itself or at a slot that holds it.
         private static func descriptor(record: UnsafeRawPointer) -> UnsafeRawPointer? {
             guard let target = unsafe relative(record, mask: 3) else { return nil }
             switch unsafe record.loadUnaligned(as: Int32.self) & 3 {
@@ -46,8 +42,6 @@
             }
         }
 
-        /// The head of a type context descriptor is four 32-bit fields: its flags, its parent,
-        /// its name and its metadata access function.
         private static func type(record: UnsafeRawPointer, nameContaining needle: [UInt8]) -> Any.Type? {
             guard let descriptor = unsafe descriptor(record: record) else { return nil }
 
@@ -70,7 +64,6 @@
             return unsafe unsafeBitCast(metadata, to: Any.Type.self)
         }
 
-        /// Whether the NUL-terminated string at `string` contains `needle`; an empty needle is in every string.
         private static func contains(cString string: UnsafeRawPointer, _ needle: [UInt8]) -> Bool {
             let bytes = unsafe string.assumingMemoryBound(to: UInt8.self)
             var start = 0

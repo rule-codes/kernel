@@ -5,6 +5,8 @@
         extension Loader.Symbol {
 
             @inlinable
+            // swift-linter:disable:next unsafe pointer in public signature
+            // REASON: a symbol's address is a pointer by nature; this Windows stub keeps the POSIX Loader signature.
             public static func lookup(
                 name: UnsafePointer<CChar>,
                 in scope: Scope

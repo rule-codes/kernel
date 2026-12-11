@@ -1,6 +1,5 @@
 import Testing
 
-/// Records an issue unless `body` throws; passes the thrown error to `validate`.
 public func expect<E: Swift.Error, R>(
     thrown validate: (E) -> Void,
     from body: () throws(E) -> R
