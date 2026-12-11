@@ -18,4 +18,9 @@
         }
     }
 
+    extension Windows.Kernel.Thread {
+
+        public typealias Affinity = Microsoft.Windows.`32`.Kernel.Thread.Affinity
+    }
+
 #endif
