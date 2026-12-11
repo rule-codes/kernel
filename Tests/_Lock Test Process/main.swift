@@ -18,7 +18,7 @@ func writeStdout(_ message: Swift.String) {
     bytes.withUnsafeBytes { ptr in
         #if os(Windows)
             var written: DWORD = 0
-            _ = WriteFile(GetStdHandle(DWORD(STD_OUTPUT_HANDLE)), ptr.baseAddress, DWORD(ptr.count), &written, nil)
+            _ = unsafe WriteFile(GetStdHandle(DWORD(STD_OUTPUT_HANDLE)), ptr.baseAddress, DWORD(ptr.count), &written, nil)
         #else
             _ = unsafe write(STDOUT_FILENO, ptr.baseAddress, ptr.count)
         #endif
@@ -30,7 +30,7 @@ func writeStderr(_ message: Swift.String) {
     bytes.withUnsafeBytes { ptr in
         #if os(Windows)
             var written: DWORD = 0
-            _ = WriteFile(GetStdHandle(DWORD(STD_ERROR_HANDLE)), ptr.baseAddress, DWORD(ptr.count), &written, nil)
+            _ = unsafe WriteFile(GetStdHandle(DWORD(STD_ERROR_HANDLE)), ptr.baseAddress, DWORD(ptr.count), &written, nil)
         #else
             _ = unsafe write(STDERR_FILENO, ptr.baseAddress, ptr.count)
         #endif
@@ -42,7 +42,7 @@ func readStdinByte() {
     withUnsafeMutableBytes(of: &buffer) { ptr in
         #if os(Windows)
             var read: DWORD = 0
-            _ = ReadFile(GetStdHandle(DWORD(STD_INPUT_HANDLE)), ptr.baseAddress, 1, &read, nil)
+            _ = unsafe ReadFile(GetStdHandle(DWORD(STD_INPUT_HANDLE)), ptr.baseAddress, 1, &read, nil)
         #else
             _ = unsafe read(STDIN_FILENO, ptr.baseAddress, 1)
         #endif
@@ -298,7 +298,7 @@ func printUsage() {
         }
 
         let maybeHandle = args.filePath.withCString(encodedAs: UTF16.self) { widePath in
-            CreateFileW(
+            unsafe CreateFileW(
                 widePath,
                 DWORD(GENERIC_READ) | DWORD(GENERIC_WRITE),
                 0,
@@ -309,11 +309,11 @@ func printUsage() {
             )
         }
 
-        guard let handle = maybeHandle, handle != INVALID_HANDLE_VALUE else {
+        guard let handle = unsafe maybeHandle, unsafe handle != INVALID_HANDLE_VALUE else {
             writeStderr("Failed to open file: \(args.filePath)\n")
             return 3
         }
-        defer { CloseHandle(handle) }
+        defer { _ = unsafe CloseHandle(handle) }
 
         let kind: Kernel.Lock.Kind
         let acquire: Kernel.Lock.Acquire

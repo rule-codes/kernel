@@ -327,6 +327,11 @@ let package = Package(
                     package: "microsoft-windows-32",
                     condition: .when(platforms: [.windows])
                 ),
+                .product(
+                    name: "Microsoft Windows 32 Kernel Clock",
+                    package: "microsoft-windows-32",
+                    condition: .when(platforms: [.windows])
+                ),
                 .product(name: "Cardinal", package: "cardinal"),
             ]
         ),
