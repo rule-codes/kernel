@@ -19,11 +19,7 @@
         }
 
         private static func system() -> Time.Instant {
-            #if os(Windows)
-                Windows.`32`.Kernel.Time.realtime()
-            #else
-                Time.Instant.realtime()
-            #endif
+            Time.Instant.realtime()
         }
     }
 #endif
