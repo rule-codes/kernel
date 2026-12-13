@@ -15,7 +15,7 @@
         public func callAsFunction(
             _ body: @escaping @Sendable () -> Void
         ) throws(POSIX.Kernel.Thread.Error) -> POSIX.Kernel.Thread.Handle {
-            try POSIX.Kernel.Thread.create(body)
+            try POSIX.Kernel.Thread.create(.init(), body)
         }
 
         @inlinable
