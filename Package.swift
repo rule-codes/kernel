@@ -176,7 +176,11 @@ let package = Package(
                 .trait(name: "Glob", condition: .when(traits: ["Glob"])),
             ]
         ),
-        .package(url: "https://github.com/rule-codes/microsoft-windows-32", branch: "main", traits: ["Kernel", "System", "Clock"]),
+        .package(
+            url: "https://github.com/rule-codes/microsoft-windows-32",
+            branch: "main",
+            traits: ["Kernel", "System", "Clock", "IO", "StandardLibraryExtensions"]
+        ),
         .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
     ],
     targets: [
@@ -431,6 +435,38 @@ let package = Package(
                     package: "windows",
                     condition: .when(platforms: [.windows])
                 ),
+                .product(
+                    name: "Windows Kernel Descriptor",
+                    package: "windows",
+                    condition: .when(platforms: [.windows])
+                ),
+                .product(
+                    name: "Windows Kernel Socket",
+                    package: "windows",
+                    condition: .when(platforms: [.windows])
+                ),
+                .product(
+                    name: "Microsoft Windows 32 Kernel",
+                    package: "microsoft-windows-32",
+                    condition: .when(platforms: [.windows])
+                ),
+                .product(
+                    name: "Microsoft Windows 32 Kernel IO",
+                    package: "microsoft-windows-32",
+                    condition: .when(platforms: [.windows])
+                ),
+                .product(
+                    name: "Microsoft Windows 32 Kernel Socket",
+                    package: "microsoft-windows-32",
+                    condition: .when(platforms: [.windows])
+                ),
+                .product(
+                    name: "Microsoft Windows 32 Kernel Clock",
+                    package: "microsoft-windows-32",
+                    condition: .when(platforms: [.windows])
+                ),
+                .product(name: "Cardinal", package: "cardinal"),
+                .product(name: "Clock", package: "clock"),
             ]
         ),
 
@@ -555,6 +591,16 @@ let package = Package(
                 .product(
                     name: "Windows Kernel File",
                     package: "windows",
+                    condition: .when(platforms: [.windows])
+                ),
+                .product(
+                    name: "Windows Kernel Socket",
+                    package: "windows",
+                    condition: .when(platforms: [.windows])
+                ),
+                .product(
+                    name: "Microsoft Windows 32 Kernel Socket",
+                    package: "microsoft-windows-32",
                     condition: .when(platforms: [.windows])
                 ),
                 .product(
