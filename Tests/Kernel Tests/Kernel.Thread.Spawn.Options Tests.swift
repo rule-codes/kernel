@@ -56,7 +56,7 @@ extension Kernel.Thread.Spawn.Options.Test {
 
     static func stack() -> Int {
         #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
-            return pthread_get_stacksize_np(pthread_self())
+            return unsafe pthread_get_stacksize_np(pthread_self())
         #elseif os(Linux)
             var attributes = pthread_attr_t()
             guard unsafe Kernel_Tests.attributes(pthread_self(), &attributes) == 0 else { return 0 }
