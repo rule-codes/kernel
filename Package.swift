@@ -171,7 +171,9 @@ let package = Package(
             url: "https://github.com/rule-codes/windows",
             branch: "main",
             traits: [
-                .trait(name: "Glob", condition: .when(traits: ["Glob"]))
+                "Socket",
+                "Random",
+                .trait(name: "Glob", condition: .when(traits: ["Glob"])),
             ]
         ),
         .package(url: "https://github.com/rule-codes/microsoft-windows-32", branch: "main", traits: ["Kernel", "System", "Clock"]),
