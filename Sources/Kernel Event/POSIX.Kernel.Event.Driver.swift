@@ -11,8 +11,8 @@
         public struct Driver: ~Copyable {
 
             package let _register:
-                (consuming POSIX.Kernel.Descriptor, POSIX.Kernel.Event.Interest) throws(Error) ->
-                    POSIX.Kernel.Event.ID
+                (consuming POSIX.Kernel.Descriptor, POSIX.Kernel.Event.Interest, POSIX.Kernel.Event.Trigger)
+                    throws(Error) -> POSIX.Kernel.Event.ID
 
             package let _modify: (POSIX.Kernel.Event.ID, POSIX.Kernel.Event.Interest) throws(Error) -> Void
 
@@ -28,12 +28,13 @@
                 add:
                     @escaping (
                         _ fd: borrowing POSIX.Kernel.Descriptor, _ id: POSIX.Kernel.Event.ID,
-                        _ interest: POSIX.Kernel.Event.Interest
+                        _ interest: POSIX.Kernel.Event.Interest, _ trigger: POSIX.Kernel.Event.Trigger
                     ) throws(Error) -> Void,
                 modify:
                     @escaping (
                         _ fd: borrowing POSIX.Kernel.Descriptor, _ id: POSIX.Kernel.Event.ID,
-                        _ old: POSIX.Kernel.Event.Interest, _ new: POSIX.Kernel.Event.Interest
+                        _ old: POSIX.Kernel.Event.Interest, _ new: POSIX.Kernel.Event.Interest,
+                        _ trigger: POSIX.Kernel.Event.Trigger
                     ) throws(Error) -> Void,
                 remove:
                     @escaping (
@@ -67,13 +68,14 @@
                 self._register = {
                     (
                         descriptor: consuming POSIX.Kernel.Descriptor,
-                        interest: POSIX.Kernel.Event.Interest
+                        interest: POSIX.Kernel.Event.Interest,
+                        trigger: POSIX.Kernel.Event.Trigger
                     ) throws(Error) -> POSIX.Kernel.Event.ID in
 
                     shared.nextID = shared.nextID.map { $0 &+ 1 }
                     let id = shared.nextID
 
-                    try add(descriptor, id, interest)
+                    try add(descriptor, id, interest, trigger)
 
                     var box: POSIX.Kernel.Descriptor? = consume descriptor
                     guard let owned = box.take() else {
@@ -81,7 +83,7 @@
                     }
                     shared.registry.insert(
                         key: id,
-                        value: Registration(descriptor: owned, interest: interest)
+                        value: Registration(descriptor: owned, interest: interest, trigger: trigger)
                     )
 
                     return id
@@ -94,7 +96,7 @@
                         throw Error.notRegistered
                     }
                     do throws(Error) {
-                        try modify(entry.descriptor, id, entry.interest, newInterest)
+                        try modify(entry.descriptor, id, entry.interest, newInterest, entry.trigger)
                     } catch {
                         shared.registry.insert(key: id, value: consume entry)
                         throw error
@@ -116,6 +118,10 @@
 
                     guard var entry = shared.registry.remove(forKey: id) else {
                         throw Error.notRegistered
+                    }
+                    guard entry.trigger == .oneShot else {
+                        shared.registry.insert(key: id, value: consume entry)
+                        return
                     }
 
                     entry.armedInterest.formUnion(interest)
@@ -149,6 +155,10 @@
                     for i in 0..<write {
                         let event = buffer[i]
                         guard var entry = shared.registry.remove(forKey: event.id) else {
+                            continue
+                        }
+                        guard entry.trigger == .oneShot else {
+                            shared.registry.insert(key: event.id, value: consume entry)
                             continue
                         }
                         let residual = entry.armedInterest.subtracting(event.interest)

@@ -24,15 +24,15 @@
             var armInterests: [Kernel.Event.Interest] = []
 
             let driver = Kernel.Event.Driver(
-                add: { _, _, _ in },
-                modify: { _, _, _, _ in },
+                add: { _, _, _, _ in },
+                modify: { _, _, _, _, _ in },
                 remove: { _, _, _ in },
                 arm: { _, _, interest in armInterests.append(interest) },
                 poll: { _, _ in 0 },
                 close: {}
             )
 
-            let id = try driver._register(Kernel.Descriptor.invalid, [.read, .write])
+            let id = try driver._register(Kernel.Descriptor.invalid, [.read, .write], .oneShot)
 
             try driver._arm(id, .read)
             #expect(armInterests.count == 1)
@@ -50,15 +50,15 @@
             var armInterests: [Kernel.Event.Interest] = []
 
             let driver = Kernel.Event.Driver(
-                add: { _, _, _ in },
-                modify: { _, _, _, _ in },
+                add: { _, _, _, _ in },
+                modify: { _, _, _, _, _ in },
                 remove: { _, _, _ in },
                 arm: { _, _, interest in armInterests.append(interest) },
                 poll: { _, _ in 0 },
                 close: {}
             )
 
-            let id = try driver._register(Kernel.Descriptor.invalid, .read)
+            let id = try driver._register(Kernel.Descriptor.invalid, .read, .oneShot)
 
             try driver._arm(id, .read)
             try driver._arm(id, .read)
@@ -80,8 +80,8 @@
             var shouldDeliver = false
 
             let driver = Kernel.Event.Driver(
-                add: { _, id, _ in registeredID = id },
-                modify: { _, _, _, _ in },
+                add: { _, id, _, _ in registeredID = id },
+                modify: { _, _, _, _, _ in },
                 remove: { _, _, _ in },
                 arm: { _, _, interest in armInterests.append(interest) },
                 poll: { _, output in
@@ -93,7 +93,7 @@
                 close: {}
             )
 
-            let id = try driver._register(Kernel.Descriptor.invalid, [.read, .write])
+            let id = try driver._register(Kernel.Descriptor.invalid, [.read, .write], .oneShot)
 
             try driver._arm(id, .read)
             try driver._arm(id, .write)
@@ -118,8 +118,8 @@
             var shouldDeliver = false
 
             let driver = Kernel.Event.Driver(
-                add: { _, id, _ in registeredID = id },
-                modify: { _, _, _, _ in },
+                add: { _, id, _, _ in registeredID = id },
+                modify: { _, _, _, _, _ in },
                 remove: { _, _, _ in },
                 arm: { _, _, _ in armCallCount += 1 },
                 poll: { _, output in
@@ -131,7 +131,7 @@
                 close: {}
             )
 
-            let id = try driver._register(Kernel.Descriptor.invalid, [.read, .write])
+            let id = try driver._register(Kernel.Descriptor.invalid, [.read, .write], .oneShot)
 
             try driver._arm(id, .read)
             try driver._arm(id, .write)
@@ -153,8 +153,8 @@
             var shouldDeliver = false
 
             let driver = Kernel.Event.Driver(
-                add: { _, id, _ in registeredID = id },
-                modify: { _, _, _, _ in },
+                add: { _, id, _, _ in registeredID = id },
+                modify: { _, _, _, _, _ in },
                 remove: { _, _, _ in },
                 arm: { _, _, interest in armInterests.append(interest) },
                 poll: { _, output in
@@ -166,7 +166,7 @@
                 close: {}
             )
 
-            let id = try driver._register(Kernel.Descriptor.invalid, .read)
+            let id = try driver._register(Kernel.Descriptor.invalid, .read, .oneShot)
 
             try driver._arm(id, .read)
             armInterests.removeAll()
@@ -187,8 +187,8 @@
             var shouldDeliver = false
 
             let driver = Kernel.Event.Driver(
-                add: { _, id, _ in registeredID = id },
-                modify: { _, _, _, _ in },
+                add: { _, id, _, _ in registeredID = id },
+                modify: { _, _, _, _, _ in },
                 remove: { _, _, _ in },
                 arm: { _, _, interest in armInterests.append(interest) },
                 poll: { _, output in
@@ -200,7 +200,7 @@
                 close: {}
             )
 
-            let id = try driver._register(Kernel.Descriptor.invalid, [.read, .write])
+            let id = try driver._register(Kernel.Descriptor.invalid, [.read, .write], .oneShot)
 
             try driver._arm(id, .read)
             try driver._arm(id, .write)
@@ -215,6 +215,71 @@
 
             #expect(armInterests.count == 1)
             #expect(armInterests[0] == .read)
+
+            driver._close()
+        }
+    }
+
+    extension Kernel.Event.Driver.Test.Unit {
+
+        @Test
+        func `an edge registration is added once and never armed again`() throws {
+            var adds: [Kernel.Event.Trigger] = []
+            var otherCalls = 0
+            var registeredID = Kernel.Event.ID(_unchecked: 0)
+            var deliveries = 0
+
+            let driver = Kernel.Event.Driver(
+                add: { _, id, _, trigger in
+                    registeredID = id
+                    adds.append(trigger)
+                },
+                modify: { _, _, _, _, _ in otherCalls += 1 },
+                remove: { _, _, _ in },
+                arm: { _, _, _ in otherCalls += 1 },
+                poll: { _, output in
+                    guard deliveries > 0 else { return 0 }
+                    deliveries -= 1
+                    output[0] = Kernel.Event(id: registeredID, interest: .read)
+                    return 1
+                },
+                close: {}
+            )
+
+            let id = try driver._register(Kernel.Descriptor.invalid, [.read, .write], .edge)
+            try driver._arm(id, .read)
+
+            deliveries = 3
+            var buffer = [Kernel.Event](repeating: .empty, count: 8)
+            var reports = 0
+            for _ in 0..<3 {
+                reports += try driver._poll(nil, &buffer)
+            }
+
+            #expect(adds == [.edge])
+            #expect(reports == 3)
+            #expect(otherCalls == 0)
+
+            driver._close()
+        }
+
+        @Test
+        func `a modified edge registration keeps its trigger`() throws {
+            var triggers: [Kernel.Event.Trigger] = []
+
+            let driver = Kernel.Event.Driver(
+                add: { _, _, _, _ in },
+                modify: { _, _, _, _, trigger in triggers.append(trigger) },
+                remove: { _, _, _ in },
+                arm: { _, _, _ in },
+                poll: { _, _ in 0 },
+                close: {}
+            )
+
+            let id = try driver._register(Kernel.Descriptor.invalid, .read, .edge)
+            try driver._modify(id, [.read, .write])
+
+            #expect(triggers == [.edge])
 
             driver._close()
         }

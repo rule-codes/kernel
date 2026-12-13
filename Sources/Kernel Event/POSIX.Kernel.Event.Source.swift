@@ -16,9 +16,10 @@
     extension POSIX.Kernel.Event.Source {
         public func register(
             descriptor: consuming POSIX.Kernel.Descriptor,
-            interest: POSIX.Kernel.Event.Interest
+            interest: POSIX.Kernel.Event.Interest,
+            trigger: POSIX.Kernel.Event.Trigger = .oneShot
         ) throws(POSIX.Kernel.Event.Driver.Error) -> POSIX.Kernel.Event.ID {
-            try driver._register(descriptor, interest)
+            try driver._register(descriptor, interest, trigger)
         }
 
         public func modify(
@@ -161,17 +162,23 @@
 
                 let state = State(kq: consume kq, maxEvents: maxEvents)
 
-                let addFlags: Darwin.Kernel.Event.Queue.Flags = .add | .clear | .dispatch
+                func addFlags(_ trigger: POSIX.Kernel.Event.Trigger) -> Darwin.Kernel.Event.Queue.Flags {
+                    switch trigger {
+                    case .oneShot: .add | .clear | .dispatch
+                    case .edge: .add | .clear
+                    }
+                }
 
                 let driver = POSIX.Kernel.Event.Driver(
                     add: {
                         (
                             fd: borrowing POSIX.Kernel.Descriptor,
                             id: POSIX.Kernel.Event.ID,
-                            interest: POSIX.Kernel.Event.Interest
+                            interest: POSIX.Kernel.Event.Interest,
+                            trigger: POSIX.Kernel.Event.Trigger
                         ) throws(POSIX.Kernel.Event.Driver.Error) in
 
-                        let events = kevents(fd: fd, id: id, interest: interest, flags: addFlags)
+                        let events = kevents(fd: fd, id: id, interest: interest, flags: addFlags(trigger))
                         guard !events.isEmpty else { return }
                         do throws(Darwin.Kernel.Event.Queue.Error) {
                             try state.kq.register(events: events)
@@ -184,7 +191,8 @@
                             fd: borrowing POSIX.Kernel.Descriptor,
                             id: POSIX.Kernel.Event.ID,
                             old: POSIX.Kernel.Event.Interest,
-                            new: POSIX.Kernel.Event.Interest
+                            new: POSIX.Kernel.Event.Interest,
+                            trigger: POSIX.Kernel.Event.Trigger
                         ) throws(POSIX.Kernel.Event.Driver.Error) in
 
                         var toRemove = old.subtracting(new).subtracting(.vnode)
@@ -198,7 +206,7 @@
                         }
                         var events = kevents(fd: fd, id: id, interest: toRemove, flags: .delete)
                         events.append(
-                            contentsOf: kevents(fd: fd, id: id, interest: toAdd, flags: addFlags)
+                            contentsOf: kevents(fd: fd, id: id, interest: toAdd, flags: addFlags(trigger))
                         )
                         guard !events.isEmpty else { return }
                         do throws(Darwin.Kernel.Event.Queue.Error) {
@@ -327,13 +335,14 @@
         extension POSIX.Kernel.Event.Source {
 
             static func events(
-                oneShot interest: POSIX.Kernel.Event.Interest
+                _ interest: POSIX.Kernel.Event.Interest,
+                trigger: POSIX.Kernel.Event.Trigger
             ) -> Linux.Kernel.Event.Poll.Events {
                 var events = Linux.Kernel.Event.Poll.Events(
                     interest: Linux.Kernel.Event.Interest(interest)
                 )
                 events.insert(.et)
-                events.insert(.oneshot)
+                if trigger == .oneShot { events.insert(.oneshot) }
                 return events
             }
 
@@ -414,11 +423,12 @@
                         (
                             fd: borrowing POSIX.Kernel.Descriptor,
                             id: POSIX.Kernel.Event.ID,
-                            interest: POSIX.Kernel.Event.Interest
+                            interest: POSIX.Kernel.Event.Interest,
+                            trigger: POSIX.Kernel.Event.Trigger
                         ) throws(POSIX.Kernel.Event.Driver.Error) in
 
                         let event = Linux.Kernel.Event.Poll.Event(
-                            events: events(oneShot: interest),
+                            events: events(interest, trigger: trigger),
                             data: .init(registrationID: id)
                         )
                         do throws(Linux.Kernel.Event.Poll.Error) {
@@ -432,11 +442,12 @@
                             fd: borrowing POSIX.Kernel.Descriptor,
                             id: POSIX.Kernel.Event.ID,
                             _: POSIX.Kernel.Event.Interest,
-                            new: POSIX.Kernel.Event.Interest
+                            new: POSIX.Kernel.Event.Interest,
+                            trigger: POSIX.Kernel.Event.Trigger
                         ) throws(POSIX.Kernel.Event.Driver.Error) in
 
                         let event = Linux.Kernel.Event.Poll.Event(
-                            events: events(oneShot: new),
+                            events: events(new, trigger: trigger),
                             data: .init(registrationID: id)
                         )
                         do throws(Linux.Kernel.Event.Poll.Error) {
@@ -471,7 +482,7 @@
                         ) throws(POSIX.Kernel.Event.Driver.Error) in
 
                         let event = Linux.Kernel.Event.Poll.Event(
-                            events: events(oneShot: interest),
+                            events: events(interest, trigger: .oneShot),
                             data: .init(registrationID: id)
                         )
                         do throws(Linux.Kernel.Event.Poll.Error) {
