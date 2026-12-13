@@ -2,9 +2,9 @@
     extension POSIX.Kernel.Event {
 
         public struct Interest: OptionSet, Sendable, Hashable {
-            public let rawValue: UInt8
+            public let rawValue: UInt16
 
-            public init(rawValue: UInt8) {
+            public init(rawValue: UInt16) {
                 self.rawValue = rawValue
             }
         }
@@ -17,6 +17,8 @@
         public static let write = Self(rawValue: 1 << 1)
 
         public static let priority = Self(rawValue: 1 << 2)
+
+        public static let timer = Self(rawValue: 1 << 8)
     }
 
     extension POSIX.Kernel.Event.Interest: CustomStringConvertible {
@@ -25,6 +27,7 @@
             if contains(.read) { parts.append("read") }
             if contains(.write) { parts.append("write") }
             if contains(.priority) { parts.append("priority") }
+            if contains(.timer) { parts.append("timer") }
             #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
                 if contains(.change) { parts.append("change") }
                 if contains(.attributes) { parts.append("attributes") }

@@ -53,6 +53,26 @@
             driver._close()
         }
     }
+
+    extension POSIX.Kernel.Event.Source {
+
+        public func timer() throws(POSIX.Kernel.Event.Driver.Error) -> POSIX.Kernel.Event.ID {
+            try driver._timer()
+        }
+
+        public func arm(
+            id: POSIX.Kernel.Event.ID,
+            at instant: Clock.Continuous.Instant
+        ) throws(POSIX.Kernel.Event.Driver.Error) {
+            try driver._schedule(id, instant)
+        }
+
+        public func disarm(
+            id: POSIX.Kernel.Event.ID
+        ) throws(POSIX.Kernel.Event.Driver.Error) {
+            try driver._schedule(id, nil)
+        }
+    }
 #endif
 
 #if !os(Windows)
@@ -289,6 +309,7 @@
                             var interest: POSIX.Kernel.Event.Interest = []
                             if raw.filter == .read { interest.insert(.read) }
                             if raw.filter == .write { interest.insert(.write) }
+                            if raw.filter == .timer { interest.insert(.timer) }
                             if raw.filter == .vnode { interest.formUnion(POSIX.Kernel.Event.Interest(raw.fflags)) }
 
                             var flags: POSIX.Kernel.Event.Options = []
@@ -314,10 +335,58 @@
                     },
                     close: {
 
-                    }
+                    },
+                    timer: POSIX.Kernel.Event.Driver.Timer(
+                        add: { _ throws(POSIX.Kernel.Event.Driver.Error) in },
+                        arm: { id, instant throws(POSIX.Kernel.Event.Driver.Error) in try arm(state.kq, id, at: instant) },
+                        disarm: { id throws(POSIX.Kernel.Event.Driver.Error) in try delete(state.kq, id) },
+                        remove: { id throws(POSIX.Kernel.Event.Driver.Error) in try delete(state.kq, id) }
+                    )
                 )
 
                 return POSIX.Kernel.Event.Source(driver: driver, wakeup: wakeup)
+            }
+
+            static func timer(
+                _ id: POSIX.Kernel.Event.ID,
+                flags: Darwin.Kernel.Event.Queue.Flags,
+                nanoseconds: Int = 0
+            ) -> Darwin.Kernel.Event.Queue.Event {
+                Darwin.Kernel.Event.Queue.Event(
+                    id: id.retag(),
+                    filter: .timer,
+                    flags: flags,
+                    fflags: .nanoseconds | .continuous | .critical,
+                    filterData: Darwin.Kernel.Event.Queue.Filter.Data(nanoseconds),
+                    data: id.map { UInt64($0) }.retag(Darwin.Kernel.Event.Queue.Event.self)
+                )
+            }
+
+            static func arm(
+                _ kq: borrowing Darwin.Kernel.Event.Queue,
+                _ id: POSIX.Kernel.Event.ID,
+                at instant: Clock.Continuous.Instant
+            ) throws(POSIX.Kernel.Event.Driver.Error) {
+                let remaining = Clock.Continuous.Deadline.at(instant).remaining(at: Clock.Continuous.now) ?? .zero
+                let (seconds, attoseconds) = remaining.components
+                let nanoseconds = max(1, Int(seconds) * 1_000_000_000 + Int(attoseconds / 1_000_000_000))
+                do throws(Darwin.Kernel.Event.Queue.Error) {
+                    try kq.register(events: [timer(id, flags: .add | .oneshot, nanoseconds: nanoseconds)])
+                } catch {
+                    throw POSIX.Kernel.Event.Driver.Error(error)
+                }
+            }
+
+            static func delete(
+                _ kq: borrowing Darwin.Kernel.Event.Queue,
+                _ id: POSIX.Kernel.Event.ID
+            ) throws(POSIX.Kernel.Event.Driver.Error) {
+                do throws(Darwin.Kernel.Event.Queue.Error) {
+                    try kq.register(events: [timer(id, flags: .delete)])
+                } catch {
+                    if case .kevent(let code) = error, code == .ENOENT { return }
+                    throw POSIX.Kernel.Event.Driver.Error(error)
+                }
             }
         }
 
@@ -328,7 +397,8 @@
     #if os(Linux)
 
         import Cardinal
-        import Linux_Kernel
+        @_spi(Syscall) import Linux_Kernel
+        import Dictionary
 
         private typealias RawEvent = Linux.Kernel.Event.Poll.Event
 
@@ -376,6 +446,8 @@
                     nonisolated(unsafe) var eventfd: Linux.Kernel.Event.Descriptor?
                     var rawEvents: [RawEvent]
 
+                    var timers = Dictionary::Dictionary<POSIX.Kernel.Event.ID, Linux.Kernel.Timer.Descriptor>()
+
                     init(
                         epoll: consuming Linux.Kernel.Event.Poll,
                         eventfd: consuming Linux.Kernel.Event.Descriptor,
@@ -387,6 +459,20 @@
                             repeating: RawEvent(events: .init(rawValue: 0)),
                             count: maxEvents
                         )
+                    }
+
+                    func timer(
+                        _ id: POSIX.Kernel.Event.ID,
+                        _ body: (borrowing Linux.Kernel.Timer.Descriptor) throws(Linux.Kernel.Timer.Descriptor.Error) -> Void
+                    ) throws(POSIX.Kernel.Event.Driver.Error) {
+                        guard let timer = timers.remove(forKey: id) else { throw .notRegistered }
+                        do throws(Linux.Kernel.Timer.Descriptor.Error) {
+                            try body(timer)
+                        } catch {
+                            timers.insert(key: id, value: timer)
+                            throw POSIX.Kernel.Event.Driver.Error(error)
+                        }
+                        timers.insert(key: id, value: timer)
                     }
                 }
 
@@ -540,7 +626,45 @@
                     close: {
                         unsafe state.eventfd = nil
 
-                    }
+                    },
+                    timer: POSIX.Kernel.Event.Driver.Timer(
+                        add: { id throws(POSIX.Kernel.Event.Driver.Error) in
+                            let timer: Linux.Kernel.Timer.Descriptor
+                            do throws(Linux.Kernel.Timer.Descriptor.Error) {
+                                timer = try Linux.Kernel.Timer.Descriptor.create(clock: .boottime)
+                            } catch {
+                                throw POSIX.Kernel.Event.Driver.Error(error)
+                            }
+                            let event = Linux.Kernel.Event.Poll.Event(
+                                events: [.in, .et],
+                                data: .init(registrationID: id)
+                            )
+                            do throws(Linux.Kernel.Event.Poll.Error) {
+                                try state.epoll.add(fd: timer.descriptor, event: event)
+                            } catch {
+                                throw POSIX.Kernel.Event.Driver.Error(error)
+                            }
+                            state.timers.insert(key: id, value: timer)
+                        },
+                        arm: { id, instant throws(POSIX.Kernel.Event.Driver.Error) in
+                            try state.timer(id) { timer throws(Linux.Kernel.Timer.Descriptor.Error) in
+                                try timer.arm(at: Linux.Kernel.Time.Specification(instant))
+                            }
+                        },
+                        disarm: { id throws(POSIX.Kernel.Event.Driver.Error) in
+                            try state.timer(id) { timer throws(Linux.Kernel.Timer.Descriptor.Error) in
+                                try timer.disarm()
+                            }
+                        },
+                        remove: { id throws(POSIX.Kernel.Event.Driver.Error) in
+                            guard let timer = state.timers.remove(forKey: id) else { return }
+                            do throws(Linux.Kernel.Event.Poll.Error) {
+                                try state.epoll.remove(fd: timer.descriptor)
+                            } catch {
+                                throw POSIX.Kernel.Event.Driver.Error(error)
+                            }
+                        }
+                    )
                 )
 
                 return POSIX.Kernel.Event.Source(driver: driver, wakeup: wakeup)

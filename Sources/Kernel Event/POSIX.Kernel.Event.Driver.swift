@@ -24,6 +24,10 @@
 
             package let _close: () -> Void
 
+            package let _timer: () throws(Error) -> POSIX.Kernel.Event.ID
+
+            package let _schedule: (POSIX.Kernel.Event.ID, Clock.Continuous.Instant?) throws(Error) -> Void
+
             public init(
                 add:
                     @escaping (
@@ -50,7 +54,8 @@
                     @escaping (
                         _ deadline: Clock.Continuous.Deadline?, _ output: inout [POSIX.Kernel.Event]
                     ) throws(Error) -> Int,
-                close: @escaping () -> Void
+                close: @escaping () -> Void,
+                timer: Timer = .unsupported
             ) {
 
                 final class Shared {
@@ -61,6 +66,7 @@
                     >
                     var nextID = POSIX.Kernel.Event.ID(_unchecked: 0)
                     var registry = Registry()
+                    var timers: Swift.Set<POSIX.Kernel.Event.ID> = []
                 }
 
                 let shared = Shared()
@@ -108,6 +114,10 @@
                 self._deregister = {
                     (id: POSIX.Kernel.Event.ID) throws(Error) in
 
+                    if shared.timers.remove(id) != nil {
+                        try timer.remove(id)
+                        return
+                    }
                     guard let removed = shared.registry.remove(forKey: id) else { return }
 
                     try remove(removed.descriptor, id, removed.interest)
@@ -146,14 +156,19 @@
 
                     var write = 0
                     for read in (0..<rawCount) {
-                        if shared.registry.contains(key: buffer[read].id) {
-                            if write != read { buffer[write] = buffer[read] }
+                        let event = buffer[read]
+                        if shared.timers.contains(event.id) {
+                            buffer[write] = POSIX.Kernel.Event(id: event.id, interest: .timer, flags: event.flags)
+                            write += 1
+                        } else if shared.registry.contains(key: event.id) {
+                            if write != read { buffer[write] = event }
                             write += 1
                         }
                     }
 
                     for i in 0..<write {
                         let event = buffer[i]
+                        if event.interest == .timer { continue }
                         guard var entry = shared.registry.remove(forKey: event.id) else {
                             continue
                         }
@@ -178,7 +193,35 @@
 
                 self._close = {
                     shared.registry.removeAll(capacity: .released)
+                    for id in shared.timers {
+                        do throws(Error) {
+                            try timer.remove(id)
+                        } catch {
+                        }
+                    }
+                    shared.timers.removeAll()
                     close()
+                }
+
+                self._timer = {
+                    () throws(Error) -> POSIX.Kernel.Event.ID in
+
+                    shared.nextID = shared.nextID.map { $0 &+ 1 }
+                    let id = shared.nextID
+                    try timer.add(id)
+                    shared.timers.insert(id)
+                    return id
+                }
+
+                self._schedule = {
+                    (id: POSIX.Kernel.Event.ID, instant: Clock.Continuous.Instant?) throws(Error) in
+
+                    guard shared.timers.contains(id) else { throw Error.notRegistered }
+                    if let instant {
+                        try timer.arm(id, instant)
+                    } else {
+                        try timer.disarm(id)
+                    }
                 }
             }
         }
