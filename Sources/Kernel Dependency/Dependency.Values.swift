@@ -1,7 +1,7 @@
 #if Dependency
     public import Dependency
 
-    extension __DependencyValues {
+    extension Dependency.Values {
 
         public var date: __DependencyGenerator.Date {
             get { self[__DependencyGenerator.Date.self] }
