@@ -1,7 +1,7 @@
 #if Loader
     #if os(Windows)
 
-        import Loader_Vocabulary
+        import Loader
         extension Loader.Symbol {
 
             @inlinable

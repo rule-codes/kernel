@@ -1,5 +1,5 @@
 #if Loader
-    public import Loader_Vocabulary
+    public import Loader
 
     #if canImport(Darwin)
         public import Darwin_Kernel

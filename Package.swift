@@ -67,7 +67,7 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/rule-codes/ietf-rfc-4122", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-9562", branch: "main"),
-        .package(url: "https://github.com/rule-codes/loader-vocabulary", branch: "main"),
+        .package(url: "https://github.com/rule-codes/loader", branch: "main"),
         .package(
             url: "https://github.com/rule-codes/clock",
             branch: "main"
@@ -565,7 +565,7 @@ let package = Package(
             name: "Kernel Loader",
             dependencies: [
                 .target(name: "Type Metadata Shims"),
-                .product(name: "Loader Vocabulary", package: "loader-vocabulary"),
+                .product(name: "Loader", package: "loader"),
                 .product(
                     name: "POSIX Loader",
                     package: "posix",
