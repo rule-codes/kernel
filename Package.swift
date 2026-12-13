@@ -315,6 +315,11 @@ let package = Package(
                     condition: .when(platforms: [.linux])
                 ),
                 .product(
+                    name: "Linux Kernel Control Group",
+                    package: "linux-kernel",
+                    condition: .when(platforms: [.linux])
+                ),
+                .product(
                     name: "Windows Kernel Thread",
                     package: "windows",
                     condition: .when(platforms: [.windows])
@@ -554,6 +559,11 @@ let package = Package(
                 ),
                 .product(
                     name: "Linux Kernel",
+                    package: "linux-kernel",
+                    condition: .when(platforms: [.linux])
+                ),
+                .product(
+                    name: "Linux Kernel Control Group",
                     package: "linux-kernel",
                     condition: .when(platforms: [.linux])
                 ),
