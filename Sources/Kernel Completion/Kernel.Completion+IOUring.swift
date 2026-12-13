@@ -3,6 +3,7 @@
     import Kernel_Core
 
     import Clock
+    import POSIX_Kernel_File
     import Kernel_Event
     @_spi(Syscall) import Linux_Kernel
 
@@ -126,6 +127,12 @@
         var held: POSIX.Kernel.Completion.Event?
     }
 
+    private struct Fixed {
+        let base: Memory.Address
+        let stride: Int
+        let count: Memory.Pool.Count
+    }
+
     private struct Tally {
         var end: POSIX.Kernel.Completion.Wait.End = []
         var delivered: UInt = 0
@@ -152,6 +159,8 @@
         private var linkCounter: UInt64 = 0
         private var links: [UInt64: POSIX.Kernel.Completion.Token] = [:]
         private var awaiting: [POSIX.Kernel.Completion.Token: Link] = [:]
+
+        private var fixed: Fixed?
 
         private var queued: UInt32 = 0
         private var unsubmitted: UInt32 = 0
@@ -199,7 +208,14 @@
                 throw .submissionQueueFull
             }
 
-            Self.prepare(into: &uring, submission, target: target)
+            if case .registered(let operation) = submission.opcode {
+                guard let fixed, operation.slot < fixed.count else {
+                    throw .invalidSlot
+                }
+                Self.prepare(into: &uring, operation, of: submission, in: fixed, target: target)
+            } else {
+                Self.prepare(into: &uring, submission, target: target)
+            }
 
             if submission.flags.contains(.drain) {
                 uring.next.entry.flags.insert(.ioDrain)
@@ -267,6 +283,9 @@
                     offset: .init(offset),
                     data: data
                 )
+
+            case .registered:
+                preconditionFailure("A submission on a registered slot is prepared with its set")
 
             case .close:
                 uring.next.entry.close(target: uringTarget, data: data)
@@ -348,6 +367,77 @@
                 )
             }
 
+        }
+    }
+
+    extension UringState {
+
+        private static func prepare(
+            into uring: inout Linux.Kernel.IO.Uring,
+            _ operation: POSIX.Kernel.Completion.Buffer.Registered.Operation,
+            of submission: POSIX.Kernel.Completion.Submission,
+            in fixed: Fixed,
+            target: borrowing POSIX.Kernel.Descriptor
+        ) {
+            let data = Linux.Kernel.IO.Uring.Operation.Data(submission.token)
+            let uringTarget = Linux.Kernel.IO.Uring.Target(descriptor: target)
+            let index = Linux.Kernel.IO.Uring.Buffer.Index(UInt16(truncatingIfNeeded: Int(bitPattern: operation.slot)))
+
+            switch operation {
+            case .read(let slot, let length, let offset):
+                unsafe uring.next.entry.read(
+                    target: uringTarget,
+                    buffer: fixed.pointer(at: slot),
+                    length: .init(length),
+                    offset: .init(offset),
+                    bufferIndex: index,
+                    data: data
+                )
+
+            case .write(let slot, let length, let offset):
+                unsafe uring.next.entry.write(
+                    target: uringTarget,
+                    buffer: UnsafeRawPointer(fixed.pointer(at: slot)),
+                    length: .init(length),
+                    offset: .init(offset),
+                    bufferIndex: index,
+                    data: data
+                )
+            }
+        }
+
+        func register(
+            base: Memory.Address,
+            stride: Memory.Address.Count,
+            count: Memory.Pool.Count
+        ) throws(POSIX.Kernel.Completion.Error) {
+            let layout = Fixed(base: base, stride: Int(bitPattern: stride), count: count)
+            guard count <= Memory.Pool.Count(UInt(UInt16.max)) else {
+                throw .platform(.EINVAL)
+            }
+            let segments = unsafe (0..<Int(bitPattern: count)).map { index in
+                unsafe ISO.`9945`.Kernel.IO.Vector.Segment(
+                    base: UnsafeMutableRawPointer(base).advanced(by: index * layout.stride),
+                    length: Cardinal(UInt(bitPattern: layout.stride))
+                )
+            }
+            do throws(Linux.Kernel.IO.Uring.Error) {
+                try segments.withUnsafeBufferPointer { pointer throws(Linux.Kernel.IO.Uring.Error) in
+                    try unsafe uring.register(buffers: pointer)
+                }
+            } catch {
+                throw POSIX.Kernel.Completion.Error(error)
+            }
+            fixed = layout
+        }
+
+        func unregister() {
+            guard fixed != nil else { return }
+            fixed = nil
+            do throws(Linux.Kernel.IO.Uring.Error) {
+                try uring.unregisterBuffers()
+            } catch {
+            }
         }
     }
 
@@ -628,6 +718,11 @@
                 wait: { (deadline: Clock.Continuous.Deadline, visitor: (Event) -> Void) throws(Error) -> Wait.End in
                     try state.wait(until: deadline, visitor)
                 },
+                register: {
+                    (base: Memory.Address, stride: Memory.Address.Count, count: Memory.Pool.Count) throws(Error) in
+                    try state.register(base: base, stride: stride, count: count)
+                },
+                unregister: { state.unregister() },
                 entries: { state.entries },
                 close: {
                     state.teardown()
@@ -642,7 +737,8 @@
                 notification: Notification(descriptor: POSIX.Kernel.Descriptor(consume eventfd)),
                 capabilities: Capabilities(
                     multishot: true,
-                    providedBuffers: true
+                    providedBuffers: true,
+                    registeredBuffers: true
                 )
             )
         }
@@ -671,6 +767,13 @@
         static let update = Linux.Kernel.IO.Uring.Operation.Data(_unchecked: UInt64.max - 2)
 
         static let slots: UInt32 = 2
+    }
+
+    extension Fixed {
+
+        func pointer(at slot: POSIX.Kernel.Completion.Buffer.Registered.Slot) -> UnsafeMutableRawPointer {
+            unsafe UnsafeMutableRawPointer(base).advanced(by: Int(bitPattern: slot) * stride)
+        }
     }
 
 #endif

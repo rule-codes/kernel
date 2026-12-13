@@ -87,6 +87,8 @@
                     .noOperation,
                     .read(address: address, length: length, offset: nil),
                     .write(address: address, length: length, offset: nil),
+                    .registered(.read(slot: .zero, length: length, offset: nil)),
+                    .registered(.write(slot: .zero, length: length, offset: nil)),
                     .close,
                     .accept,
                     .connect(address: address, length: length),
@@ -102,7 +104,7 @@
                     case .noOperation, .close, .accept, .synchronize:
                         seen += 1
 
-                    case .read, .write, .connect, .send, .receive:
+                    case .read, .write, .registered, .connect, .send, .receive:
                         seen += 1
 
                     case .cancel, .readiness:

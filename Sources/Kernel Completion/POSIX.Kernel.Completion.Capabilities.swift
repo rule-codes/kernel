@@ -7,12 +7,16 @@
 
             public let providedBuffers: Bool
 
+            public let registeredBuffers: Bool
+
             public init(
                 multishot: Bool = false,
-                providedBuffers: Bool = false
+                providedBuffers: Bool = false,
+                registeredBuffers: Bool = false
             ) {
                 self.multishot = multishot
                 self.providedBuffers = providedBuffers
+                self.registeredBuffers = registeredBuffers
             }
         }
     }

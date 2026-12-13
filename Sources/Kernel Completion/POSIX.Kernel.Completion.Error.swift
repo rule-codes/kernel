@@ -9,6 +9,8 @@
 
             case invalidDescriptor
 
+            case invalidSlot
+
             case unsupportedPlatform
         }
     }

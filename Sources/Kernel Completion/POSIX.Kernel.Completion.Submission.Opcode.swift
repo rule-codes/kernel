@@ -21,6 +21,8 @@
                 offset: POSIX.Kernel.File.Offset?
             )
 
+            case registered(POSIX.Kernel.Completion.Buffer.Registered.Operation)
+
             case close
 
             // swift-linter:disable:next fleet word

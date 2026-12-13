@@ -1,0 +1,163 @@
+#if os(Linux)
+
+    import Testing
+    import Kernel_Test_Support
+    import Linux_Kernel
+    @_spi(Syscall) @testable import Kernel
+
+    enum `Kernel.Completion.Buffer.Registered Tests` {}
+
+    extension `Kernel.Completion.Buffer.Registered Tests` {
+        @Suite(.serialized, .enabled(if: Linux.Kernel.IO.Uring.isSupported))
+        struct `IOUring Registered Buffer Tests` {
+
+            private static func result(
+                of completion: borrowing POSIX.Kernel.Completion,
+                token: POSIX.Kernel.Completion.Token
+            ) throws -> POSIX.Kernel.Completion.Event.Result {
+                var result: POSIX.Kernel.Completion.Event.Result?
+                while result == nil {
+                    _ = try completion.wait { event in
+                        if event.token == token { result = event.result }
+                    }
+                }
+                return try #require(result)
+            }
+
+            @Test func `the io_uring completion has registered buffers`() throws {
+                let completion = try POSIX.Kernel.Completion.iouring()
+                #expect(completion.capabilities.registeredBuffers)
+                completion.close()
+            }
+
+            @Test func `slots are page-aligned and as large as a page at least`() throws {
+                let completion = try POSIX.Kernel.Completion.iouring()
+                var buffers = try completion.register(slots: 3, size: 100)
+
+                let page = Memory.Page.size
+                #expect(buffers.capacity == 3)
+                #expect(Int(bitPattern: buffers.size) == Int(bitPattern: page))
+
+                let first = try buffers.allocate()
+                let second = try buffers.allocate()
+                #expect(first != second)
+                #expect(page.alignment.isAligned(UInt(bitPattern: unsafe buffers.pointer(at: first))))
+                #expect(page.alignment.isAligned(UInt(bitPattern: unsafe buffers.pointer(at: second))))
+                let count = buffers.span(at: first).count
+                #expect(count == Int(bitPattern: buffers.size))
+
+                try buffers.deallocate(at: first)
+                #expect(throws: Memory.Pool.Error.doubleFree) {
+                    try buffers.deallocate(at: first)
+                }
+
+                _ = consume buffers
+                completion.close()
+            }
+
+            @Test func `a file is written and read through registered slots`() throws {
+                let completion = try POSIX.Kernel.Completion.iouring()
+                var buffers = try completion.register(slots: 2, size: 4096)
+                let file = try Kernel.File.Test.temporary(prefix: "registered-slots")
+                defer { Kernel.File.Test.delete(file) }
+
+                let outgoing = try buffers.allocate()
+                let incoming = try buffers.allocate()
+                let message: [Byte] = Array("registered".utf8).map { Byte($0) }
+
+                do {
+                    var storage = buffers.mutableSpan(at: outgoing)
+                    for index in message.indices {
+                        storage[index] = message[index]
+                    }
+                }
+
+                try completion.submit(
+                    .init(
+                        opcode: .registered(.write(slot: outgoing, length: .init(UInt(message.count)), offset: .zero)),
+                        token: .init(1)
+                    ),
+                    target: file.descriptor
+                )
+                let written = try Self.result(of: completion, token: .init(1))
+                #expect(written.value == Int32(message.count))
+
+                try completion.submit(
+                    .init(
+                        opcode: .registered(.read(slot: incoming, length: buffers.size, offset: .zero)),
+                        token: .init(2)
+                    ),
+                    target: file.descriptor
+                )
+                let read = try Self.result(of: completion, token: .init(2))
+                #expect(read.value == Int32(message.count))
+
+                var received: [Byte] = []
+                do {
+                    let span = buffers.span(at: incoming)
+                    for index in message.indices {
+                        received.append(span[index])
+                    }
+                }
+                #expect(received == message)
+
+                _ = consume buffers
+                completion.close()
+            }
+
+            @Test func `a slot that does not exist gives a typed error`() throws {
+                let completion = try POSIX.Kernel.Completion.iouring()
+                let file = try Kernel.File.Test.temporary(prefix: "registered-missing")
+                defer { Kernel.File.Test.delete(file) }
+
+                #expect(throws: POSIX.Kernel.Completion.Error.invalidSlot) {
+                    try completion.submit(
+                        .init(opcode: .registered(.read(slot: .zero, length: .init(UInt(8)), offset: .zero)), token: .init(1)),
+                        target: file.descriptor
+                    )
+                }
+
+                let buffers = try completion.register(slots: 2, size: 4096)
+                #expect(throws: POSIX.Kernel.Completion.Error.invalidSlot) {
+                    try completion.submit(
+                        .init(opcode: .registered(.write(slot: 2, length: .init(UInt(8)), offset: .zero)), token: .init(2)),
+                        target: file.descriptor
+                    )
+                }
+
+                _ = consume buffers
+                #expect(throws: POSIX.Kernel.Completion.Error.invalidSlot) {
+                    try completion.submit(
+                        .init(opcode: .registered(.read(slot: .zero, length: .init(UInt(8)), offset: .zero)), token: .init(3)),
+                        target: file.descriptor
+                    )
+                }
+                completion.close()
+            }
+
+            @Test func `a set ends its registration when it is consumed`() throws {
+                let completion = try POSIX.Kernel.Completion.iouring()
+
+                let first = try completion.register(slots: 1, size: 4096)
+                #expect(throws: POSIX.Kernel.Completion.Error.platform(.EBUSY)) {
+                    _ = try completion.register(slots: 1, size: 4096)
+                }
+                _ = consume first
+
+                let second = try completion.register(slots: 4, size: 4096)
+                #expect(second.capacity == 4)
+                _ = consume second
+                completion.close()
+            }
+
+            @Test func `a set of no slots is refused`() throws {
+                let completion = try POSIX.Kernel.Completion.iouring()
+                #expect(throws: POSIX.Kernel.Completion.Error.platform(.EINVAL)) {
+                    _ = try completion.register(slots: .zero, size: 4096)
+                }
+                completion.close()
+            }
+        }
+    }
+
+#endif
