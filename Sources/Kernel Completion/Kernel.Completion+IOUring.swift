@@ -54,6 +54,30 @@
         }
     }
 
+    extension Linux.Kernel.IO.Uring.Buffer.Group {
+
+        fileprivate init(_ group: POSIX.Kernel.Completion.Buffer.Group) {
+            self.init(rawValue: group.underlying)
+        }
+    }
+
+    extension Linux.Kernel.IO.Uring.Delivery {
+
+        fileprivate init(_ flags: POSIX.Kernel.Completion.Submission.Options) {
+            self = flags.contains(.multishot) ? .multishot : .single
+        }
+    }
+
+    extension POSIX.Kernel.Completion.Submission {
+
+        fileprivate var isSeries: Bool {
+            switch opcode {
+            case .accept, .receive: true
+            default: false
+            }
+        }
+    }
+
     extension Linux.Kernel.IO.Uring.Operation.Data {
 
         fileprivate init(_ token: POSIX.Kernel.Completion.Token) {
@@ -168,6 +192,9 @@
                 submission.token.underlying < Reserved.floor,
                 "A completion token with its highest bit set is the driver's own"
             )
+            guard !submission.flags.contains(.multishot) || submission.isSeries else {
+                throw .platform(.EINVAL)
+            }
             guard hasRoom(for: submission.timeout == nil ? 1 : 2) else {
                 throw .submissionQueueFull
             }
@@ -249,6 +276,7 @@
                     target: uringTarget,
                     addr: nil,
                     length: nil,
+                    delivery: .init(submission.flags),
                     data: data,
                     flags: []
                 )
@@ -271,6 +299,17 @@
                     target: uringTarget,
                     buffer: unsafe UnsafeRawPointer(address),
                     length: .init(length),
+                    data: data,
+                    flags: []
+                )
+
+            case .receive(_, let length) where !submission.flags.isDisjoint(with: [.multishot, .bufferSelect]):
+                let delivery = Linux.Kernel.IO.Uring.Delivery(submission.flags)
+                uring.next.entry.recv(
+                    target: uringTarget,
+                    length: delivery == .multishot ? Linux.Kernel.IO.Uring.Length(UInt32(0)) : .init(length),
+                    bufferGroup: .init(submission.bufferGroup),
+                    delivery: delivery,
                     data: data,
                     flags: []
                 )

@@ -18,6 +18,8 @@
             public static let drain = Self(rawValue: 1 << 2)
 
             public static let fixedFile = Self(rawValue: 1 << 3)
+
+            public static let multishot = Self(rawValue: 1 << 4)
         }
 
     #endif
