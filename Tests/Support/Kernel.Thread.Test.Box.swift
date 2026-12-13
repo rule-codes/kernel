@@ -1,8 +1,5 @@
 public import Kernel
 
-@available(*, deprecated, renamed: "Kernel.Thread.Test.Box")
-public typealias LockedBox<T> = Kernel.Thread.Test.Box<T>
-
 extension Kernel.Thread.Test {
 
     public final class Box<T> {

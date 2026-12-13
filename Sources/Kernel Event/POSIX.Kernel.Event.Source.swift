@@ -44,8 +44,8 @@
         public func poll(
             deadline: Clock.Continuous.Deadline?,
             into buffer: inout [POSIX.Kernel.Event]
-        ) throws(POSIX.Kernel.Event.Driver.Error) -> Int {
-            try driver._poll(deadline, &buffer)
+        ) throws(POSIX.Kernel.Event.Driver.Error) -> Cardinal {
+            Cardinal(UInt(try driver._poll(deadline, &buffer)))
         }
 
         public consuming func close() {
@@ -125,21 +125,6 @@
         }
 
         extension POSIX.Kernel.Event.Source {
-
-            @available(*, deprecated, message: "rewrite: kqueue(maximum: Kernel.Event.Count(UInt(clamping: $0)))")
-            @_disfavoredOverload
-            public static func kqueue(
-                maxEvents: Int
-            ) throws(POSIX.Kernel.Event.Driver.Error) -> POSIX.Kernel.Event.Source {
-                try kqueue(maximum: POSIX.Kernel.Event.Count(UInt(clamping: maxEvents)))
-            }
-
-            @available(*, deprecated, renamed: "kqueue(maximum:)")
-            public static func kqueue(
-                maxEvents count: POSIX.Kernel.Event.Count
-            ) throws(POSIX.Kernel.Event.Driver.Error) -> POSIX.Kernel.Event.Source {
-                try kqueue(maximum: count)
-            }
 
             public static func kqueue(
                 maximum count: POSIX.Kernel.Event.Count = 256
@@ -368,21 +353,6 @@
         }
 
         extension POSIX.Kernel.Event.Source {
-
-            @available(*, deprecated, message: "rewrite: epoll(maximum: POSIX.Kernel.Event.Count(UInt(clamping: $0)))")
-            @_disfavoredOverload
-            public static func epoll(
-                maxEvents: Int
-            ) throws(POSIX.Kernel.Event.Driver.Error) -> POSIX.Kernel.Event.Source {
-                try epoll(maximum: POSIX.Kernel.Event.Count(UInt(clamping: maxEvents)))
-            }
-
-            @available(*, deprecated, renamed: "epoll(maximum:)")
-            public static func epoll(
-                maxEvents count: POSIX.Kernel.Event.Count
-            ) throws(POSIX.Kernel.Event.Driver.Error) -> POSIX.Kernel.Event.Source {
-                try epoll(maximum: count)
-            }
 
             public static func epoll(
                 maximum count: POSIX.Kernel.Event.Count = 256

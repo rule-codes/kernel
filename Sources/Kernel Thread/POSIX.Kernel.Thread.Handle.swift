@@ -12,11 +12,5 @@
             }
             try self.join()
         }
-
-        @available(*, deprecated, message: "rewrite: join(.checked)")
-        @inlinable
-        public consuming func joinChecked() throws(POSIX.Kernel.Thread.Error) {
-            try join(.checked)
-        }
     }
 #endif

@@ -62,9 +62,9 @@
         // REASON: read(2) fills memory the caller has not initialized; a MutableSpan describes only initialized bytes.
         public borrowing func read(
             into buffer: UnsafeMutableRawBufferPointer
-        ) throws(Either<POSIX.Kernel.File.Handle.Error, ISO.`9945`.Kernel.Interrupt>) -> Int {
+        ) throws(Either<POSIX.Kernel.File.Handle.Error, ISO.`9945`.Kernel.Interrupt>) -> Cardinal {
             do throws(ISO.`9945`.Kernel.IO.Read.Error) {
-                return try unsafe Int(clamping: ISO.`9945`.Kernel.IO.Read.read(descriptor, into: buffer))
+                return try unsafe ISO.`9945`.Kernel.IO.Read.read(descriptor, into: buffer)
             } catch {
                 if error.code.isInterrupted {
                     throw .right(.occurred)
@@ -78,9 +78,9 @@
         public borrowing func pread(
             into buffer: UnsafeMutableRawBufferPointer,
             at offset: ISO.`9945`.Kernel.File.Offset
-        ) throws(Either<POSIX.Kernel.File.Handle.Error, ISO.`9945`.Kernel.Interrupt>) -> Int {
+        ) throws(Either<POSIX.Kernel.File.Handle.Error, ISO.`9945`.Kernel.Interrupt>) -> Cardinal {
             do throws(ISO.`9945`.Kernel.IO.Read.Error) {
-                return try unsafe Int(clamping: ISO.`9945`.Kernel.IO.Read.pread(descriptor, into: buffer, at: offset))
+                return try unsafe ISO.`9945`.Kernel.IO.Read.pread(descriptor, into: buffer, at: offset)
             } catch {
                 if error.code.isInterrupted {
                     throw .right(.occurred)
@@ -94,9 +94,9 @@
 
         public borrowing func read(
             into span: inout Span<Byte>.Mutable
-        ) throws(Either<POSIX.Kernel.File.Handle.Error, ISO.`9945`.Kernel.Interrupt>) -> Int {
+        ) throws(Either<POSIX.Kernel.File.Handle.Error, ISO.`9945`.Kernel.Interrupt>) -> Cardinal {
             do throws(ISO.`9945`.Kernel.IO.Read.Error) {
-                return try Int(clamping: ISO.`9945`.Kernel.IO.Read.read(descriptor, into: &span))
+                return try ISO.`9945`.Kernel.IO.Read.read(descriptor, into: &span)
             } catch {
                 if error.code.isInterrupted {
                     throw .right(.occurred)
@@ -108,9 +108,9 @@
         public borrowing func pread(
             into span: inout Span<Byte>.Mutable,
             at offset: ISO.`9945`.Kernel.File.Offset
-        ) throws(Either<POSIX.Kernel.File.Handle.Error, ISO.`9945`.Kernel.Interrupt>) -> Int {
+        ) throws(Either<POSIX.Kernel.File.Handle.Error, ISO.`9945`.Kernel.Interrupt>) -> Cardinal {
             do throws(ISO.`9945`.Kernel.IO.Read.Error) {
-                return try Int(clamping: ISO.`9945`.Kernel.IO.Read.pread(descriptor, into: &span, at: offset))
+                return try ISO.`9945`.Kernel.IO.Read.pread(descriptor, into: &span, at: offset)
             } catch {
                 if error.code.isInterrupted {
                     throw .right(.occurred)
@@ -132,9 +132,9 @@
         // REASON: write(2) sends caller memory as given, such as a C or mapped buffer; the Span overload beside it serves Swift-owned memory.
         public borrowing func write(
             from buffer: UnsafeRawBufferPointer
-        ) throws(Either<POSIX.Kernel.File.Handle.Error, ISO.`9945`.Kernel.Interrupt>) -> Int {
+        ) throws(Either<POSIX.Kernel.File.Handle.Error, ISO.`9945`.Kernel.Interrupt>) -> Cardinal {
             do throws(ISO.`9945`.Kernel.IO.Write.Error) {
-                return try unsafe Int(clamping: ISO.`9945`.Kernel.IO.Write.write(descriptor, from: buffer))
+                return try unsafe ISO.`9945`.Kernel.IO.Write.write(descriptor, from: buffer)
             } catch {
                 if error.code.isInterrupted {
                     throw .right(.occurred)
@@ -148,9 +148,9 @@
         public borrowing func pwrite(
             from buffer: UnsafeRawBufferPointer,
             at offset: ISO.`9945`.Kernel.File.Offset
-        ) throws(Either<POSIX.Kernel.File.Handle.Error, ISO.`9945`.Kernel.Interrupt>) -> Int {
+        ) throws(Either<POSIX.Kernel.File.Handle.Error, ISO.`9945`.Kernel.Interrupt>) -> Cardinal {
             do throws(ISO.`9945`.Kernel.IO.Write.Error) {
-                return try unsafe Int(clamping: ISO.`9945`.Kernel.IO.Write.pwrite(descriptor, from: buffer, at: offset))
+                return try unsafe ISO.`9945`.Kernel.IO.Write.pwrite(descriptor, from: buffer, at: offset)
             } catch {
                 if error.code.isInterrupted {
                     throw .right(.occurred)
@@ -164,9 +164,9 @@
 
         public borrowing func write(
             from span: Swift.Span<Byte>
-        ) throws(Either<POSIX.Kernel.File.Handle.Error, ISO.`9945`.Kernel.Interrupt>) -> Int {
+        ) throws(Either<POSIX.Kernel.File.Handle.Error, ISO.`9945`.Kernel.Interrupt>) -> Cardinal {
             do throws(ISO.`9945`.Kernel.IO.Write.Error) {
-                return try Int(clamping: ISO.`9945`.Kernel.IO.Write.write(descriptor, from: span))
+                return try ISO.`9945`.Kernel.IO.Write.write(descriptor, from: span)
             } catch {
                 if error.code.isInterrupted {
                     throw .right(.occurred)
@@ -178,9 +178,9 @@
         public borrowing func pwrite(
             from span: Swift.Span<Byte>,
             at offset: ISO.`9945`.Kernel.File.Offset
-        ) throws(Either<POSIX.Kernel.File.Handle.Error, ISO.`9945`.Kernel.Interrupt>) -> Int {
+        ) throws(Either<POSIX.Kernel.File.Handle.Error, ISO.`9945`.Kernel.Interrupt>) -> Cardinal {
             do throws(ISO.`9945`.Kernel.IO.Write.Error) {
-                return try Int(clamping: ISO.`9945`.Kernel.IO.Write.pwrite(descriptor, from: span, at: offset))
+                return try ISO.`9945`.Kernel.IO.Write.pwrite(descriptor, from: span, at: offset)
             } catch {
                 if error.code.isInterrupted {
                     throw .right(.occurred)
@@ -253,25 +253,6 @@
                 (buffer: UnsafeRawBufferPointer) throws(Either<Self.Error, ISO.`9945`.Kernel.Interrupt>) in
                 try unsafe write(all: buffer)
             }
-        }
-    }
-
-    extension POSIX.Kernel.File.Handle {
-
-        @available(*, deprecated, renamed: "write(all:)")
-        @inlinable
-        public borrowing func writeAll(
-            from buffer: UnsafeRawBufferPointer
-        ) throws(Either<Self.Error, ISO.`9945`.Kernel.Interrupt>) {
-            try unsafe write(all: buffer)
-        }
-
-        @available(*, deprecated, renamed: "write(all:)")
-        @inlinable
-        public borrowing func writeAll(
-            from span: Swift.Span<Byte>
-        ) throws(Either<Self.Error, ISO.`9945`.Kernel.Interrupt>) {
-            try write(all: span)
         }
     }
 

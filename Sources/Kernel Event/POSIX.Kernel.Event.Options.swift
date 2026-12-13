@@ -22,12 +22,6 @@
             if interest.contains(.write) { options.insert(Self(rawValue: 1 << 3)) }
             return options
         }
-
-        @available(*, deprecated, message: "rewrite: hangup(.read)")
-        public static var readHangup: Self { .hangup(.read) }
-
-        @available(*, deprecated, message: "rewrite: hangup(.write)")
-        public static var writeHangup: Self { .hangup(.write) }
     }
 
     extension POSIX.Kernel.Event.Options: CustomStringConvertible {

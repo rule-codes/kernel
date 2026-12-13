@@ -26,16 +26,6 @@
     }
 
     extension POSIX.Kernel.Completion.Submission {
-
-        @available(*, deprecated, message: "rewrite: Kernel.Completion.Submission(opcode: $0, token: $1, bufferGroup: $3, flags: $2)")
-        public init(
-            opcode: Opcode,
-            token: POSIX.Kernel.Completion.Token,
-            flags: Options,
-            bufferGroup: POSIX.Kernel.Completion.Buffer.Group
-        ) {
-            self.init(opcode: opcode, token: token, bufferGroup: bufferGroup, flags: flags)
-        }
     }
 
     extension POSIX.Kernel.Completion.Submission {

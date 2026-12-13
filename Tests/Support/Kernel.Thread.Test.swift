@@ -1,8 +1,5 @@
 public import Kernel
 
-@available(*, deprecated, renamed: "Kernel.Thread.Test")
-public typealias KernelThreadTest = Kernel.Thread.Test
-
 extension Kernel.Thread {
 
     public enum Test {
@@ -26,11 +23,6 @@ extension Kernel.Thread {
                 mutex.lock()
                 defer { mutex.unlock() }
                 return body(&state)
-            }
-
-            @available(*, deprecated, renamed: "withLock(_:)")
-            public func withLocked<R>(_ body: (inout State) -> R) -> R {
-                withLock(body)
             }
 
             public func update(_ body: (inout State) -> Void) {

@@ -2,9 +2,6 @@
 
     public import Kernel
 
-    @available(*, deprecated, renamed: "Kernel.File.Test")
-    public typealias KernelIOTest = Kernel.File.Test
-
     extension Kernel.File {
 
         public enum Test {
@@ -114,60 +111,9 @@
                 guard written else { throw Error() }
             }
         }
-
     }
 
     extension Kernel.File.Test {
-
-        @available(*, deprecated, renamed: "Error")
-        public typealias TempFileError = Kernel.File.Test.Error
-
-        @available(*, deprecated, renamed: "Temporary")
-        public typealias TempFile = Temporary
-
-        @available(*, deprecated, renamed: "temporary(prefix:)")
-        public static func createTempFile(prefix: Swift.String = "io-test") throws(Error) -> Temporary {
-            try temporary(prefix: prefix)
-        }
-
-        @available(*, deprecated, renamed: "temporary(content:prefix:)")
-        public static func createTempFileWithContent(
-            _ content: Swift.String,
-            prefix: Swift.String = "io-test"
-        ) throws(Error) -> Temporary {
-            try temporary(content: content, prefix: prefix)
-        }
-
-        @available(*, deprecated, renamed: "delete(_:)")
-        public static func cleanupTempFile(_ tempFile: borrowing Temporary) {
-            delete(tempFile)
-        }
-
-        @available(*, deprecated, renamed: "scope(prefix:_:)")
-        public static func withTempFile<R, E: Swift.Error>(
-            prefix: Swift.String = "io-test",
-            _ body: (borrowing Path.Borrowed, borrowing Kernel.Descriptor) throws(E) -> R
-        ) throws(Failure<E>) -> R {
-            try scope(prefix: prefix, body)
-        }
-
-        @available(*, deprecated, renamed: "scope(content:prefix:_:)")
-        public static func withTempFile<R, E: Swift.Error>(
-            content: Swift.String,
-            prefix: Swift.String = "io-test",
-            _ body: (borrowing Path.Borrowed, borrowing Kernel.Descriptor) throws(E) -> R
-        ) throws(Failure<E>) -> R {
-            try scope(content: content, prefix: prefix, body)
-        }
-
-        @available(*, deprecated, renamed: "scope(content:prefix:_:)")
-        public static func withTempFileForHandle<R, E: Swift.Error>(
-            content: Swift.String? = nil,
-            prefix: Swift.String = "handle-test",
-            _ body: (borrowing Path.Borrowed, borrowing Kernel.File.Descriptor) throws(E) -> R
-        ) throws(Failure<E>) -> R {
-            try scope(content: content, prefix: prefix, body)
-        }
     }
 
 #endif

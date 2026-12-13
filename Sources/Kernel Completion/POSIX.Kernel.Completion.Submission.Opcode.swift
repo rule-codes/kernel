@@ -23,6 +23,8 @@
 
             case close
 
+            // swift-linter:disable:next fleet word
+            // REASON: names the accept(2) system call and io_uring's IORING_OP_ACCEPT, which take a connection; it is no verdict.
             case accept
 
             case connect(

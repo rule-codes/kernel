@@ -25,15 +25,6 @@
             self = .known(Alignment(buffer: buffer, offset: offset, length: length))
         }
 
-        @available(*, deprecated, renamed: "init(buffer:offset:length:)")
-        public init(
-            bufferAlignment: Memory.Alignment,
-            offsetAlignment: Memory.Alignment,
-            lengthMultiple: Memory.Alignment
-        ) {
-            self.init(buffer: bufferAlignment, offset: offsetAlignment, length: lengthMultiple)
-        }
-
         public init(uniformAlignment alignment: Memory.Alignment) {
             self = .known(Alignment(uniform: alignment))
         }

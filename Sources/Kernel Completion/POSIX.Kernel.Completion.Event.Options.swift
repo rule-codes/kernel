@@ -1,9 +1,6 @@
 #if !os(Windows)
     extension POSIX.Kernel.Completion.Event {
 
-        @available(*, deprecated, renamed: "Options")
-        public typealias Flags = Options
-
         public struct Options: OptionSet, Sendable, Hashable {
             public let rawValue: UInt32
 

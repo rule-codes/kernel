@@ -11,11 +11,3 @@ public func expect<E: Swift.Error, R>(
         validate(error)
     }
 }
-
-@available(*, deprecated, renamed: "expect(thrown:from:)")
-public func expectThrows<E: Swift.Error, R>(
-    _ validate: (E) -> Void,
-    from body: () throws(E) -> R
-) {
-    expect(thrown: validate, from: body)
-}

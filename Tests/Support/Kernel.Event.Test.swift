@@ -48,29 +48,6 @@
     }
 
     extension Kernel.Event.Test {
-
-        @available(*, deprecated, renamed: "Error")
-        public typealias PipeError = Kernel.Event.Test.Error
-
-        @available(*, deprecated, renamed: "pipe()")
-        public static func makePipe() throws(Error) -> Kernel.Pipe.Descriptors {
-            try pipe()
-        }
-
-        @available(*, deprecated, renamed: "close(_:)")
-        public static func closeNoThrow(_ fd: consuming Kernel.Descriptor) {
-            close(fd)
-        }
-
-        @available(*, deprecated, renamed: "write(_:value:)")
-        public static func writeByte(_ fd: borrowing Kernel.Descriptor, value: UInt8 = 1) {
-            write(fd, value: value)
-        }
-
-        @available(*, deprecated, renamed: "drain(_:)")
-        public static func readDrain(_ fd: borrowing Kernel.Descriptor) {
-            drain(fd)
-        }
     }
 
 #endif

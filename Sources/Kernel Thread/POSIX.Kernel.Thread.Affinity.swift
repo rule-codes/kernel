@@ -22,12 +22,6 @@
         public static func node(_ id: CPU.NUMA.Node.ID) -> Self {
             Self(kind: .numaNode(Int(bitPattern: id.underlying)))
         }
-
-        @available(*, deprecated, message: "rewrite: node(CPU.NUMA.Node.ID(Ordinal(UInt(bitPattern: $0))))")
-        @_disfavoredOverload
-        public static func numaNode(_ id: Int) -> Self {
-            Self(kind: .numaNode(id))
-        }
     }
 
     #if os(Linux)

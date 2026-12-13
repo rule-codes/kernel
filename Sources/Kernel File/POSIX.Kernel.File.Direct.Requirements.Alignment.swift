@@ -29,24 +29,6 @@
     }
 
     extension POSIX.Kernel.File.Direct.Requirements.Alignment {
-
-        @available(*, deprecated, renamed: "init(buffer:offset:length:)")
-        public init(
-            bufferAlignment: Memory.Alignment,
-            offsetAlignment: Memory.Alignment,
-            lengthMultiple: Memory.Alignment
-        ) {
-            self.init(buffer: bufferAlignment, offset: offsetAlignment, length: lengthMultiple)
-        }
-
-        @available(*, deprecated, message: "rewrite: buffer.required")
-        public var bufferAlignment: Memory.Alignment { buffer.required }
-
-        @available(*, deprecated, message: "rewrite: offset.required")
-        public var offsetAlignment: Memory.Alignment { offset.required }
-
-        @available(*, deprecated, message: "rewrite: length.required")
-        public var lengthMultiple: Memory.Alignment { length.required }
     }
 
     extension POSIX.Kernel.File.Direct.Requirements.Alignment {

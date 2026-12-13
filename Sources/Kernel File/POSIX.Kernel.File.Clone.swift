@@ -11,11 +11,6 @@
             _ = path
             return .none
         }
-
-        @available(*, deprecated, renamed: "probe(at:)")
-        public static func probeDefault(at path: borrowing Path) -> POSIX.Kernel.File.Clone.Capability {
-            probe(at: path)
-        }
     }
 
     #if os(macOS)
