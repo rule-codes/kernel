@@ -38,6 +38,13 @@
 
             package let _unregister: () -> Void
 
+            package let _provide:
+                (
+                    Buffer.Group,
+                    Memory.Pool.Count,
+                    Memory.Address.Count
+                ) throws(POSIX.Kernel.Completion.Error) -> Buffer.Supply.Ring
+
             package let _entries: () -> UInt64
 
             package let _close: () -> Void
@@ -56,6 +63,10 @@
                         throw .unsupportedPlatform
                     },
                 unregister: @escaping () -> Void = {},
+                provide:
+                    @escaping (Buffer.Group, Memory.Pool.Count, Memory.Address.Count) throws(POSIX.Kernel.Completion.Error) -> Buffer.Supply.Ring = { _, _, _ throws(POSIX.Kernel.Completion.Error) in
+                        throw .unsupportedPlatform
+                    },
                 entries: @escaping () -> UInt64 = { 0 },
                 close: @escaping () -> Void,
                 overflowCount: @escaping () -> Event.Count = { .zero }
@@ -66,6 +77,7 @@
                 self._wait = wait
                 self._register = register
                 self._unregister = unregister
+                self._provide = provide
                 self._entries = entries
                 self._close = close
                 self._overflowCount = overflowCount

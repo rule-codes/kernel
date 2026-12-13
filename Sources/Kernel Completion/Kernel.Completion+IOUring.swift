@@ -7,6 +7,12 @@
     import Kernel_Event
     @_spi(Syscall) import Linux_Kernel
 
+    #if canImport(Glibc)
+        import Glibc
+    #elseif canImport(Musl)
+        import Musl
+    #endif
+
     extension POSIX.Kernel.Completion.Error {
         fileprivate init(_ uringError: Linux.Kernel.IO.Uring.Error) {
             switch uringError {
@@ -59,6 +65,13 @@
 
         fileprivate init(_ group: POSIX.Kernel.Completion.Buffer.Group) {
             self.init(rawValue: group.underlying)
+        }
+    }
+
+    extension POSIX.Kernel.Completion.Buffer.Provided.Index {
+
+        fileprivate init(_ index: Linux.Kernel.IO.Uring.Buffer.Index) {
+            self.init(_unchecked: index.rawValue)
         }
     }
 
@@ -441,6 +454,91 @@
         }
     }
 
+    @safe
+    private final class Provision {
+        private var ring: Linux.Kernel.IO.Uring.Buffer.Ring
+        let base: UnsafeMutableRawPointer
+        let size: Int
+
+        init(
+            ring: consuming Linux.Kernel.IO.Uring.Buffer.Ring,
+            base: UnsafeMutableRawPointer,
+            size: Int
+        ) {
+            self.ring = ring
+            unsafe self.base = base
+            self.size = size
+        }
+
+        deinit {
+            unsafe base.deallocate()
+        }
+    }
+
+    extension UringState {
+
+        func provide(
+            group: POSIX.Kernel.Completion.Buffer.Group,
+            count: Memory.Pool.Count,
+            size: Memory.Address.Count
+        ) throws(POSIX.Kernel.Completion.Error) -> POSIX.Kernel.Completion.Buffer.Supply.Ring {
+            let entries = Int(bitPattern: count)
+            let length = Int(bitPattern: size)
+            guard
+                entries <= Int(UInt16.max),
+                let ringCount = Linux.Kernel.IO.Uring.Buffer.Ring.Count(UInt16(truncatingIfNeeded: entries)),
+                length > 0,
+                length <= Int(UInt32.max)
+            else {
+                throw .platform(.EINVAL)
+            }
+            let (bytes, overflow) = entries.multipliedReportingOverflow(by: length)
+            guard !overflow else { throw .platform(.EINVAL) }
+
+            let ring: Linux.Kernel.IO.Uring.Buffer.Ring
+            do throws(Linux.Kernel.IO.Uring.Error) {
+                ring = try Linux.Kernel.IO.Uring.Buffer.Ring(entries: ringCount)
+            } catch {
+                throw POSIX.Kernel.Completion.Error(error)
+            }
+            let alignment = Int(bitPattern: Memory.Page.size)
+            let base = UnsafeMutableRawPointer.allocate(byteCount: bytes, alignment: alignment)
+            let provision = unsafe Provision(ring: ring, base: base, size: length)
+            for index in 0..<entries {
+                provision.offer(UInt16(truncatingIfNeeded: index))
+            }
+            provision.publish()
+
+            let uringGroup = Linux.Kernel.IO.Uring.Buffer.Group(group)
+            do throws(Linux.Kernel.IO.Uring.Error) {
+                try provision.register(with: uring, group: uringGroup)
+            } catch {
+                throw POSIX.Kernel.Completion.Error(error)
+            }
+
+            return unsafe POSIX.Kernel.Completion.Buffer.Supply.Ring(
+                base: Memory.Address(base),
+                size: size,
+                count: count,
+                exhausted: POSIX.Kernel.Completion.Event.Result(rawValue: -ENOBUFS),
+                recycle: { index in
+                    provision.offer(index.underlying)
+                    provision.publish()
+                },
+                end: { [weak self] in
+                    self?.unprovide(uringGroup)
+                }
+            )
+        }
+
+        private func unprovide(_ group: Linux.Kernel.IO.Uring.Buffer.Group) {
+            do throws(Linux.Kernel.IO.Uring.Error) {
+                try uring.unregister(group: group)
+            } catch {
+            }
+        }
+    }
+
     extension UringState {
 
         private func armWakeup() {
@@ -629,6 +727,7 @@
             let event = POSIX.Kernel.Completion.Event(
                 token: cqe.data.retag(POSIX.Kernel.Completion.self),
                 result: POSIX.Kernel.Completion.Event.Result(rawValue: rawResult),
+                buffer: cqe.buffer.index.map(POSIX.Kernel.Completion.Buffer.Provided.Index.init),
                 flags: POSIX.Kernel.Completion.Event.Options(cqe.flags)
             )
 
@@ -662,6 +761,7 @@
                 POSIX.Kernel.Completion.Event(
                     token: event.token,
                     result: event.result,
+                    buffer: event.buffer,
                     flags: event.flags.union(.timeout)
                 )
             )
@@ -723,6 +823,10 @@
                     try state.register(base: base, stride: stride, count: count)
                 },
                 unregister: { state.unregister() },
+                provide: {
+                    (group: Buffer.Group, count: Memory.Pool.Count, size: Memory.Address.Count) throws(Error) -> Buffer.Supply.Ring in
+                    try state.provide(group: group, count: count, size: size)
+                },
                 entries: { state.entries },
                 close: {
                     state.teardown()
@@ -773,6 +877,29 @@
 
         func pointer(at slot: POSIX.Kernel.Completion.Buffer.Registered.Slot) -> UnsafeMutableRawPointer {
             unsafe UnsafeMutableRawPointer(base).advanced(by: Int(bitPattern: slot) * stride)
+        }
+    }
+
+    extension Provision {
+
+        func offer(_ index: UInt16) {
+            // SAFETY: `index` is below the supply's count, so the buffer lies inside the allocation of `count * size` bytes.
+            unsafe ring.add(
+                address: base.advanced(by: Int(index) * size),
+                length: Linux.Kernel.IO.Uring.Length(UInt32(size)),
+                index: Linux.Kernel.IO.Uring.Buffer.Index(index)
+            )
+        }
+
+        func publish() {
+            ring.advance()
+        }
+
+        func register(
+            with uring: borrowing Linux.Kernel.IO.Uring,
+            group: Linux.Kernel.IO.Uring.Buffer.Group
+        ) throws(Linux.Kernel.IO.Uring.Error) {
+            try uring.register(ring, group: group)
         }
     }
 

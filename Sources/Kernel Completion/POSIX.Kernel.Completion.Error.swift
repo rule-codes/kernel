@@ -11,6 +11,8 @@
 
             case invalidSlot
 
+            case exhausted
+
             case unsupportedPlatform
         }
     }

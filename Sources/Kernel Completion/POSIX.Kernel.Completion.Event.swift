@@ -9,14 +9,18 @@
 
             public let flags: POSIX.Kernel.Completion.Event.Options
 
+            public let buffer: POSIX.Kernel.Completion.Buffer.Provided.Index?
+
             public init(
                 token: POSIX.Kernel.Completion.Token,
                 result: POSIX.Kernel.Completion.Event.Result,
+                buffer: POSIX.Kernel.Completion.Buffer.Provided.Index? = nil,
                 flags: POSIX.Kernel.Completion.Event.Options = []
             ) {
                 self.token = token
                 self.result = result
                 self.flags = flags
+                self.buffer = buffer
             }
         }
     }
