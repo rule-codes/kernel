@@ -1,4 +1,5 @@
 #if !os(Windows)
+    public import Clock
     public import Tagged
 
     #if canImport(Darwin) || canImport(Glibc) || canImport(Musl)
@@ -56,6 +57,15 @@
         ) -> Event.Count {
             driver._drain(visitor)
         }
+
+        public func wait(
+            until deadline: Clock.Continuous.Deadline = .never,
+            _ visitor: (Event) -> Void
+        ) throws(Error) -> Wait.End {
+            try driver._wait(deadline, visitor)
+        }
+
+        package var entries: UInt64 { driver._entries() }
 
         public var overflowCount: Event.Count { driver._overflowCount() }
 

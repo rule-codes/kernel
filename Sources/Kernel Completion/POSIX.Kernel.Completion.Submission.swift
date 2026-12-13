@@ -11,21 +11,22 @@
 
             public var bufferGroup: Buffer.Group
 
+            public var timeout: Swift.Duration?
+
             public init(
                 opcode: Opcode,
                 token: Token,
                 bufferGroup: Buffer.Group = .none,
+                timeout: Swift.Duration? = nil,
                 flags: Options = []
             ) {
                 self.token = token
                 self.opcode = opcode
                 self.flags = flags
                 self.bufferGroup = bufferGroup
+                self.timeout = timeout
             }
         }
-    }
-
-    extension POSIX.Kernel.Completion.Submission {
     }
 
     extension POSIX.Kernel.Completion.Submission {

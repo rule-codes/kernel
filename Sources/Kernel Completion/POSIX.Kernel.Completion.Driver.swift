@@ -3,6 +3,8 @@
         public import POSIX_Kernel_Descriptor
     #endif
 
+    public import Clock
+
     extension POSIX.Kernel.Completion {
 
         public struct Driver: ~Copyable {
@@ -20,6 +22,14 @@
                     (POSIX.Kernel.Completion.Event) -> Void
                 ) -> Event.Count
 
+            package let _wait:
+                (
+                    Clock.Continuous.Deadline,
+                    (POSIX.Kernel.Completion.Event) -> Void
+                ) throws(POSIX.Kernel.Completion.Error) -> Wait.End
+
+            package let _entries: () -> UInt64
+
             package let _close: () -> Void
 
             package let _overflowCount: () -> Event.Count
@@ -29,12 +39,17 @@
                     @escaping (POSIX.Kernel.Completion.Submission, borrowing POSIX.Kernel.Descriptor) throws(POSIX.Kernel.Completion.Error) -> Void,
                 flush: @escaping () throws(POSIX.Kernel.Completion.Error) -> Submission.Count,
                 drain: @escaping ((POSIX.Kernel.Completion.Event) -> Void) -> Event.Count,
+                wait:
+                    @escaping (Clock.Continuous.Deadline, (POSIX.Kernel.Completion.Event) -> Void) throws(POSIX.Kernel.Completion.Error) -> Wait.End,
+                entries: @escaping () -> UInt64 = { 0 },
                 close: @escaping () -> Void,
                 overflowCount: @escaping () -> Event.Count = { .zero }
             ) {
                 self._submit = submit
                 self._flush = flush
                 self._drain = drain
+                self._wait = wait
+                self._entries = entries
                 self._close = close
                 self._overflowCount = overflowCount
             }

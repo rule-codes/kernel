@@ -2,8 +2,9 @@
 
     import Kernel_Core
 
+    import Clock
     import Kernel_Event
-    import Linux_Kernel
+    @_spi(Syscall) import Linux_Kernel
 
     extension POSIX.Kernel.Completion.Error {
         fileprivate init(_ uringError: Linux.Kernel.IO.Uring.Error) {
@@ -38,7 +39,7 @@
     extension POSIX.Kernel.Completion.Event.Options {
 
         fileprivate init(_ options: Linux.Kernel.IO.Uring.Completion.Queue.Entry.Options) {
-            self.init(rawValue: options.rawValue)
+            self = options.contains(.more) ? .more : []
         }
     }
 
@@ -71,37 +72,150 @@
         }
     }
 
+    extension Linux.Kernel.Time.Specification {
+
+        fileprivate static let never = Self(seconds: 1 << 40, nanoseconds: 0)
+
+        fileprivate init(_ duration: Swift.Duration) {
+            guard duration > .zero else {
+                self.init(seconds: 0, nanoseconds: 0)
+                return
+            }
+            let (seconds, attoseconds) = duration.components
+            self.init(seconds: seconds, nanoseconds: attoseconds / 1_000_000_000)
+        }
+    }
+
+    private enum Reserved {
+    }
+
+    private final class WakeupSource: Sendable {
+        let descriptor: Linux.Kernel.Event.Descriptor
+
+        init(descriptor: consuming Linux.Kernel.Event.Descriptor) {
+            self.descriptor = descriptor
+        }
+    }
+
+    private struct Link {
+        var fired: Bool?
+        var held: POSIX.Kernel.Completion.Event?
+    }
+
+    private struct Tally {
+        var end: POSIX.Kernel.Completion.Wait.End = []
+        var delivered: UInt = 0
+        var fires = 0
+        var failedUpdates = 0
+        var failure: POSIX.Kernel.Completion.Error?
+    }
+
+    @safe
     private final class UringState {
         private var uring: Linux.Kernel.IO.Uring
         private let cqCapacity: Linux.Kernel.IO.Uring.Completion.Count
+        private let sqCapacity: UInt32
+        private let wakeupSource: WakeupSource
+
+        private let deadlineTime: UnsafeMutablePointer<Linux.Kernel.Time.Specification>
+        private let linkTimes: UnsafeMutablePointer<Linux.Kernel.Time.Specification>
+
+        private var wakeupArmed = false
+        private var armed: Linux.Kernel.Time.Specification?
+        private var staleFires = 0
+
+        private var linkTimesUsed = 0
+        private var linkCounter: UInt64 = 0
+        private var links: [UInt64: POSIX.Kernel.Completion.Token] = [:]
+        private var awaiting: [POSIX.Kernel.Completion.Token: Link] = [:]
+
+        private var queued: UInt32 = 0
+        private var unsubmitted: UInt32 = 0
+        private(set) var entries: UInt64 = 0
 
         init(
             uring: consuming Linux.Kernel.IO.Uring,
-            cqCapacity: Linux.Kernel.IO.Uring.Completion.Count
+            cqCapacity: Linux.Kernel.IO.Uring.Completion.Count,
+            sqCapacity: UInt32,
+            wakeupSource: WakeupSource
         ) {
             self.uring = consume uring
             self.cqCapacity = cqCapacity
+            self.sqCapacity = sqCapacity
+            self.wakeupSource = wakeupSource
+            unsafe self.deadlineTime = .allocate(capacity: 1)
+            unsafe self.linkTimes = .allocate(capacity: Int(sqCapacity))
+        }
+
+        deinit {
+            unsafe deadlineTime.deallocate()
+            unsafe linkTimes.deallocate()
         }
     }
 
     extension UringState {
 
+        private func hasRoom(for count: UInt32) -> Bool {
+            let used = unsubmitted + UInt32(uring.pending)
+            return used + count + Reserved.slots <= sqCapacity
+        }
+
         func enqueue(
             _ submission: POSIX.Kernel.Completion.Submission,
             target: borrowing POSIX.Kernel.Descriptor
         ) throws(POSIX.Kernel.Completion.Error) {
-            try Self.enqueue(into: &uring, submission, target: target)
-        }
-
-        private static func enqueue(
-            into uring: inout Linux.Kernel.IO.Uring,
-            _ submission: POSIX.Kernel.Completion.Submission,
-            target: borrowing POSIX.Kernel.Descriptor
-        ) throws(POSIX.Kernel.Completion.Error) {
-            guard uring.hasCapacity else {
+            precondition(
+                submission.token.underlying < Reserved.floor,
+                "A completion token with its highest bit set is the driver's own"
+            )
+            guard hasRoom(for: submission.timeout == nil ? 1 : 2) else {
                 throw .submissionQueueFull
             }
 
+            Self.prepare(into: &uring, submission, target: target)
+
+            if submission.flags.contains(.drain) {
+                uring.next.entry.flags.insert(.ioDrain)
+            }
+            if submission.flags.contains(.fixedFile) {
+                uring.next.entry.flags.insert(.fixedFile)
+            }
+            if submission.flags.contains(.bufferSelect) {
+                uring.next.entry.flags.insert(.bufferSelect)
+            }
+            if submission.flags.contains(.linked) || submission.timeout != nil {
+                uring.next.entry.flags.insert(.ioLink)
+            }
+            uring.advance()
+            queued += 1
+
+            guard let timeout = submission.timeout else { return }
+
+            let time = unsafe linkTimes + linkTimesUsed
+            linkTimesUsed += 1
+            unsafe time.pointee = Linux.Kernel.Time.Specification(timeout)
+
+            linkCounter &+= 1
+            let id = Reserved.floor | (linkCounter & (Reserved.floor >> 1 - 1))
+            links[id] = submission.token
+            awaiting[submission.token] = Link()
+
+            unsafe uring.next.entry.timeout(
+                link: UnsafePointer(time),
+                clock: .boottime,
+                data: Linux.Kernel.IO.Uring.Operation.Data(_unchecked: id)
+            )
+            if submission.flags.contains(.linked) {
+                uring.next.entry.flags.insert(.ioLink)
+            }
+            uring.advance()
+        }
+
+        private static func prepare(
+            into uring: inout Linux.Kernel.IO.Uring,
+            _ submission: POSIX.Kernel.Completion.Submission,
+            target: borrowing POSIX.Kernel.Descriptor
+        ) {
             let data = Linux.Kernel.IO.Uring.Operation.Data(submission.token)
             let uringTarget = Linux.Kernel.IO.Uring.Target(descriptor: target)
 
@@ -195,68 +309,233 @@
                 )
             }
 
-            if submission.flags.contains(.linked) {
-                uring.next.entry.flags.insert(.ioLink)
-            }
-            if submission.flags.contains(.drain) {
-                uring.next.entry.flags.insert(.ioDrain)
-            }
-            if submission.flags.contains(.fixedFile) {
-                uring.next.entry.flags.insert(.fixedFile)
-            }
-            if submission.flags.contains(.bufferSelect) {
-                uring.next.entry.flags.insert(.bufferSelect)
+        }
+    }
 
-            }
+    extension UringState {
 
+        private func armWakeup() {
+            guard !wakeupArmed else { return }
+            Self.poll(into: &uring, wakeupSource.descriptor)
             uring.advance()
+            wakeupArmed = true
         }
 
-        func flush() throws(POSIX.Kernel.Completion.Error) -> POSIX.Kernel.Completion.Submission.Count {
-            let flushed = uring.flush()
-            guard flushed > .zero else { return .zero }
+        private static func poll(
+            into uring: inout Linux.Kernel.IO.Uring,
+            _ wakeup: borrowing Linux.Kernel.Event.Descriptor
+        ) {
+            let target = Linux.Kernel.IO.Uring.Target(descriptor: wakeup.descriptor)
+            uring.next.entry.poll(
+                target: target,
+                events: Linux.Kernel.Event.Poll.Events(interest: .read),
+                delivery: .multishot,
+                trigger: .edge,
+                data: Reserved.wakeup
+            )
+        }
 
-            do throws(Linux.Kernel.IO.Uring.Error) {
-                _ = try uring.enter(
-                    toSubmit: flushed,
-                    minComplete: .zero,
-                    flags: []
+        private func arm(_ deadline: Clock.Continuous.Deadline) {
+            let wanted: Linux.Kernel.Time.Specification
+            if let instant = deadline.instant {
+                wanted = Linux.Kernel.Time.Specification(instant.offset)
+            } else if armed != nil {
+                wanted = .never
+            } else {
+                return
+            }
+            guard armed != wanted else { return }
+
+            unsafe deadlineTime.pointee = wanted
+            if armed == nil {
+                unsafe uring.next.entry.timeout(
+                    deadline: UnsafePointer(deadlineTime),
+                    clock: .boottime,
+                    data: Reserved.deadline
                 )
+            } else {
+                unsafe uring.next.entry.timeout(
+                    update: Reserved.deadline,
+                    deadline: UnsafePointer(deadlineTime),
+                    data: Reserved.update
+                )
+                uring.next.entry.flags.insert(.cqeSkipSuccess)
+            }
+            uring.advance()
+            armed = wanted
+        }
+
+        private func publish() -> UInt32 {
+            let flushed = uring.flush()
+            unsubmitted += UInt32(flushed)
+            let submissions = queued
+            queued = 0
+            return submissions
+        }
+
+        private func enter(waiting: Bool) throws(POSIX.Kernel.Completion.Error) {
+            entries += 1
+            do throws(Linux.Kernel.IO.Uring.Error) {
+                let submitted = try uring.enter(
+                    toSubmit: .init(_unchecked: Cardinal(UInt(unsubmitted))),
+                    minComplete: waiting ? .init(_unchecked: Cardinal.one) : .zero,
+                    flags: waiting ? .getEvents : []
+                )
+                unsubmitted -= min(unsubmitted, UInt32(submitted))
+                if unsubmitted == 0 { linkTimesUsed = 0 }
             } catch {
+                if case .interrupted = error, waiting { return }
                 throw POSIX.Kernel.Completion.Error(error)
             }
+        }
+    }
 
-            return flushed.retag(POSIX.Kernel.Completion.Submission.self)
+    extension UringState {
+
+        func flush() throws(POSIX.Kernel.Completion.Error) -> POSIX.Kernel.Completion.Submission.Count {
+            armWakeup()
+            let submissions = publish()
+            guard unsubmitted > 0 else { return .zero }
+            try enter(waiting: false)
+            return .init(_unchecked: Cardinal(UInt(submissions)))
         }
 
         func drain(
             _ visitor: (POSIX.Kernel.Completion.Event) -> Void
         ) -> POSIX.Kernel.Completion.Event.Count {
-            let l1Count = uring.drain(limit: cqCapacity) { cqe in
+            .init(_unchecked: Cardinal(collect(visitor).delivered))
+        }
 
-                let rawResult: Int32
-                if cqe.isSuccess {
-                    guard let transferred = cqe.bytes.transferred else {
-                        preconditionFailure("A successful completion carries a transferred byte count")
-                    }
-                    rawResult = Int32(transferred)
-                } else {
-                    guard let posix = cqe.errorCode?.posix else {
-                        preconditionFailure("A failed completion carries a POSIX error code")
-                    }
-                    rawResult = -posix
-                }
-
-                visitor(
-                    POSIX.Kernel.Completion.Event(
-                        token: cqe.data.retag(POSIX.Kernel.Completion.self),
-                        result: POSIX.Kernel.Completion.Event.Result(rawValue: rawResult),
-
-                        flags: POSIX.Kernel.Completion.Event.Options(cqe.flags)
-                    )
-                )
+        func wait(
+            until deadline: Clock.Continuous.Deadline,
+            _ visitor: (POSIX.Kernel.Completion.Event) -> Void
+        ) throws(POSIX.Kernel.Completion.Error) -> POSIX.Kernel.Completion.Wait.End {
+            while true {
+                armWakeup()
+                arm(deadline)
+                _ = publish()
+                try enter(waiting: true)
+                let tally = collect(visitor)
+                if !tally.end.isEmpty { return tally.end }
+                if let failure = tally.failure { throw failure }
             }
-            return l1Count.retag(POSIX.Kernel.Completion.Event.self)
+        }
+
+        private func collect(_ visitor: (POSIX.Kernel.Completion.Event) -> Void) -> Tally {
+            var tally = Tally()
+            _ = uring.drain(limit: cqCapacity) { cqe in
+                self.take(cqe, into: &tally, visitor)
+            }
+
+            if tally.failedUpdates > 0 {
+                staleFires += tally.failedUpdates
+                armed = nil
+            }
+            let stale = min(staleFires, tally.fires)
+            staleFires -= stale
+            if tally.fires > stale {
+                armed = nil
+                tally.end.insert(.deadline)
+            }
+            if tally.delivered > 0 {
+                tally.end.insert(.completions)
+            }
+            return tally
+        }
+
+        private func take(
+            _ cqe: Linux.Kernel.IO.Uring.Completion.Queue.Entry,
+            into tally: inout Tally,
+            _ visitor: (POSIX.Kernel.Completion.Event) -> Void
+        ) {
+            let failure = cqe.errorCode
+
+            guard cqe.data.underlying < Reserved.floor else {
+                switch cqe.data {
+                case Reserved.wakeup:
+                    tally.end.insert(.wakeup)
+                    if !cqe.flags.contains(.more) { wakeupArmed = false }
+
+                case Reserved.deadline:
+                    if cqe.isExpired {
+                        tally.fires += 1
+                    } else if let failure, !cqe.isCancelled {
+                        armed = nil
+                        tally.failure = .platform(failure)
+                    }
+
+                case Reserved.update:
+                    if failure == .ENOENT {
+                        tally.failedUpdates += 1
+                    } else if let failure {
+                        tally.failure = .platform(failure)
+                    }
+
+                default:
+                    guard let token = links.removeValue(forKey: cqe.data.underlying) else { return }
+                    guard var link = awaiting[token] else { return }
+                    link.fired = cqe.isExpired
+                    if let held = link.held {
+                        awaiting[token] = nil
+                        deliver(held, of: link, into: &tally, visitor)
+                    } else {
+                        awaiting[token] = link
+                    }
+                }
+                return
+            }
+
+            let rawResult: Int32
+            if let failure {
+                guard let posix = failure.posix else {
+                    preconditionFailure("A failed completion carries a POSIX error code")
+                }
+                rawResult = -posix
+            } else {
+                guard let transferred = cqe.bytes.transferred else {
+                    preconditionFailure("A successful completion carries a transferred byte count")
+                }
+                rawResult = Int32(transferred)
+            }
+            let event = POSIX.Kernel.Completion.Event(
+                token: cqe.data.retag(POSIX.Kernel.Completion.self),
+                result: POSIX.Kernel.Completion.Event.Result(rawValue: rawResult),
+                flags: POSIX.Kernel.Completion.Event.Options(cqe.flags)
+            )
+
+            guard !awaiting.isEmpty, var link = awaiting[event.token] else {
+                tally.delivered += 1
+                visitor(event)
+                return
+            }
+            if cqe.isCancelled, link.fired == nil {
+                link.held = event
+                awaiting[event.token] = link
+                return
+            }
+            if !event.flags.contains(.more) { awaiting[event.token] = nil }
+            if !cqe.isCancelled { link.fired = false }
+            deliver(event, of: link, into: &tally, visitor)
+        }
+
+        private func deliver(
+            _ event: POSIX.Kernel.Completion.Event,
+            of link: Link,
+            into tally: inout Tally,
+            _ visitor: (POSIX.Kernel.Completion.Event) -> Void
+        ) {
+            tally.delivered += 1
+            guard link.fired == true else {
+                visitor(event)
+                return
+            }
+            visitor(
+                POSIX.Kernel.Completion.Event(
+                    token: event.token,
+                    result: event.result,
+                    flags: event.flags.union(.timeout)
+                )
+            )
         }
 
         func teardown() {
@@ -280,12 +559,20 @@
                 throw Error(error)
             }
 
-            let wakeup = POSIX.Kernel.Wakeup.Channel(signal: wakeupResult.signal)
+            let wakeupSource: WakeupSource
+            do throws(Linux.Kernel.Event.Descriptor.Error) {
+                wakeupSource = WakeupSource(descriptor: try .create(flags: .cloexec))
+            } catch {
+                throw .platform(.EINVAL)
+            }
+            let wakeup = POSIX.Kernel.Wakeup.Channel(signal: { wakeupSource.descriptor.signal() })
             let eventfd = wakeupResult.eventfd()
 
             let state = UringState(
                 uring: consume ring,
-                cqCapacity: params.cqEntries
+                cqCapacity: params.cqEntries,
+                sqCapacity: UInt32(params.sqEntries),
+                wakeupSource: wakeupSource
             )
 
             let driver = Driver(
@@ -299,6 +586,10 @@
                 drain: { (visitor: (Event) -> Void) -> Event.Count in
                     state.drain(visitor)
                 },
+                wait: { (deadline: Clock.Continuous.Deadline, visitor: (Event) -> Void) throws(Error) -> Wait.End in
+                    try state.wait(until: deadline, visitor)
+                },
+                entries: { state.entries },
                 close: {
                     state.teardown()
                 },
@@ -328,6 +619,19 @@
                 throw Error(error)
             }
         }
+    }
+
+    extension Reserved {
+
+        static let floor: UInt64 = 1 << 63
+
+        static let wakeup = Linux.Kernel.IO.Uring.Operation.Data(_unchecked: UInt64.max)
+
+        static let deadline = Linux.Kernel.IO.Uring.Operation.Data(_unchecked: UInt64.max - 1)
+
+        static let update = Linux.Kernel.IO.Uring.Operation.Data(_unchecked: UInt64.max - 2)
+
+        static let slots: UInt32 = 2
     }
 
 #endif

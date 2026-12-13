@@ -13,5 +13,7 @@
     extension POSIX.Kernel.Completion.Event.Options {
 
         public static let more = Self(rawValue: 1 << 0)
+
+        public static let timeout = Self(rawValue: 1 << 1)
     }
 #endif
