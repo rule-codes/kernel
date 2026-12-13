@@ -34,6 +34,7 @@
 
             func receive() -> Int {
                 do {
+                    let byte = self.byte
                     _ = try POSIX.Kernel.Socket.Send.send(client, from: byte.span)
                     try completion.submit(
                         .init(
