@@ -204,23 +204,16 @@
                     for i in 0..<write {
                         let event = buffer[i]
                         if event.interest == .timer { continue }
-                        guard var entry = shared.registry.remove(forKey: event.id) else {
-                            continue
-                        }
-                        guard entry.trigger == .oneShot else {
-                            shared.registry.insert(key: event.id, value: consume entry)
-                            continue
-                        }
-                        let residual = entry.armedInterest.subtracting(event.interest)
-                        entry.armedInterest = residual
-                        if !residual.isEmpty {
-
+                        _ = shared.registry.modify(forKey: event.id) { (entry: inout Registration) in
+                            guard entry.trigger == .oneShot else { return }
+                            let residual = entry.armedInterest.subtracting(event.interest)
+                            entry.armedInterest = residual
+                            guard !residual.isEmpty else { return }
                             do throws(Error) {
                                 try arm(entry.descriptor, event.id, residual)
                             } catch {
                             }
                         }
-                        shared.registry.insert(key: event.id, value: consume entry)
                     }
 
                     return write
