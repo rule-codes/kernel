@@ -14,6 +14,10 @@
                 (consuming POSIX.Kernel.Descriptor, POSIX.Kernel.Event.Interest, POSIX.Kernel.Event.Trigger)
                     throws(Error) -> POSIX.Kernel.Event.ID
 
+            package let _attach: (borrowing POSIX.Kernel.Descriptor, POSIX.Kernel.Event.Interest) throws(Error) -> POSIX.Kernel.Event.ID
+
+            package let _detach: (POSIX.Kernel.Event.ID, borrowing POSIX.Kernel.Descriptor) throws(Error) -> Void
+
             package let _modify: (POSIX.Kernel.Event.ID, POSIX.Kernel.Event.Interest) throws(Error) -> Void
 
             package let _deregister: (POSIX.Kernel.Event.ID) throws(Error) -> Void
@@ -95,6 +99,33 @@
                     return id
                 }
 
+                self._attach = {
+                    (
+                        descriptor: borrowing POSIX.Kernel.Descriptor,
+                        interest: POSIX.Kernel.Event.Interest
+                    ) throws(Error) -> POSIX.Kernel.Event.ID in
+
+                    shared.nextID = shared.nextID.map { $0 &+ 1 }
+                    let id = shared.nextID
+
+                    try add(descriptor, id, interest, .edge)
+
+                    shared.registry.insert(
+                        key: id,
+                        value: Registration(descriptor: .invalid, interest: interest, trigger: .edge, isLent: true)
+                    )
+
+                    return id
+                }
+
+                self._detach = {
+                    (id: POSIX.Kernel.Event.ID, descriptor: borrowing POSIX.Kernel.Descriptor) throws(Error) in
+
+                    guard let removed = shared.registry.remove(forKey: id) else { return }
+
+                    try remove(descriptor, id, removed.interest)
+                }
+
                 self._modify = {
                     (id: POSIX.Kernel.Event.ID, newInterest: POSIX.Kernel.Event.Interest) throws(Error) in
 
@@ -119,6 +150,10 @@
                         return
                     }
                     guard let removed = shared.registry.remove(forKey: id) else { return }
+                    guard !removed.isLent else {
+                        shared.registry.insert(key: id, value: consume removed)
+                        throw Error.invalidDescriptor
+                    }
 
                     try remove(removed.descriptor, id, removed.interest)
                 }

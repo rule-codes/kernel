@@ -22,6 +22,20 @@
             try driver._register(descriptor, interest, trigger)
         }
 
+        public func register(
+            lent descriptor: borrowing POSIX.Kernel.Descriptor,
+            interest: POSIX.Kernel.Event.Interest
+        ) throws(POSIX.Kernel.Event.Driver.Error) -> POSIX.Kernel.Event.ID {
+            try driver._attach(descriptor, interest)
+        }
+
+        public func deregister(
+            id: POSIX.Kernel.Event.ID,
+            lent descriptor: borrowing POSIX.Kernel.Descriptor
+        ) throws(POSIX.Kernel.Event.Driver.Error) {
+            try driver._detach(id, descriptor)
+        }
+
         public func modify(
             id: POSIX.Kernel.Event.ID,
             interest: POSIX.Kernel.Event.Interest

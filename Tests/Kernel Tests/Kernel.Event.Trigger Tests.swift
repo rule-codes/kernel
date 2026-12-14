@@ -112,4 +112,34 @@
         }
     }
 
+    extension Kernel.Event.Trigger.Test.Integration {
+
+        @Test
+        func `a lent registration reports edges and ends while its descriptor stays open`() throws {
+            let sockets = try Kernel.Event.Trigger.Test.Sockets()
+            let source = try Kernel.Event.Source.platform()
+
+            let id = try source.register(lent: sockets.near, interest: [.read, .write])
+            let writable = try Kernel.Event.Trigger.Test.poll(source, for: id, within: 2000)
+            #expect(writable?.contains(.write) == true)
+
+            Kernel.Event.Test.write(sockets.far)
+            let readable = try Kernel.Event.Trigger.Test.poll(source, for: id, within: 2000)
+            #expect(readable?.contains(.read) == true)
+            Kernel.Event.Test.drain(sockets.near)
+
+            try source.deregister(id: id, lent: sockets.near)
+            Kernel.Event.Test.write(sockets.far)
+            let ended = try Kernel.Event.Trigger.Test.poll(source, for: id, within: 50)
+            #expect(ended == nil)
+
+            let again = try source.register(lent: sockets.near, interest: .read)
+            let ready = try Kernel.Event.Trigger.Test.poll(source, for: again, within: 2000)
+            #expect(ready == .read)
+            try source.deregister(id: again, lent: sockets.near)
+
+            source.close()
+        }
+    }
+
 #endif

@@ -3,7 +3,7 @@
     import Kernel_Test_Support
     import Testing
 
-    @testable import Kernel
+    @_spi(Syscall) @testable import Kernel
 
     extension Kernel.Event.Driver {
         @Suite(
@@ -280,6 +280,44 @@
             try driver._modify(id, [.read, .write])
 
             #expect(triggers == [.edge])
+
+            driver._close()
+        }
+    }
+
+    extension Kernel.Event.Driver.Test.Unit {
+
+        @Test
+        func `a lent registration uses the caller's descriptor and is removed with it`() throws {
+            let pipe = try Kernel.Pipe.pipe()
+            var added: [Int32] = []
+            var removed: [Int32] = []
+            var triggers: [Kernel.Event.Trigger] = []
+            var arms = 0
+
+            let driver = Kernel.Event.Driver(
+                add: { fd, _, _, trigger in
+                    added.append(fd._rawValue)
+                    triggers.append(trigger)
+                },
+                modify: { _, _, _, _, _ in },
+                remove: { fd, _, _ in removed.append(fd._rawValue) },
+                arm: { _, _, _ in arms += 1 },
+                poll: { _, _ in 0 },
+                close: {}
+            )
+
+            let id = try driver._attach(pipe.read, [.read, .write])
+            try driver._arm(id, .read)
+            #expect(throws: Kernel.Event.Driver.Error.invalidDescriptor) {
+                try driver._deregister(id)
+            }
+            try driver._detach(id, pipe.read)
+
+            #expect(added == [pipe.read._rawValue])
+            #expect(triggers == [.edge])
+            #expect(arms == 0)
+            #expect(removed == [pipe.read._rawValue])
 
             driver._close()
         }
