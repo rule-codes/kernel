@@ -76,3 +76,24 @@
         }
     }
 #endif
+
+#if os(Windows)
+    import Kernel
+    import Kernel_Thread
+    import Testing
+
+    @Suite struct `Count Tests` {
+        @Suite struct Unit {}
+    }
+
+    extension `Count Tests`.Unit {
+        typealias Count = Kernel.Thread.Count
+
+        @Test
+        func `the available count is between 1 and the processors online`() {
+            let available = Int(Count.available)
+            #expect(available >= 1)
+            #expect(available <= Int(CPU.Logical.count))
+        }
+    }
+#endif
