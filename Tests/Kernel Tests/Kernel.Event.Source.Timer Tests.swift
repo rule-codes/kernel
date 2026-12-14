@@ -5,7 +5,7 @@ import Testing
 
 #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS) || os(Linux)
 
-    extension Kernel.Event.Source.Test {
+    extension POSIX.Kernel.Event.Source.Test {
         @Suite(
             .disabled(
                 if: Toolchain.hasTaggedMetadataSIGSEGV,
@@ -15,17 +15,17 @@ import Testing
         struct Timer {}
     }
 
-    extension Kernel.Event.Source.Test.Timer {
+    extension POSIX.Kernel.Event.Source.Test.Timer {
 
         static func instant(after duration: Duration) -> Clock.Continuous.Instant {
             Clock.Continuous.Instant(offset: Clock.Continuous.now.offset + duration)
         }
 
         static func next(
-            _ source: borrowing Kernel.Event.Source,
+            _ source: borrowing POSIX.Kernel.Event.Source,
             before deadline: Clock.Continuous.Instant
-        ) throws(Kernel.Event.Driver.Error) -> Kernel.Event? {
-            var events = [Kernel.Event](repeating: .empty, count: 4)
+        ) throws(POSIX.Kernel.Event.Driver.Error) -> POSIX.Kernel.Event? {
+            var events = [POSIX.Kernel.Event](repeating: .empty, count: 4)
             while Clock.Continuous.now < deadline {
                 let count = try source.poll(deadline: .at(deadline), into: &events)
                 if count > 0 { return events[0] }
@@ -34,7 +34,7 @@ import Testing
         }
 
         @Test func `a timer fires at its instant on the continuous clock`() throws {
-            let source = try Kernel.Event.Source.platform()
+            let source = try POSIX.Kernel.Event.Source.platform()
             let id = try source.timer()
             let instant = Self.instant(after: .milliseconds(50))
             try source.arm(id: id, at: instant)
@@ -48,7 +48,7 @@ import Testing
         }
 
         @Test func `a timer fires once for each arm`() throws {
-            let source = try Kernel.Event.Source.platform()
+            let source = try POSIX.Kernel.Event.Source.platform()
             let id = try source.timer()
             try source.arm(id: id, at: Self.instant(after: .milliseconds(10)))
             #expect(try Self.next(source, before: Self.instant(after: .seconds(5)))?.id == id)
@@ -60,7 +60,7 @@ import Testing
         }
 
         @Test func `an armed timer moves to its new instant`() throws {
-            let source = try Kernel.Event.Source.platform()
+            let source = try POSIX.Kernel.Event.Source.platform()
             let id = try source.timer()
             try source.arm(id: id, at: Self.instant(after: .milliseconds(50)))
             let moved = Self.instant(after: .milliseconds(400))
@@ -75,7 +75,7 @@ import Testing
         }
 
         @Test func `a timer moved earlier fires at its new instant`() throws {
-            let source = try Kernel.Event.Source.platform()
+            let source = try POSIX.Kernel.Event.Source.platform()
             let id = try source.timer()
             try source.arm(id: id, at: Self.instant(after: .seconds(60)))
             try source.arm(id: id, at: Self.instant(after: .milliseconds(20)))
@@ -85,20 +85,20 @@ import Testing
         }
 
         @Test func `a removed timer does not fire`() throws {
-            let source = try Kernel.Event.Source.platform()
+            let source = try POSIX.Kernel.Event.Source.platform()
             let id = try source.timer()
             try source.arm(id: id, at: Self.instant(after: .milliseconds(20)))
             try source.deregister(id: id)
 
             #expect(try Self.next(source, before: Self.instant(after: .milliseconds(200))) == nil)
-            #expect(throws: Kernel.Event.Driver.Error.notRegistered) {
+            #expect(throws: POSIX.Kernel.Event.Driver.Error.notRegistered) {
                 try source.arm(id: id, at: Self.instant(after: .milliseconds(20)))
             }
             source.close()
         }
 
         @Test func `a disarmed timer does not fire until it is armed again`() throws {
-            let source = try Kernel.Event.Source.platform()
+            let source = try POSIX.Kernel.Event.Source.platform()
             let id = try source.timer()
             try source.arm(id: id, at: Self.instant(after: .milliseconds(20)))
             try source.disarm(id: id)
@@ -111,7 +111,7 @@ import Testing
         }
 
         @Test func `an instant that has passed fires at the next poll`() throws {
-            let source = try Kernel.Event.Source.platform()
+            let source = try POSIX.Kernel.Event.Source.platform()
             let id = try source.timer()
             try source.arm(id: id, at: Clock.Continuous.Instant(offset: Clock.Continuous.now.offset - .seconds(1)))
 
@@ -120,7 +120,7 @@ import Testing
         }
 
         @Test func `two timers fire in the order of their instants`() throws {
-            let source = try Kernel.Event.Source.platform()
+            let source = try POSIX.Kernel.Event.Source.platform()
             let late = try source.timer()
             let early = try source.timer()
             try source.arm(id: late, at: Self.instant(after: .milliseconds(300)))
@@ -136,11 +136,11 @@ import Testing
 
 #if !os(Windows)
 
-    extension Kernel.Event.Driver.Test.Unit {
+    extension POSIX.Kernel.Event.Driver.Test.Unit {
 
         @Test
         func `a driver without timers refuses a timer`() throws {
-            let driver = Kernel.Event.Driver(
+            let driver = POSIX.Kernel.Event.Driver(
                 add: { _, _, _, _ in },
                 modify: { _, _, _, _, _ in },
                 remove: { _, _, _ in },
@@ -148,7 +148,7 @@ import Testing
                 poll: { _, _ in 0 },
                 close: {}
             )
-            #expect(throws: Kernel.Event.Driver.Error.unsupportedPlatform) {
+            #expect(throws: POSIX.Kernel.Event.Driver.Error.unsupportedPlatform) {
                 try driver._timer()
             }
             driver._close()
@@ -157,20 +157,20 @@ import Testing
         @Test
         func `a timer's event is reported with the interest timer`() throws {
             var armed: [Clock.Continuous.Instant] = []
-            var removed: [Kernel.Event.ID] = []
-            var timerID = Kernel.Event.ID(_unchecked: 0)
+            var removed: [POSIX.Kernel.Event.ID] = []
+            var timerID = POSIX.Kernel.Event.ID(_unchecked: 0)
 
-            let driver = Kernel.Event.Driver(
+            let driver = POSIX.Kernel.Event.Driver(
                 add: { _, _, _, _ in },
                 modify: { _, _, _, _, _ in },
                 remove: { _, _, _ in },
                 arm: { _, _, _ in },
                 poll: { _, output in
-                    output[0] = Kernel.Event(id: timerID, interest: .read)
+                    output[0] = POSIX.Kernel.Event(id: timerID, interest: .read)
                     return 1
                 },
                 close: {},
-                timer: Kernel.Event.Driver.Timer(
+                timer: POSIX.Kernel.Event.Driver.Timer(
                     add: { _ in },
                     arm: { _, instant in armed.append(instant) },
                     disarm: { _ in },
@@ -183,13 +183,13 @@ import Testing
             try driver._schedule(timerID, instant)
             #expect(armed == [instant])
 
-            var buffer = [Kernel.Event](repeating: .empty, count: 1)
+            var buffer = [POSIX.Kernel.Event](repeating: .empty, count: 1)
             #expect(try driver._poll(nil, &buffer) == 1)
-            #expect(buffer[0] == Kernel.Event(id: timerID, interest: .timer))
+            #expect(buffer[0] == POSIX.Kernel.Event(id: timerID, interest: .timer))
 
             try driver._deregister(timerID)
             #expect(removed == [timerID])
-            #expect(throws: Kernel.Event.Driver.Error.notRegistered) {
+            #expect(throws: POSIX.Kernel.Event.Driver.Error.notRegistered) {
                 try driver._schedule(timerID, instant)
             }
             driver._close()

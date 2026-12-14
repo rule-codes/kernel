@@ -36,18 +36,18 @@
     extension `Kernel.Completion.Lifecycle Tests`.`Completion Lifecycle Tests`.`Full Lifecycle` {
         @Test
         func `create submit flush drain close sequence`() throws {
-            var submitLog: [(Kernel.Completion.Submission.Opcode, Kernel.Completion.Token)] = []
+            var submitLog: [(POSIX.Kernel.Completion.Submission.Opcode, POSIX.Kernel.Completion.Token)] = []
             var flushCount = 0
             var closeCount = 0
-            let overflowSentinel: Kernel.Completion.Event.Count = 7
+            let overflowSentinel: POSIX.Kernel.Completion.Event.Count = 7
 
-            let events: [Kernel.Completion.Event] = [
+            let events: [POSIX.Kernel.Completion.Event] = [
                 .init(token: .init(1), result: .init(rawValue: 64), flags: []),
                 .init(token: .init(2), result: .init(rawValue: 128), flags: .more),
                 .init(token: .init(3), result: .init(rawValue: -1), flags: []),
             ]
 
-            let driver = Kernel.Completion.Driver(
+            let driver = POSIX.Kernel.Completion.Driver(
                 submit: { submission, _ in
                     submitLog.append((submission.opcode, submission.token))
                 },
@@ -63,23 +63,23 @@
                 overflowCount: { overflowSentinel }
             )
 
-            let completion = Kernel.Completion(
+            let completion = POSIX.Kernel.Completion(
                 driver: driver,
-                wakeup: Kernel.Wakeup.Channel(signal: {}),
+                wakeup: POSIX.Kernel.Wakeup.Channel(signal: {}),
                 notification: nil,
-                capabilities: Kernel.Completion.Capabilities()
+                capabilities: POSIX.Kernel.Completion.Capabilities()
             )
 
             let address: Memory.Address = 0x1000
-            let sub1 = Kernel.Completion.Submission(
+            let sub1 = POSIX.Kernel.Completion.Submission(
                 opcode: .read(address: address, length: 64, offset: nil),
                 token: 1
             )
-            let sub2 = Kernel.Completion.Submission(
+            let sub2 = POSIX.Kernel.Completion.Submission(
                 opcode: .write(address: address, length: 128, offset: nil),
                 token: 2
             )
-            let sentinel = Kernel.Descriptor.invalid
+            let sentinel = POSIX.Kernel.Descriptor.invalid
             try completion.submit(sub1, target: sentinel)
             try completion.submit(sub2, target: sentinel)
 
@@ -99,7 +99,7 @@
             #expect(flushCount == 1)
             #expect(flushed == 2)
 
-            var received: [(Kernel.Completion.Token, Int32)] = []
+            var received: [(POSIX.Kernel.Completion.Token, Int32)] = []
             let drained = completion.drain { event in
                 let rawValue = event.result.rawValue
                 received.append((event.token, rawValue))
@@ -123,17 +123,17 @@
         @Test
         func `close is called exactly once`() {
             var closeCount = 0
-            let driver = Kernel.Completion.Driver(
+            let driver = POSIX.Kernel.Completion.Driver(
                 submit: { _, _ in },
                 flush: { .zero },
                 drain: { _ in .zero },
                 close: { closeCount += 1 }
             )
-            let completion = Kernel.Completion(
+            let completion = POSIX.Kernel.Completion(
                 driver: driver,
-                wakeup: Kernel.Wakeup.Channel(signal: {}),
+                wakeup: POSIX.Kernel.Wakeup.Channel(signal: {}),
                 notification: nil,
-                capabilities: Kernel.Completion.Capabilities()
+                capabilities: POSIX.Kernel.Completion.Capabilities()
             )
             completion.close()
             #expect(closeCount == 1)
@@ -143,21 +143,21 @@
     extension `Kernel.Completion.Lifecycle Tests`.`Completion Lifecycle Tests`.`Failure Propagation` {
         @Test
         func `submit propagates submissionQueueFull`() throws {
-            let error: Kernel.Completion.Error = .submissionQueueFull
-            let driver = Kernel.Completion.Driver(
-                submit: { _, _ throws(Kernel.Completion.Error) in throw error },
+            let error: POSIX.Kernel.Completion.Error = .submissionQueueFull
+            let driver = POSIX.Kernel.Completion.Driver(
+                submit: { _, _ throws(POSIX.Kernel.Completion.Error) in throw error },
                 flush: { .zero },
                 drain: { _ in .zero },
                 close: {}
             )
-            let completion = Kernel.Completion(
+            let completion = POSIX.Kernel.Completion(
                 driver: driver,
-                wakeup: Kernel.Wakeup.Channel(signal: {}),
+                wakeup: POSIX.Kernel.Wakeup.Channel(signal: {}),
                 notification: nil,
-                capabilities: Kernel.Completion.Capabilities()
+                capabilities: POSIX.Kernel.Completion.Capabilities()
             )
-            let sub = Kernel.Completion.Submission(opcode: .noOperation, token: .zero)
-            #expect(throws: Kernel.Completion.Error.submissionQueueFull) {
+            let sub = POSIX.Kernel.Completion.Submission(opcode: .noOperation, token: .zero)
+            #expect(throws: POSIX.Kernel.Completion.Error.submissionQueueFull) {
                 try completion.submit(sub)
             }
             completion.close()
@@ -166,20 +166,20 @@
         @Test
         func `flush propagates platform error with exact code`() throws {
             let code = Error::Error.Code.posix(28)
-            let error: Kernel.Completion.Error = .platform(code)
-            let driver = Kernel.Completion.Driver(
+            let error: POSIX.Kernel.Completion.Error = .platform(code)
+            let driver = POSIX.Kernel.Completion.Driver(
                 submit: { _, _ in },
-                flush: { () throws(Kernel.Completion.Error) in throw error },
+                flush: { () throws(POSIX.Kernel.Completion.Error) in throw error },
                 drain: { _ in .zero },
                 close: {}
             )
-            let completion = Kernel.Completion(
+            let completion = POSIX.Kernel.Completion(
                 driver: driver,
-                wakeup: Kernel.Wakeup.Channel(signal: {}),
+                wakeup: POSIX.Kernel.Wakeup.Channel(signal: {}),
                 notification: nil,
-                capabilities: Kernel.Completion.Capabilities()
+                capabilities: POSIX.Kernel.Completion.Capabilities()
             )
-            #expect(throws: Kernel.Completion.Error.platform(code)) {
+            #expect(throws: POSIX.Kernel.Completion.Error.platform(code)) {
                 try completion.flush()
             }
             completion.close()
@@ -187,21 +187,21 @@
 
         @Test
         func `submit propagates invalidDescriptor`() throws {
-            let error: Kernel.Completion.Error = .invalidDescriptor
-            let driver = Kernel.Completion.Driver(
-                submit: { _, _ throws(Kernel.Completion.Error) in throw error },
+            let error: POSIX.Kernel.Completion.Error = .invalidDescriptor
+            let driver = POSIX.Kernel.Completion.Driver(
+                submit: { _, _ throws(POSIX.Kernel.Completion.Error) in throw error },
                 flush: { .zero },
                 drain: { _ in .zero },
                 close: {}
             )
-            let completion = Kernel.Completion(
+            let completion = POSIX.Kernel.Completion(
                 driver: driver,
-                wakeup: Kernel.Wakeup.Channel(signal: {}),
+                wakeup: POSIX.Kernel.Wakeup.Channel(signal: {}),
                 notification: nil,
-                capabilities: Kernel.Completion.Capabilities()
+                capabilities: POSIX.Kernel.Completion.Capabilities()
             )
-            let sub = Kernel.Completion.Submission(opcode: .noOperation, token: .zero)
-            #expect(throws: Kernel.Completion.Error.invalidDescriptor) {
+            let sub = POSIX.Kernel.Completion.Submission(opcode: .noOperation, token: .zero)
+            #expect(throws: POSIX.Kernel.Completion.Error.invalidDescriptor) {
                 try completion.submit(sub)
             }
             completion.close()
@@ -212,7 +212,7 @@
         @Test
         func `untargeted submit passes invalid descriptor sentinel`() throws {
             var receivedRawDescriptor: Int32? = nil
-            let driver = Kernel.Completion.Driver(
+            let driver = POSIX.Kernel.Completion.Driver(
                 submit: { _, descriptor in
                     receivedRawDescriptor = descriptor._rawValue
                 },
@@ -220,16 +220,16 @@
                 drain: { _ in .zero },
                 close: {}
             )
-            let completion = Kernel.Completion(
+            let completion = POSIX.Kernel.Completion(
                 driver: driver,
-                wakeup: Kernel.Wakeup.Channel(signal: {}),
+                wakeup: POSIX.Kernel.Wakeup.Channel(signal: {}),
                 notification: nil,
-                capabilities: Kernel.Completion.Capabilities()
+                capabilities: POSIX.Kernel.Completion.Capabilities()
             )
-            let sub = Kernel.Completion.Submission(opcode: .noOperation, token: .zero)
+            let sub = POSIX.Kernel.Completion.Submission(opcode: .noOperation, token: .zero)
             try completion.submit(sub)
 
-            let invalidRaw = Kernel.Descriptor.invalid._rawValue
+            let invalidRaw = POSIX.Kernel.Descriptor.invalid._rawValue
             #expect(receivedRawDescriptor == invalidRaw)
             completion.close()
         }
@@ -238,12 +238,12 @@
     extension `Kernel.Completion.Lifecycle Tests`.`Completion Lifecycle Tests`.`Drain Delivery` {
         @Test
         func `drain delivers events with more flag`() {
-            let event = Kernel.Completion.Event(
+            let event = POSIX.Kernel.Completion.Event(
                 token: .init(10),
                 result: .init(rawValue: 256),
                 flags: .more
             )
-            let driver = Kernel.Completion.Driver(
+            let driver = POSIX.Kernel.Completion.Driver(
                 submit: { _, _ in },
                 flush: { .zero },
                 drain: { visitor in
@@ -252,7 +252,7 @@
                 },
                 close: {}
             )
-            var receivedFlags: Kernel.Completion.Event.Flags?
+            var receivedFlags: POSIX.Kernel.Completion.Event.Flags?
             _ = driver._drain { receivedFlags = $0.flags }
             let hasMore = receivedFlags?.contains(.more)
             #expect(hasMore == true)
@@ -260,12 +260,12 @@
 
         @Test
         func `drain delivers negative results faithfully`() {
-            let event = Kernel.Completion.Event(
+            let event = POSIX.Kernel.Completion.Event(
                 token: .init(1),
                 result: .init(rawValue: -22),
                 flags: []
             )
-            let driver = Kernel.Completion.Driver(
+            let driver = POSIX.Kernel.Completion.Driver(
                 submit: { _, _ in },
                 flush: { .zero },
                 drain: { visitor in
@@ -281,14 +281,14 @@
 
         @Test
         func `drain returns correct count`() {
-            let events: [Kernel.Completion.Event] = [
+            let events: [POSIX.Kernel.Completion.Event] = [
                 .init(token: .init(1), result: .init(rawValue: 10)),
                 .init(token: .init(2), result: .init(rawValue: 20)),
                 .init(token: .init(3), result: .init(rawValue: 30)),
                 .init(token: .init(4), result: .init(rawValue: 40)),
                 .init(token: .init(5), result: .init(rawValue: 50)),
             ]
-            let driver = Kernel.Completion.Driver(
+            let driver = POSIX.Kernel.Completion.Driver(
                 submit: { _, _ in },
                 flush: { .zero },
                 drain: { visitor in
@@ -304,7 +304,7 @@
         @Test
         func `drain with zero events returns zero and never calls visitor`() {
             var visitorCalled = false
-            let driver = Kernel.Completion.Driver(
+            let driver = POSIX.Kernel.Completion.Driver(
                 submit: { _, _ in },
                 flush: { .zero },
                 drain: { _ in .zero },
@@ -317,12 +317,12 @@
 
         @Test
         func `drain preserves token ordering across multiple events`() {
-            let events: [Kernel.Completion.Event] = [
+            let events: [POSIX.Kernel.Completion.Event] = [
                 .init(token: .init(100), result: .init(rawValue: 0)),
                 .init(token: .init(200), result: .init(rawValue: 0)),
                 .init(token: .init(300), result: .init(rawValue: 0)),
             ]
-            let driver = Kernel.Completion.Driver(
+            let driver = POSIX.Kernel.Completion.Driver(
                 submit: { _, _ in },
                 flush: { .zero },
                 drain: { visitor in
@@ -331,7 +331,7 @@
                 },
                 close: {}
             )
-            var receivedTokens: [Kernel.Completion.Token] = []
+            var receivedTokens: [POSIX.Kernel.Completion.Token] = []
             _ = driver._drain { receivedTokens.append($0.token) }
             #expect(receivedTokens.count == 3)
             #expect(receivedTokens[0] == 100)
@@ -344,11 +344,11 @@
         @Test
         func `two submissions have independent opcodes`() {
             let address: Memory.Address = 0x1000
-            let sub1 = Kernel.Completion.Submission(
+            let sub1 = POSIX.Kernel.Completion.Submission(
                 opcode: .read(address: address, length: 4096, offset: nil),
                 token: 1
             )
-            let sub2 = Kernel.Completion.Submission(
+            let sub2 = POSIX.Kernel.Completion.Submission(
                 opcode: .write(address: address, length: 8192, offset: 0),
                 token: 2
             )
@@ -371,8 +371,8 @@
 
         @Test
         func `modifying one field does not affect others`() {
-            let token: Kernel.Completion.Token = 42
-            var sub = Kernel.Completion.Submission(
+            let token: POSIX.Kernel.Completion.Token = 42
+            var sub = POSIX.Kernel.Completion.Submission(
                 opcode: .noOperation,
                 token: token,
                 flags: .init(rawValue: 0xF)
@@ -387,7 +387,7 @@
 
         @Test
         func `default values are correct`() {
-            let sub = Kernel.Completion.Submission(opcode: .noOperation, token: .zero)
+            let sub = POSIX.Kernel.Completion.Submission(opcode: .noOperation, token: .zero)
             #expect(sub.flags == [])
             #expect(sub.bufferGroup == .none)
         }
@@ -396,45 +396,45 @@
     extension `Kernel.Completion.Lifecycle Tests`.`Completion Lifecycle Tests`.`Flags Composability` {
         @Test
         func `empty flags has rawValue zero`() {
-            let flags: Kernel.Completion.Submission.Flags = []
+            let flags: POSIX.Kernel.Completion.Submission.Flags = []
             #expect(flags.rawValue == 0)
         }
 
         @Test
         func `arbitrary rawValues round trip`() {
-            let flags = Kernel.Completion.Submission.Flags(rawValue: 0xDEAD)
+            let flags = POSIX.Kernel.Completion.Submission.Flags(rawValue: 0xDEAD)
             #expect(flags.rawValue == 0xDEAD)
         }
 
         @Test
         func `union combines bits`() {
-            let a = Kernel.Completion.Submission.Flags(rawValue: 0b0011)
-            let b = Kernel.Completion.Submission.Flags(rawValue: 0b1100)
+            let a = POSIX.Kernel.Completion.Submission.Flags(rawValue: 0b0011)
+            let b = POSIX.Kernel.Completion.Submission.Flags(rawValue: 0b1100)
             let combined = a.union(b)
             #expect(combined.rawValue == 0b1111)
         }
 
         @Test
         func `intersection retains common bits`() {
-            let a = Kernel.Completion.Submission.Flags(rawValue: 0b1010)
-            let b = Kernel.Completion.Submission.Flags(rawValue: 0b1100)
+            let a = POSIX.Kernel.Completion.Submission.Flags(rawValue: 0b1010)
+            let b = POSIX.Kernel.Completion.Submission.Flags(rawValue: 0b1100)
             let common = a.intersection(b)
             #expect(common.rawValue == 0b1000)
         }
 
         @Test
         func `subtraction removes bits`() {
-            let a = Kernel.Completion.Submission.Flags(rawValue: 0b1111)
-            let b = Kernel.Completion.Submission.Flags(rawValue: 0b0011)
+            let a = POSIX.Kernel.Completion.Submission.Flags(rawValue: 0b1111)
+            let b = POSIX.Kernel.Completion.Submission.Flags(rawValue: 0b0011)
             let result = a.subtracting(b)
             #expect(result.rawValue == 0b1100)
         }
 
         @Test
         func `contains works on constructed flags`() {
-            let flagA = Kernel.Completion.Submission.Flags(rawValue: 1 << 0)
-            let flagB = Kernel.Completion.Submission.Flags(rawValue: 1 << 3)
-            let combined: Kernel.Completion.Submission.Flags = [flagA, flagB]
+            let flagA = POSIX.Kernel.Completion.Submission.Flags(rawValue: 1 << 0)
+            let flagB = POSIX.Kernel.Completion.Submission.Flags(rawValue: 1 << 3)
+            let combined: POSIX.Kernel.Completion.Submission.Flags = [flagA, flagB]
 
             let hasA = combined.contains(flagA)
             let hasB = combined.contains(flagB)
@@ -446,9 +446,9 @@
 
         @Test
         func `array literal combines distinct bits`() {
-            let flagA = Kernel.Completion.Submission.Flags(rawValue: 1 << 1)
-            let flagB = Kernel.Completion.Submission.Flags(rawValue: 1 << 5)
-            let combined: Kernel.Completion.Submission.Flags = [flagA, flagB]
+            let flagA = POSIX.Kernel.Completion.Submission.Flags(rawValue: 1 << 1)
+            let flagB = POSIX.Kernel.Completion.Submission.Flags(rawValue: 1 << 5)
+            let combined: POSIX.Kernel.Completion.Submission.Flags = [flagA, flagB]
             #expect(combined.rawValue == (1 << 1) | (1 << 5))
         }
     }
@@ -456,7 +456,7 @@
     extension `Kernel.Completion.Lifecycle Tests`.`Completion Lifecycle Tests`.`Result Boundary` {
         @Test
         func `rawValue zero is success with value zero`() {
-            let result = Kernel.Completion.Event.Result(rawValue: 0)
+            let result = POSIX.Kernel.Completion.Event.Result(rawValue: 0)
             let isSuccess = result.isSuccess
             #expect(isSuccess)
             #expect(result.value == 0)
@@ -464,7 +464,7 @@
 
         @Test
         func `rawValue minus one is failure with nil value`() {
-            let result = Kernel.Completion.Event.Result(rawValue: -1)
+            let result = POSIX.Kernel.Completion.Event.Result(rawValue: -1)
             let isSuccess = result.isSuccess
             #expect(!isSuccess)
             #expect(result.value == nil)
@@ -472,7 +472,7 @@
 
         @Test
         func `rawValue Int32 max is success`() {
-            let result = Kernel.Completion.Event.Result(rawValue: .max)
+            let result = POSIX.Kernel.Completion.Event.Result(rawValue: .max)
             let isSuccess = result.isSuccess
             #expect(isSuccess)
             #expect(result.value == Int32.max)
@@ -480,7 +480,7 @@
 
         @Test
         func `rawValue Int32 min is failure`() {
-            let result = Kernel.Completion.Event.Result(rawValue: .min)
+            let result = POSIX.Kernel.Completion.Event.Result(rawValue: .min)
             let isSuccess = result.isSuccess
             #expect(!isSuccess)
             #expect(result.value == nil)
@@ -488,7 +488,7 @@
 
         @Test
         func `rawValue one is success with bytes transferred`() {
-            let result = Kernel.Completion.Event.Result(rawValue: 1)
+            let result = POSIX.Kernel.Completion.Event.Result(rawValue: 1)
             let isSuccess = result.isSuccess
             #expect(isSuccess)
             #expect(result.value == 1)
@@ -497,7 +497,7 @@
         @Test
         func `consecutive negative values are all failures`() {
             for raw in (Int32(-100)...Int32(-1)) {
-                let result = Kernel.Completion.Event.Result(rawValue: raw)
+                let result = POSIX.Kernel.Completion.Event.Result(rawValue: raw)
                 let isSuccess = result.isSuccess
                 #expect(!isSuccess, "rawValue \(raw) should be failure")
                 #expect(result.value == nil, "rawValue \(raw) should have nil value")
@@ -508,28 +508,28 @@
     extension `Kernel.Completion.Lifecycle Tests`.`Completion Lifecycle Tests`.`Token Identity` {
         @Test
         func `same value tokens are equal`() {
-            let a = Kernel.Completion.Token(42)
-            let b = Kernel.Completion.Token(42)
+            let a = POSIX.Kernel.Completion.Token(42)
+            let b = POSIX.Kernel.Completion.Token(42)
             #expect(a == b)
         }
 
         @Test
         func `different value tokens are not equal`() {
-            let a = Kernel.Completion.Token(1)
-            let b = Kernel.Completion.Token(2)
+            let a = POSIX.Kernel.Completion.Token(1)
+            let b = POSIX.Kernel.Completion.Token(2)
             #expect(a != b)
         }
 
         @Test
         func `Token zero equals Token init zero`() {
-            let zero = Kernel.Completion.Token.zero
-            let explicit = Kernel.Completion.Token(0)
+            let zero = POSIX.Kernel.Completion.Token.zero
+            let explicit = POSIX.Kernel.Completion.Token(0)
             #expect(zero == explicit)
         }
 
         @Test
         func `token max value round trips`() {
-            let token = Kernel.Completion.Token(UInt64.max)
+            let token = POSIX.Kernel.Completion.Token(UInt64.max)
             #expect(token.rawValue == UInt64.max)
         }
     }
@@ -537,29 +537,29 @@
     extension `Kernel.Completion.Lifecycle Tests`.`Completion Lifecycle Tests`.`Notification Ownership` {
         @Test
         func `notification descriptor is accessible`() {
-            let descriptor = Kernel.Descriptor.invalid
-            let notification = Kernel.Completion.Notification(descriptor: descriptor)
+            let descriptor = POSIX.Kernel.Descriptor.invalid
+            let notification = POSIX.Kernel.Completion.Notification(descriptor: descriptor)
             let rawValue = notification.descriptor._rawValue
-            let invalidRaw = Kernel.Descriptor.invalid._rawValue
+            let invalidRaw = POSIX.Kernel.Descriptor.invalid._rawValue
             #expect(rawValue == invalidRaw)
         }
 
         @Test
         func `completion with notification stores it`() {
-            let driver = Kernel.Completion.Driver(
+            let driver = POSIX.Kernel.Completion.Driver(
                 submit: { _, _ in },
                 flush: { .zero },
                 drain: { _ in .zero },
                 close: {}
             )
-            let notification = Kernel.Completion.Notification(
-                descriptor: Kernel.Descriptor.invalid
+            let notification = POSIX.Kernel.Completion.Notification(
+                descriptor: POSIX.Kernel.Descriptor.invalid
             )
-            let completion = Kernel.Completion(
+            let completion = POSIX.Kernel.Completion(
                 driver: driver,
-                wakeup: Kernel.Wakeup.Channel(signal: {}),
+                wakeup: POSIX.Kernel.Wakeup.Channel(signal: {}),
                 notification: notification,
-                capabilities: Kernel.Completion.Capabilities()
+                capabilities: POSIX.Kernel.Completion.Capabilities()
             )
 
             let hasNotification = completion.notification != nil
@@ -569,17 +569,17 @@
 
         @Test
         func `completion without notification stores nil`() {
-            let driver = Kernel.Completion.Driver(
+            let driver = POSIX.Kernel.Completion.Driver(
                 submit: { _, _ in },
                 flush: { .zero },
                 drain: { _ in .zero },
                 close: {}
             )
-            let completion = Kernel.Completion(
+            let completion = POSIX.Kernel.Completion(
                 driver: driver,
-                wakeup: Kernel.Wakeup.Channel(signal: {}),
+                wakeup: POSIX.Kernel.Wakeup.Channel(signal: {}),
                 notification: nil,
-                capabilities: Kernel.Completion.Capabilities()
+                capabilities: POSIX.Kernel.Completion.Capabilities()
             )
             let hasNotification = completion.notification != nil
             #expect(!hasNotification)

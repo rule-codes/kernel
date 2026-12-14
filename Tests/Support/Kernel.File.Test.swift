@@ -2,7 +2,7 @@
 
     public import Kernel
 
-    extension Kernel.File {
+    extension POSIX.Kernel.File {
 
         public enum Test {
 
@@ -12,19 +12,19 @@
 
             public struct Temporary: ~Copyable, Sendable {
                 public let path: Swift.String
-                public let descriptor: Kernel.Descriptor
+                public let descriptor: POSIX.Kernel.Descriptor
 
-                public init(path: Swift.String, descriptor: consuming Kernel.Descriptor) {
+                public init(path: Swift.String, descriptor: consuming POSIX.Kernel.Descriptor) {
                     self.path = path
                     self.descriptor = descriptor
                 }
             }
 
             public static func temporary(prefix: Swift.String = "io-test") throws(Error) -> Temporary {
-                let pathString = Kernel.Temporary.path(prefix: prefix)
-                do throws(Path.String.Error<Kernel.File.Open.Error>) {
-                    let fd = try Path.scope(pathString) { path throws(Kernel.File.Open.Error) in
-                        try Kernel.File.Open.open(path: path, mode: .readWrite, permissions: .ownerReadWrite, options: [.create, .truncate, .exclusive])
+                let pathString = POSIX.Kernel.Temporary.path(prefix: prefix)
+                do throws(Path.String.Error<POSIX.Kernel.File.Open.Error>) {
+                    let fd = try Path.scope(pathString) { path throws(POSIX.Kernel.File.Open.Error) in
+                        try POSIX.Kernel.File.Open.open(path: path, mode: .readWrite, permissions: .ownerReadWrite, options: [.create, .truncate, .exclusive])
                     }
                     return Temporary(path: pathString, descriptor: fd)
                 } catch {
@@ -42,9 +42,9 @@
             }
 
             public static func delete(_ tempFile: borrowing Temporary) {
-                do throws(Path.String.Error<Kernel.File.Delete.Error>) {
-                    try Path.scope(tempFile.path) { p throws(Kernel.File.Delete.Error) in
-                        try Kernel.File.Delete.delete(p)
+                do throws(Path.String.Error<POSIX.Kernel.File.Delete.Error>) {
+                    try Path.scope(tempFile.path) { p throws(POSIX.Kernel.File.Delete.Error) in
+                        try POSIX.Kernel.File.Delete.delete(p)
                     }
                 } catch {
                 }
@@ -58,20 +58,20 @@
             public static func scope<R, E: Swift.Error>(
                 content: Swift.String? = nil,
                 prefix: Swift.String = "io-test",
-                _ body: (borrowing Path.Borrowed, borrowing Kernel.File.Descriptor) throws(E) -> R
+                _ body: (borrowing Path.Borrowed, borrowing POSIX.Kernel.File.Descriptor) throws(E) -> R
             ) throws(Failure<E>) -> R {
-                let pathString = Kernel.Temporary.path(prefix: prefix)
+                let pathString = POSIX.Kernel.Temporary.path(prefix: prefix)
                 do throws(Path.String.Error<Failure<E>>) {
                     return try Path.scope(pathString) { path throws(Failure<E>) in
-                        let fd: Kernel.Descriptor
-                        do throws(Kernel.File.Open.Error) {
-                            fd = try Kernel.File.Open.open(path: path, mode: .readWrite, permissions: .ownerReadWrite, options: [.create, .truncate, .exclusive])
+                        let fd: POSIX.Kernel.Descriptor
+                        do throws(POSIX.Kernel.File.Open.Error) {
+                            fd = try POSIX.Kernel.File.Open.open(path: path, mode: .readWrite, permissions: .ownerReadWrite, options: [.create, .truncate, .exclusive])
                         } catch {
                             throw .setup
                         }
                         defer {
-                            do throws(Kernel.File.Delete.Error) {
-                                try Kernel.File.Delete.delete(path)
+                            do throws(POSIX.Kernel.File.Delete.Error) {
+                                try POSIX.Kernel.File.Delete.delete(path)
                             } catch {
                             }
                         }
@@ -98,7 +98,7 @@
 
             private static func write(
                 _ content: Swift.String,
-                to descriptor: borrowing Kernel.Descriptor
+                to descriptor: borrowing POSIX.Kernel.Descriptor
             ) throws(Error) {
                 let written = Array(content.utf8).withUnsafeBytes { buffer in
                     do throws(POSIX.Kernel.IO.Write.Error) {
@@ -113,7 +113,7 @@
         }
     }
 
-    extension Kernel.File.Test {
+    extension POSIX.Kernel.File.Test {
     }
 
 #endif

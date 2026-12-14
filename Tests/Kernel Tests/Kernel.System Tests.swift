@@ -65,13 +65,13 @@ private enum SystemNameTests {
 
 extension SystemNameTests.Test.Unit {
     @Test func `name reports a system, release and machine`() throws {
-        let name = try #require(Kernel.Name.current)
+        let name = try #require(POSIX.Kernel.Name.current)
         #expect(!name.system.isEmpty)
         #expect(!name.release.isEmpty)
         #expect(!name.machine.isEmpty)
     }
 
     @Test func `thread sleep returns`() {
-        Kernel.Thread.sleep(.milliseconds(1))
+        POSIX.Kernel.Thread.sleep(.milliseconds(1))
     }
 }

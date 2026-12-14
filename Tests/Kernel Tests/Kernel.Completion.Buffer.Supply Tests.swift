@@ -12,8 +12,8 @@
         struct `IOUring Supply Tests` {
 
             private struct Pair: ~Copyable {
-                let client: Kernel.Descriptor
-                let server: Kernel.Descriptor
+                let client: POSIX.Kernel.Descriptor
+                let server: POSIX.Kernel.Descriptor
             }
 
             private static func pair(on completion: borrowing POSIX.Kernel.Completion) throws -> Pair {
@@ -31,12 +31,12 @@
                 while raw == nil {
                     _ = try completion.wait { event in raw = event.result.value }
                 }
-                return Pair(client: client, server: Kernel.Descriptor(_rawValue: try #require(raw)))
+                return Pair(client: client, server: POSIX.Kernel.Descriptor(_rawValue: try #require(raw)))
             }
 
             private static func receive(
                 on completion: borrowing POSIX.Kernel.Completion,
-                from server: borrowing Kernel.Descriptor,
+                from server: borrowing POSIX.Kernel.Descriptor,
                 group: POSIX.Kernel.Completion.Buffer.Group,
                 token: POSIX.Kernel.Completion.Token
             ) throws -> POSIX.Kernel.Completion.Event {
@@ -79,7 +79,7 @@
                 }
             }
 
-            private static func send(_ text: Swift.String, to client: borrowing Kernel.Descriptor) throws {
+            private static func send(_ text: Swift.String, to client: borrowing POSIX.Kernel.Descriptor) throws {
                 let bytes: [Byte] = text.utf8.map { Byte($0) }
                 _ = try POSIX.Kernel.Socket.Send.send(client, from: bytes.span)
             }

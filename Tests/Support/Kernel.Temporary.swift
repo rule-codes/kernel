@@ -10,25 +10,25 @@ public import Kernel
     import WinSDK
 #endif
 
-extension Kernel {
+extension POSIX.Kernel {
 
     public enum Temporary {}
 }
 
-extension Kernel.Temporary {
+extension POSIX.Kernel.Temporary {
 
     public static var directory: Swift.String {
         #if os(Windows)
 
-            if let temp = Kernel.Environment.get("TEMP") {
+            if let temp = Windows.Kernel.Environment.get("TEMP") {
                 return unsafe temp.withUnsafePointer { unsafe Swift.String(decodingCString: $0, as: UTF16.self) }
             }
-            if let tmp = Kernel.Environment.get("TMP") {
+            if let tmp = Windows.Kernel.Environment.get("TMP") {
                 return unsafe tmp.withUnsafePointer { unsafe Swift.String(decodingCString: $0, as: UTF16.self) }
             }
             return "C:\\Temp"
         #else
-            if let tmpdir = unsafe Kernel.Environment.get("TMPDIR") {
+            if let tmpdir = unsafe POSIX.Kernel.Environment.get("TMPDIR") {
                 return unsafe tmpdir.withUnsafePointer { unsafe Swift.String(cString: $0) }
             }
             return "/tmp"
@@ -52,12 +52,12 @@ extension Kernel.Temporary {
     }
 }
 
-extension Kernel.Temporary {
+extension POSIX.Kernel.Temporary {
 
     public static func remove(_ path: Swift.String) {
-        do throws(Path.String.Error<Kernel.File.Delete.Error>) {
-            try Path.scope(path) { file throws(Kernel.File.Delete.Error) in
-                try Kernel.File.Delete.delete(file)
+        do throws(Path.String.Error<POSIX.Kernel.File.Delete.Error>) {
+            try Path.scope(path) { file throws(POSIX.Kernel.File.Delete.Error) in
+                try POSIX.Kernel.File.Delete.delete(file)
             }
         } catch {
         }
@@ -65,12 +65,12 @@ extension Kernel.Temporary {
 }
 
 #if !os(Windows)
-    extension Kernel.Temporary {
+    extension POSIX.Kernel.Temporary {
 
         public static func exists(_ path: Swift.String) -> Bool {
-            do throws(Path.String.Error<Kernel.File.Stats.Error>) {
-                try Path.scope(path) { file throws(Kernel.File.Stats.Error) in
-                    _ = try Kernel.File.Stats.lget(path: file)
+            do throws(Path.String.Error<POSIX.Kernel.File.Stats.Error>) {
+                try Path.scope(path) { file throws(POSIX.Kernel.File.Stats.Error) in
+                    _ = try POSIX.Kernel.File.Stats.lget(path: file)
                 }
                 return true
             } catch {

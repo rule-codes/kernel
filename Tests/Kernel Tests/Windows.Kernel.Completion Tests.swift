@@ -11,11 +11,11 @@
         @Suite(.serialized)
         struct `Port Tests` {
             typealias Socket = Microsoft.Windows.`32`.Kernel.Socket
-            typealias Token = Kernel.Completion.Token
-            typealias Result = Kernel.Completion.Event.Result
+            typealias Token = Windows.Kernel.Completion.Token
+            typealias Result = Windows.Kernel.Completion.Event.Result
 
             static func collect(
-                _ completion: borrowing Kernel.Completion,
+                _ completion: borrowing Windows.Kernel.Completion,
                 count: Int
             ) throws -> [Token: Result] {
                 var results: [Token: Result] = [:]
@@ -28,7 +28,7 @@
             }
 
             @Test func `a no operation completes with zero`() throws {
-                let completion = try Kernel.Completion.port()
+                let completion = try Windows.Kernel.Completion.port()
                 try completion.submit(.init(opcode: .noOperation, token: Token(42)))
                 #expect(try completion.flush() > .zero)
 
@@ -39,7 +39,7 @@
             }
 
             @Test func `a wait ends at its deadline`() throws {
-                let completion = try Kernel.Completion.port()
+                let completion = try Windows.Kernel.Completion.port()
 
                 let start = Clock.Continuous.now
                 let deadline = Clock.Continuous.Deadline.after(.milliseconds(50), from: start)
@@ -54,10 +54,10 @@
             }
 
             @Test func `a wakeup from another thread ends a wait`() throws {
-                let completion = try Kernel.Completion.port()
+                let completion = try Windows.Kernel.Completion.port()
                 let wakeup = completion.wakeup
 
-                let handle = try Kernel.Thread.spawn {
+                let handle = try Windows.Kernel.Thread.spawn {
                     wakeup.wake()
                 }
                 var events = 0
@@ -71,22 +71,22 @@
             }
 
             @Test func `a write and a read of a file complete through the port`() throws {
-                let pathString = Kernel.Temporary.path(prefix: "kernel-completion")
+                let pathString = Windows.Kernel.Temporary.path(prefix: "kernel-completion")
                 try Path.scope(pathString) { path in
-                    let file = try Kernel.File.Open.open(
+                    let file = try Windows.Kernel.File.Open.open(
                         path: path,
                         mode: .readWrite,
                         permissions: .standard,
                         options: [.create, .truncate, .overlapped]
                     )
                     defer {
-                        do throws(Kernel.File.Delete.Error) {
-                            try Kernel.File.Delete.delete(path)
+                        do throws(Windows.Kernel.File.Delete.Error) {
+                            try Windows.Kernel.File.Delete.delete(path)
                         } catch {
                         }
                     }
 
-                    let completion = try Kernel.Completion.port()
+                    let completion = try Windows.Kernel.Completion.port()
                     try completion.attach(file)
 
                     var message: [UInt8] = [0x70, 0x6F, 0x72, 0x74]
@@ -132,7 +132,7 @@
                 try Socket.startup()
                 defer { Socket.cleanup() }
 
-                let completion = try Kernel.Completion.port()
+                let completion = try Windows.Kernel.Completion.port()
 
                 let listener = try Socket.Overlapped.create(family: .inet, type: .stream, protocol: .tcp)
                 try Socket.bind(listener, address: .loopback())
@@ -195,7 +195,7 @@
                 try Socket.startup()
                 defer { Socket.cleanup() }
 
-                let completion = try Kernel.Completion.port()
+                let completion = try Windows.Kernel.Completion.port()
                 let socket = try Socket.Overlapped.create(family: .inet, type: .datagram, protocol: .udp)
                 try Socket.bind(socket, address: .loopback())
                 try completion.attach(socket)
@@ -220,7 +220,7 @@
             }
 
             @Test func `a cancel of a token not in flight ends with not found`() throws {
-                let completion = try Kernel.Completion.port()
+                let completion = try Windows.Kernel.Completion.port()
                 try completion.submit(.init(opcode: .cancel(target: Token(9)), token: Token(1)))
 
                 let results = try Self.collect(completion, count: 1)

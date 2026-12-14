@@ -4,7 +4,7 @@ import Testing
 
 @testable import Kernel
 
-extension Kernel {
+extension POSIX.Kernel {
     enum Test {
         @Suite struct Unit {}
         @Suite struct `Edge Case` {}
@@ -13,30 +13,30 @@ extension Kernel {
     }
 }
 
-extension Kernel.Test.Unit {
+extension POSIX.Kernel.Test.Unit {
     @Test
     func `Kernel namespace exists`() {
 
-        _ = Kernel.self
+        _ = POSIX.Kernel.self
     }
 
     @Test
     func `open and close file`() throws {
-        let pathString = Kernel.Temporary.path(prefix: "kernel-test")
+        let pathString = POSIX.Kernel.Temporary.path(prefix: "kernel-test")
 
         try Path.scope(pathString) { path in
 
-            let fd = try Kernel.File.Open.open(path: path, mode: .readWrite, permissions: .standard, options: [.create, .truncate])
+            let fd = try POSIX.Kernel.File.Open.open(path: path, mode: .readWrite, permissions: .standard, options: [.create, .truncate])
 
             do {
                 let v = fd.isValid
                 #expect(v)
             }
 
-            try Kernel.Close.close(fd)
+            try POSIX.Kernel.Close.close(fd)
 
-            do throws(Kernel.File.Delete.Error) {
-                try Kernel.File.Delete.delete(path)
+            do throws(POSIX.Kernel.File.Delete.Error) {
+                try POSIX.Kernel.File.Delete.delete(path)
             } catch {
             }
         }
@@ -52,35 +52,35 @@ extension Kernel.Test.Unit {
 
         _ = try Path.scope(pathString) { path in
             #expect(throws: (any Swift.Error).self) {
-                _ = try Kernel.File.Open.open(path: path, mode: .read, permissions: 0, options: [])
+                _ = try POSIX.Kernel.File.Open.open(path: path, mode: .read, permissions: 0, options: [])
             }
         }
     }
 
     @Test
     func `write and read data`() throws {
-        let pathString = Kernel.Temporary.path(prefix: "kernel-test-rw")
+        let pathString = POSIX.Kernel.Temporary.path(prefix: "kernel-test-rw")
         let testData: [UInt8] = [0x48, 0x65, 0x6C, 0x6C, 0x6F]
 
         try Path.scope(pathString) { path in
 
-            let fd = try Kernel.File.Open.open(path: path, mode: .readWrite, permissions: .standard, options: [.create, .truncate])
+            let fd = try POSIX.Kernel.File.Open.open(path: path, mode: .readWrite, permissions: .standard, options: [.create, .truncate])
 
             defer {
-                do throws(Kernel.File.Delete.Error) {
-                    try Kernel.File.Delete.delete(path)
+                do throws(POSIX.Kernel.File.Delete.Error) {
+                    try POSIX.Kernel.File.Delete.delete(path)
                 } catch {
                 }
             }
 
             let written = try testData.withUnsafeBytes { buffer in
-                try unsafe Kernel.IO.Write.write(fd, from: buffer)
+                try unsafe POSIX.Kernel.IO.Write.write(fd, from: buffer)
             }
             #expect(written == Cardinal(UInt(testData.count)))
 
             var readBuffer = [UInt8](repeating: 0, count: testData.count)
             let bytesRead = try readBuffer.withUnsafeMutableBytes { buffer in
-                try unsafe Kernel.IO.Read.pread(fd, into: buffer, at: 0)
+                try unsafe POSIX.Kernel.IO.Read.pread(fd, into: buffer, at: 0)
             }
 
             #expect(bytesRead == Cardinal(UInt(testData.count)))
@@ -90,22 +90,22 @@ extension Kernel.Test.Unit {
 
     @Test
     func `read returns 0 on EOF`() throws {
-        let pathString = Kernel.Temporary.path(prefix: "kernel-test-eof")
+        let pathString = POSIX.Kernel.Temporary.path(prefix: "kernel-test-eof")
 
         try Path.scope(pathString) { path in
 
-            let fd = try Kernel.File.Open.open(path: path, mode: .readWrite, permissions: .standard, options: [.create, .truncate])
+            let fd = try POSIX.Kernel.File.Open.open(path: path, mode: .readWrite, permissions: .standard, options: [.create, .truncate])
 
             defer {
-                do throws(Kernel.File.Delete.Error) {
-                    try Kernel.File.Delete.delete(path)
+                do throws(POSIX.Kernel.File.Delete.Error) {
+                    try POSIX.Kernel.File.Delete.delete(path)
                 } catch {
                 }
             }
 
             var buffer = [UInt8](repeating: 0, count: 100)
             let bytesRead = try buffer.withUnsafeMutableBytes { buf in
-                try unsafe Kernel.IO.Read.pread(fd, into: buf, at: 0)
+                try unsafe POSIX.Kernel.IO.Read.pread(fd, into: buf, at: 0)
             }
 
             #expect(bytesRead == 0)
@@ -113,11 +113,11 @@ extension Kernel.Test.Unit {
     }
 }
 
-extension Kernel.Test.`Edge Case` {
+extension POSIX.Kernel.Test.`Edge Case` {
     @Test
     func `close invalid descriptor throws`() {
         #expect(throws: (any Swift.Error).self) {
-            try Kernel.Close.close(.invalid)
+            try POSIX.Kernel.Close.close(.invalid)
         }
     }
 
@@ -126,7 +126,7 @@ extension Kernel.Test.`Edge Case` {
         var buffer = [UInt8](repeating: 0, count: 10)
         #expect(throws: (any Swift.Error).self) {
             try buffer.withUnsafeMutableBytes { buf in
-                try unsafe Kernel.IO.Read.read(.invalid, into: buf)
+                try unsafe POSIX.Kernel.IO.Read.read(.invalid, into: buf)
             }
         }
     }
@@ -136,7 +136,7 @@ extension Kernel.Test.`Edge Case` {
         let data: [UInt8] = [1, 2, 3]
         #expect(throws: (any Swift.Error).self) {
             try data.withUnsafeBytes { buf in
-                try unsafe Kernel.IO.Write.write(.invalid, from: buf)
+                try unsafe POSIX.Kernel.IO.Write.write(.invalid, from: buf)
             }
         }
     }

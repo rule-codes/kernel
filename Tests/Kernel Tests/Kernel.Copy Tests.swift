@@ -21,37 +21,37 @@
         @Test
         func `Copy namespace exists`() {
 
-            _ = Kernel.Copy.self
+            _ = POSIX.Kernel.Copy.self
         }
 
         @Test
         func `Copy is an enum`() {
-            let _: Kernel.Copy.Type = Kernel.Copy.self
+            let _: POSIX.Kernel.Copy.Type = POSIX.Kernel.Copy.self
         }
 
         @Test
         func `Copy is Sendable`() {
-            let _: any Sendable.Type = Kernel.Copy.self
+            let _: any Sendable.Type = POSIX.Kernel.Copy.self
         }
     }
 
     extension `Kernel.Copy Tests`.Test.Unit {
         @Test
         func `Copy.Error type exists`() {
-            let _: Kernel.Copy.Error.Type = Kernel.Copy.Error.self
+            let _: POSIX.Kernel.Copy.Error.Type = POSIX.Kernel.Copy.Error.self
         }
 
         #if os(Linux) || canImport(Darwin)
             @Test
             func `Copy.Clone namespace exists`() {
-                let _: Kernel.Copy.Clone.Type = Kernel.Copy.Clone.self
+                let _: POSIX.Kernel.Copy.Clone.Type = POSIX.Kernel.Copy.Clone.self
             }
         #endif
 
         #if os(Linux)
             @Test
             func `Copy.Range namespace exists on Linux`() {
-                let _: Kernel.Copy.Range.Type = Kernel.Copy.Range.self
+                let _: POSIX.Kernel.Copy.Range.Type = POSIX.Kernel.Copy.Range.self
             }
         #endif
     }

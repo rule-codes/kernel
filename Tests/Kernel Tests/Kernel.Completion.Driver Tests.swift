@@ -4,26 +4,26 @@
 
     @_spi(Syscall) @testable import Kernel_Completion
 
-    extension Kernel.Completion.Driver {
+    extension POSIX.Kernel.Completion.Driver {
         @Suite
         struct Test {
             @Suite struct Unit {}
         }
     }
 
-    extension Kernel.Completion.Driver.Test.Unit {
+    extension POSIX.Kernel.Completion.Driver.Test.Unit {
         @Test
         func `init wires submit closure`() throws {
             var called = false
-            let driver = Kernel.Completion.Driver(
+            let driver = POSIX.Kernel.Completion.Driver(
                 submit: { _, _ in called = true },
                 flush: { .zero },
                 drain: { _ in .zero },
                 close: {}
             )
-            let sentinel = Kernel.Descriptor.invalid
+            let sentinel = POSIX.Kernel.Descriptor.invalid
             try driver._submit(
-                Kernel.Completion.Submission(opcode: .noOperation, token: .zero),
+                POSIX.Kernel.Completion.Submission(opcode: .noOperation, token: .zero),
                 sentinel
             )
             #expect(called)
@@ -32,7 +32,7 @@
         @Test
         func `init wires flush closure`() throws {
             var called = false
-            let driver = Kernel.Completion.Driver(
+            let driver = POSIX.Kernel.Completion.Driver(
                 submit: { _, _ in },
                 flush: {
                     called = true
@@ -48,7 +48,7 @@
         @Test
         func `init wires drain closure`() {
             var called = false
-            let driver = Kernel.Completion.Driver(
+            let driver = POSIX.Kernel.Completion.Driver(
                 submit: { _, _ in },
                 flush: { .zero },
                 drain: { _ in
@@ -64,7 +64,7 @@
         @Test
         func `init wires close closure`() {
             var called = false
-            let driver = Kernel.Completion.Driver(
+            let driver = POSIX.Kernel.Completion.Driver(
                 submit: { _, _ in },
                 flush: { .zero },
                 drain: { _ in .zero },
@@ -76,7 +76,7 @@
 
         @Test
         func `overflowCount defaults to zero`() {
-            let driver = Kernel.Completion.Driver(
+            let driver = POSIX.Kernel.Completion.Driver(
                 submit: { _, _ in },
                 flush: { .zero },
                 drain: { _ in .zero },
@@ -87,8 +87,8 @@
 
         @Test
         func `overflowCount wires custom closure`() {
-            let count: Kernel.Completion.Event.Count = 42
-            let driver = Kernel.Completion.Driver(
+            let count: POSIX.Kernel.Completion.Event.Count = 42
+            let driver = POSIX.Kernel.Completion.Driver(
                 submit: { _, _ in },
                 flush: { .zero },
                 drain: { _ in .zero },
@@ -100,12 +100,12 @@
 
         @Test
         func `drain delivers events to visitor`() {
-            let event = Kernel.Completion.Event(
+            let event = POSIX.Kernel.Completion.Event(
                 token: .init(1),
                 result: .init(rawValue: 64),
                 flags: []
             )
-            let driver = Kernel.Completion.Driver(
+            let driver = POSIX.Kernel.Completion.Driver(
                 submit: { _, _ in },
                 flush: { .zero },
                 drain: { visitor in
@@ -114,7 +114,7 @@
                 },
                 close: {}
             )
-            var received: [Kernel.Completion.Token] = []
+            var received: [POSIX.Kernel.Completion.Token] = []
             _ = driver._drain { received.append($0.token) }
             #expect(received.count == 1)
             #expect(received[0] == 1)

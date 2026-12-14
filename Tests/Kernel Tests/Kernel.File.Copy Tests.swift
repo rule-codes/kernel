@@ -29,26 +29,26 @@ extension `Kernel.File.Copy Tests` {
         func `copying a symlink with followSymlinks false recreates the link at the destination`()
             throws
         {
-            let target = Kernel.Temporary.path(prefix: "kernel-copy-symlink-target")
-            let source = Kernel.Temporary.path(prefix: "kernel-copy-symlink-src")
-            let destination = Kernel.Temporary.path(prefix: "kernel-copy-symlink-dst")
+            let target = POSIX.Kernel.Temporary.path(prefix: "kernel-copy-symlink-target")
+            let source = POSIX.Kernel.Temporary.path(prefix: "kernel-copy-symlink-src")
+            let destination = POSIX.Kernel.Temporary.path(prefix: "kernel-copy-symlink-dst")
 
             try Path.scope(target, source) { targetPath, sourcePath in
-                try Kernel.Link.Symbolic.create(target: targetPath, at: sourcePath)
+                try POSIX.Kernel.Link.Symbolic.create(target: targetPath, at: sourcePath)
             }
-            defer { Kernel.Temporary.remove(source) }
+            defer { POSIX.Kernel.Temporary.remove(source) }
 
             try Path.scope(source, destination) { sourcePath, destinationPath in
-                try Kernel.File.Copy.copy(
+                try POSIX.Kernel.File.Copy.copy(
                     from: sourcePath,
                     to: destinationPath,
                     options: .init(overwrite: false, attributes: false, followSymlinks: false)
                 )
             }
-            defer { Kernel.Temporary.remove(destination) }
+            defer { POSIX.Kernel.Temporary.remove(destination) }
 
             let readBackTarget = try Path.scope(destination) { destinationPath in
-                Swift.String(try Kernel.Link.Symbolic.target(at: destinationPath))
+                Swift.String(try POSIX.Kernel.Link.Symbolic.target(at: destinationPath))
             }
 
             #expect(readBackTarget == target)
@@ -59,18 +59,18 @@ extension `Kernel.File.Copy Tests` {
             `copying a symlink to a destination whose parent does not exist throws instead of silently succeeding`()
             throws
         {
-            let target = Kernel.Temporary.path(prefix: "kernel-copy-symlink-target")
-            let source = Kernel.Temporary.path(prefix: "kernel-copy-symlink-src")
+            let target = POSIX.Kernel.Temporary.path(prefix: "kernel-copy-symlink-target")
+            let source = POSIX.Kernel.Temporary.path(prefix: "kernel-copy-symlink-src")
             let destination =
-                Kernel.Temporary.directory
+                POSIX.Kernel.Temporary.directory
                 + "/kernel-copy-symlink-missing-parent-\(Int.random(in: 0..<Int.max))/dst"
 
             try Path.scope(target, source) { targetPath, sourcePath in
-                try Kernel.Link.Symbolic.create(target: targetPath, at: sourcePath)
+                try POSIX.Kernel.Link.Symbolic.create(target: targetPath, at: sourcePath)
             }
-            defer { Kernel.Temporary.remove(source) }
+            defer { POSIX.Kernel.Temporary.remove(source) }
 
-            typealias E = Path.String.Error<Kernel.File.Copy.Error>
+            typealias E = Path.String.Error<POSIX.Kernel.File.Copy.Error>
 
             expect(
                 thrown: { (error: E) in
@@ -79,8 +79,8 @@ extension `Kernel.File.Copy Tests` {
                 from: { () throws(E) in
                     try Path.scope(source, destination) {
                         sourcePath,
-                        destinationPath throws(Kernel.File.Copy.Error) in
-                        try Kernel.File.Copy.copy(
+                        destinationPath throws(POSIX.Kernel.File.Copy.Error) in
+                        try POSIX.Kernel.File.Copy.copy(
                             from: sourcePath,
                             to: destinationPath,
                             options: .init(
@@ -94,7 +94,7 @@ extension `Kernel.File.Copy Tests` {
             )
 
             let destinationExists =
-                Kernel.Temporary.exists(destination)
+                POSIX.Kernel.Temporary.exists(destination)
             #expect(!destinationExists)
         }
     }

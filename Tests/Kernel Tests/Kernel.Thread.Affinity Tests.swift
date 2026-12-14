@@ -4,34 +4,34 @@
     import Synchronization
     import Testing
 
-    extension Kernel.Thread.Affinity {
+    extension POSIX.Kernel.Thread.Affinity {
         enum Test {
             @Suite struct Unit {}
         }
     }
 
-    extension Kernel.Thread.Affinity.Test.Unit {
+    extension POSIX.Kernel.Thread.Affinity.Test.Unit {
 
         @Test
         func `affinity is enforced`() {
-            #expect(Kernel.Thread.Affinity.support == .enforced)
+            #expect(POSIX.Kernel.Thread.Affinity.support == .enforced)
         }
 
         @Test
         func `any applies without change`() throws {
-            try Kernel.Thread.Affinity.apply(.any)
+            try POSIX.Kernel.Thread.Affinity.apply(.any)
         }
 
         @Test
         func `cores and node build their kinds`() {
-            #expect(Kernel.Thread.Affinity.cores([0, 1]).kind == .cores([0, 1]))
-            #expect(Kernel.Thread.Affinity.node(CPU.NUMA.Node.ID(Ordinal(UInt(3)))).kind == .numaNode(3))
+            #expect(POSIX.Kernel.Thread.Affinity.cores([0, 1]).kind == .cores([0, 1]))
+            #expect(POSIX.Kernel.Thread.Affinity.node(CPU.NUMA.Node.ID(Ordinal(UInt(3)))).kind == .numaNode(3))
         }
 
         @Test
         func `a node that does not exist is refused`() {
-            #expect(throws: Kernel.Thread.Affinity.Error.invalidNode(4096)) {
-                try Kernel.Thread.Affinity.apply(.node(CPU.NUMA.Node.ID(Ordinal(UInt(4096)))))
+            #expect(throws: POSIX.Kernel.Thread.Affinity.Error.invalidNode(4096)) {
+                try POSIX.Kernel.Thread.Affinity.apply(.node(CPU.NUMA.Node.ID(Ordinal(UInt(4096)))))
             }
         }
 
@@ -39,9 +39,9 @@
             @Test
             func `a spawned thread pins itself to the first processor`() throws {
                 let failed = Atomic<Bool>(false)
-                let handle = try Kernel.Thread.spawn {
-                    do throws(Kernel.Thread.Affinity.Error) {
-                        try Kernel.Thread.Affinity.apply(.cores([0]))
+                let handle = try Windows.Kernel.Thread.spawn {
+                    do throws(Windows.Kernel.Thread.Affinity.Error) {
+                        try Windows.Kernel.Thread.Affinity.apply(.cores([0]))
                     } catch {
                         failed.store(true, ordering: .releasing)
                     }
@@ -52,8 +52,8 @@
 
             @Test
             func `a processor beyond the mask is refused`() {
-                #expect(throws: Kernel.Thread.Affinity.Error.tooManyCPUs) {
-                    try Kernel.Thread.Affinity.apply(.cores([64]))
+                #expect(throws: Windows.Kernel.Thread.Affinity.Error.tooManyCPUs) {
+                    try Windows.Kernel.Thread.Affinity.apply(.cores([64]))
                 }
             }
         #endif

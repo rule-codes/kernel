@@ -2,7 +2,7 @@
 
     public import Kernel
 
-    extension Kernel.Event {
+    extension POSIX.Kernel.Event {
 
         public enum Test {
 
@@ -10,22 +10,22 @@
                 public init() {}
             }
 
-            public static func pipe() throws(Error) -> Kernel.Pipe.Descriptors {
-                do throws(Kernel.Pipe.Error) {
-                    return try Kernel.Pipe.pipe()
+            public static func pipe() throws(Error) -> POSIX.Kernel.Pipe.Descriptors {
+                do throws(POSIX.Kernel.Pipe.Error) {
+                    return try POSIX.Kernel.Pipe.pipe()
                 } catch {
                     throw Error()
                 }
             }
 
-            public static func close(_ fd: consuming Kernel.Descriptor) {
-                do throws(Kernel.Close.Error) {
-                    try Kernel.Close.close(fd)
+            public static func close(_ fd: consuming POSIX.Kernel.Descriptor) {
+                do throws(POSIX.Kernel.Close.Error) {
+                    try POSIX.Kernel.Close.close(fd)
                 } catch {
                 }
             }
 
-            public static func write(_ fd: borrowing Kernel.Descriptor, value: UInt8 = 1) {
+            public static func write(_ fd: borrowing POSIX.Kernel.Descriptor, value: UInt8 = 1) {
                 var byte = value
                 withUnsafeBytes(of: &byte) { buffer in
                     do throws(POSIX.Kernel.IO.Write.Error) {
@@ -35,7 +35,7 @@
                 }
             }
 
-            public static func drain(_ fd: borrowing Kernel.Descriptor) {
+            public static func drain(_ fd: borrowing POSIX.Kernel.Descriptor) {
                 var byte: UInt8 = 0
                 withUnsafeMutableBytes(of: &byte) { buffer in
                     do throws(POSIX.Kernel.IO.Read.Error) {
@@ -47,7 +47,7 @@
         }
     }
 
-    extension Kernel.Event.Test {
+    extension POSIX.Kernel.Event.Test {
     }
 
 #endif

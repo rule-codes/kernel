@@ -4,7 +4,7 @@ import Testing
 @testable import Kernel
 
 #if !os(Windows)
-    extension Kernel.Event.Source {
+    extension POSIX.Kernel.Event.Source {
         @Suite struct Test {
             @Suite struct Unit {}
             @Suite(
@@ -20,85 +20,85 @@ import Testing
 
 #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
 
-    extension Kernel.Event.Source.Test.Integration {
+    extension POSIX.Kernel.Event.Source.Test.Integration {
         @Test func `platform creates kqueue source`() throws {
-            let source = try Kernel.Event.Source.platform()
+            let source = try POSIX.Kernel.Event.Source.platform()
             _ = source
         }
 
         @Test func `kqueue factory creates valid source`() throws {
-            let source = try Kernel.Event.Source.kqueue()
+            let source = try POSIX.Kernel.Event.Source.kqueue()
             _ = source
         }
 
         @Test func `kqueue factory accepts a custom maximum`() throws {
-            let source = try Kernel.Event.Source.kqueue(maximum: Kernel.Event.Count(UInt(clamping: 64)))
+            let source = try POSIX.Kernel.Event.Source.kqueue(maximum: POSIX.Kernel.Event.Count(UInt(clamping: 64)))
             _ = source
         }
 
         @Test func `poll with output buffer smaller than ready registrations does not drop events`()
             throws
         {
-            let pipeA = try Kernel.Event.Test.pipe()
-            let pipeB = try Kernel.Event.Test.pipe()
+            let pipeA = try POSIX.Kernel.Event.Test.pipe()
+            let pipeB = try POSIX.Kernel.Event.Test.pipe()
 
-            let source = try Kernel.Event.Source.kqueue()
+            let source = try POSIX.Kernel.Event.Source.kqueue()
 
-            let readA = try Kernel.Descriptor.Duplicate.duplicate(pipeA.read)
-            let readB = try Kernel.Descriptor.Duplicate.duplicate(pipeB.read)
+            let readA = try POSIX.Kernel.Descriptor.Duplicate.duplicate(pipeA.read)
+            let readB = try POSIX.Kernel.Descriptor.Duplicate.duplicate(pipeB.read)
 
             let idA = try source.register(descriptor: readA, interest: .read)
             let idB = try source.register(descriptor: readB, interest: .read)
             try source.arm(id: idA, interest: .read)
             try source.arm(id: idB, interest: .read)
 
-            Kernel.Event.Test.write(pipeA.write)
-            Kernel.Event.Test.write(pipeB.write)
+            POSIX.Kernel.Event.Test.write(pipeA.write)
+            POSIX.Kernel.Event.Test.write(pipeB.write)
 
             let deadline = Clock.Continuous.Deadline.after(.seconds(2), from: Clock.Continuous.now)
 
-            var first = [Kernel.Event](repeating: .empty, count: 1)
+            var first = [POSIX.Kernel.Event](repeating: .empty, count: 1)
             let firstCount = try source.poll(deadline: deadline, into: &first)
             #expect(firstCount == 1)
 
-            var second = [Kernel.Event](repeating: .empty, count: 1)
+            var second = [POSIX.Kernel.Event](repeating: .empty, count: 1)
             let secondCount = try source.poll(deadline: deadline, into: &second)
             #expect(secondCount == 1)
 
-            let delivered: Swift.Set<Kernel.Event.ID> = [first[0].id, second[0].id]
+            let delivered: Swift.Set<POSIX.Kernel.Event.ID> = [first[0].id, second[0].id]
             #expect(delivered == [idA, idB])
 
             source.close()
         }
     }
 
-    extension Kernel.Event.Source.Test.Integration {
+    extension POSIX.Kernel.Event.Source.Test.Integration {
         @Test func `vnode interest reports a change when a file appears in a watched directory`()
             throws
         {
-            let directory = Kernel.Temporary.path(prefix: "vnode")
+            let directory = POSIX.Kernel.Temporary.path(prefix: "vnode")
             try Path.scope(directory) { path in
-                try Kernel.Directory.Create.create(path)
-                defer { try? Kernel.Directory.Remove.remove(path) }
+                try POSIX.Kernel.Directory.Create.create(path)
+                defer { try? POSIX.Kernel.Directory.Remove.remove(path) }
 
-                let watched = try Kernel.File.Open.open(path: path, mode: .read, permissions: Kernel.File.Permissions(rawValue: 0), options: [.eventOnly, .execClose])
-                let source = try Kernel.Event.Source.kqueue()
+                let watched = try POSIX.Kernel.File.Open.open(path: path, mode: .read, permissions: POSIX.Kernel.File.Permissions(rawValue: 0), options: [.eventOnly, .execClose])
+                let source = try POSIX.Kernel.Event.Source.kqueue()
                 let id = try source.register(descriptor: watched, interest: [.change, .delete])
                 try source.arm(id: id, interest: [.change, .delete])
 
                 try Path.scope(directory + "/new") { file in
-                    let created = try Kernel.File.Open.open(path: file, mode: .write, permissions: .ownerReadWrite, options: [.create])
-                    Kernel.Event.Test.close(created)
+                    let created = try POSIX.Kernel.File.Open.open(path: file, mode: .write, permissions: .ownerReadWrite, options: [.create])
+                    POSIX.Kernel.Event.Test.close(created)
 
                     let deadline = Clock.Continuous.Deadline.after(.seconds(2), from: Clock.Continuous.now)
-                    var events = [Kernel.Event](repeating: .empty, count: 4)
+                    var events = [POSIX.Kernel.Event](repeating: .empty, count: 4)
                     let count = try source.poll(deadline: deadline, into: &events)
 
                     #expect(count == 1)
                     #expect(events[0].id == id)
                     #expect(events[0].interest == .change)
 
-                    try Kernel.File.Delete.delete(file)
+                    try POSIX.Kernel.File.Delete.delete(file)
                 }
 
                 source.close()
@@ -106,20 +106,20 @@ import Testing
         }
 
         @Test func `vnode interest reports the deletion of the watched directory`() throws {
-            let directory = Kernel.Temporary.path(prefix: "vnode")
+            let directory = POSIX.Kernel.Temporary.path(prefix: "vnode")
             try Path.scope(directory) { path in
-                try Kernel.Directory.Create.create(path)
+                try POSIX.Kernel.Directory.Create.create(path)
 
-                let watched = try Kernel.File.Open.open(path: path, mode: .read, permissions: Kernel.File.Permissions(rawValue: 0), options: [.eventOnly, .execClose])
-                let source = try Kernel.Event.Source.kqueue()
+                let watched = try POSIX.Kernel.File.Open.open(path: path, mode: .read, permissions: POSIX.Kernel.File.Permissions(rawValue: 0), options: [.eventOnly, .execClose])
+                let source = try POSIX.Kernel.Event.Source.kqueue()
                 let id = try source.register(descriptor: watched, interest: [.change])
                 try source.modify(id: id, interest: [.change, .rename, .delete])
                 try source.arm(id: id, interest: [.change, .rename, .delete])
 
-                try Kernel.Directory.Remove.remove(path)
+                try POSIX.Kernel.Directory.Remove.remove(path)
 
                 let deadline = Clock.Continuous.Deadline.after(.seconds(2), from: Clock.Continuous.now)
-                var events = [Kernel.Event](repeating: .empty, count: 4)
+                var events = [POSIX.Kernel.Event](repeating: .empty, count: 4)
                 let count = try source.poll(deadline: deadline, into: &events)
 
                 #expect(count == 1)
@@ -131,59 +131,59 @@ import Testing
         }
 
         @Test func `vnode interests describe themselves`() {
-            #expect(Kernel.Event.Interest.vnode.description == "change|attributes|rename|delete|revoke")
-            #expect(Kernel.Event.Interest([.read, .change]).description == "read|change")
+            #expect(POSIX.Kernel.Event.Interest.vnode.description == "change|attributes|rename|delete|revoke")
+            #expect(POSIX.Kernel.Event.Interest([.read, .change]).description == "read|change")
         }
     }
 
 #elseif os(Linux)
 
-    extension Kernel.Event.Source.Test.Integration {
+    extension POSIX.Kernel.Event.Source.Test.Integration {
         @Test func `platform creates epoll source`() throws {
-            let source = try Kernel.Event.Source.platform()
+            let source = try POSIX.Kernel.Event.Source.platform()
             _ = source
         }
 
         @Test func `epoll factory creates valid source`() throws {
-            let source = try Kernel.Event.Source.epoll()
+            let source = try POSIX.Kernel.Event.Source.epoll()
             _ = source
         }
 
         @Test func `epoll factory accepts a custom maximum`() throws {
-            let source = try Kernel.Event.Source.epoll(maximum: Kernel.Event.Count(UInt(clamping: 64)))
+            let source = try POSIX.Kernel.Event.Source.epoll(maximum: POSIX.Kernel.Event.Count(UInt(clamping: 64)))
             _ = source
         }
 
         @Test func `poll with output buffer smaller than ready registrations does not drop events`()
             throws
         {
-            let pipeA = try Kernel.Event.Test.pipe()
-            let pipeB = try Kernel.Event.Test.pipe()
+            let pipeA = try POSIX.Kernel.Event.Test.pipe()
+            let pipeB = try POSIX.Kernel.Event.Test.pipe()
 
-            let source = try Kernel.Event.Source.epoll()
+            let source = try POSIX.Kernel.Event.Source.epoll()
 
-            let readA = try Kernel.Descriptor.Duplicate.duplicate(pipeA.read)
-            let readB = try Kernel.Descriptor.Duplicate.duplicate(pipeB.read)
+            let readA = try POSIX.Kernel.Descriptor.Duplicate.duplicate(pipeA.read)
+            let readB = try POSIX.Kernel.Descriptor.Duplicate.duplicate(pipeB.read)
 
             let idA = try source.register(descriptor: readA, interest: .read)
             let idB = try source.register(descriptor: readB, interest: .read)
             try source.arm(id: idA, interest: .read)
             try source.arm(id: idB, interest: .read)
 
-            Kernel.Event.Test.write(pipeA.write)
-            Kernel.Event.Test.write(pipeB.write)
+            POSIX.Kernel.Event.Test.write(pipeA.write)
+            POSIX.Kernel.Event.Test.write(pipeB.write)
 
             let deadline = Clock.Continuous.Deadline.after(.seconds(2), from: Clock.Continuous.now)
 
-            var first = [Kernel.Event](repeating: .empty, count: 1)
+            var first = [POSIX.Kernel.Event](repeating: .empty, count: 1)
             let firstCount = try source.poll(deadline: deadline, into: &first)
             #expect(firstCount == 1)
 
-            var second = [Kernel.Event](repeating: .empty, count: 1)
+            var second = [POSIX.Kernel.Event](repeating: .empty, count: 1)
             let secondCount = try source.poll(deadline: deadline, into: &second)
             #expect(secondCount == 1)
 
-            let delivered: Swift.Set<Kernel.Event.ID> = [first[0].id, second[0].id]
+            let delivered: Swift.Set<POSIX.Kernel.Event.ID> = [first[0].id, second[0].id]
             #expect(delivered == [idA, idB])
 
             source.close()

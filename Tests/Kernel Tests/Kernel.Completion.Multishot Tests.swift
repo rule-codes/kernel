@@ -12,7 +12,7 @@
         struct `IOUring Multishot Tests` {
 
             private struct Listener: ~Copyable {
-                let descriptor: Kernel.Descriptor
+                let descriptor: POSIX.Kernel.Descriptor
                 let port: UInt16
 
                 init() throws {
@@ -30,7 +30,7 @@
 
             private static let noBuffers: Int32 = -105
 
-            private static func connect(to port: UInt16) throws -> Kernel.Descriptor {
+            private static func connect(to port: UInt16) throws -> POSIX.Kernel.Descriptor {
                 let descriptor = try POSIX.Kernel.Socket.Create.create(domain: .inet, kind: .stream)
                 let address = POSIX.Kernel.Socket.Address.IPv4.loopback(port: port)
                 try POSIX.Kernel.Socket.Connect.connect(descriptor, address: address)
@@ -64,7 +64,7 @@
                 let accepted = events.compactMap(\.result.value)
                 #expect(Set(accepted).count == 3)
                 for raw in accepted {
-                    _ = Kernel.Descriptor(_rawValue: raw)
+                    _ = POSIX.Kernel.Descriptor(_rawValue: raw)
                 }
 
                 _ = consume first
@@ -91,7 +91,7 @@
                 #expect(events.count == 1)
                 #expect(events.first?.flags.contains(.more) == true)
                 if let raw = events.first?.result.value {
-                    _ = Kernel.Descriptor(_rawValue: raw)
+                    _ = POSIX.Kernel.Descriptor(_rawValue: raw)
                 }
 
                 try completion.submit(.init(opcode: .cancel(target: .init(7)), token: .init(8)))
@@ -133,7 +133,7 @@
                 while raw == nil {
                     _ = try completion.wait { event in raw = event.result.value }
                 }
-                let server = Kernel.Descriptor(_rawValue: try #require(raw))
+                let server = POSIX.Kernel.Descriptor(_rawValue: try #require(raw))
 
                 try completion.submit(
                     .init(

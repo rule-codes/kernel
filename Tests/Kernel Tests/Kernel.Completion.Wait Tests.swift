@@ -43,7 +43,7 @@
                 let completion = try POSIX.Kernel.Completion.iouring()
                 let wakeup = completion.wakeup
 
-                let handle = try Kernel.Thread.spawn {
+                let handle = try POSIX.Kernel.Thread.spawn {
                     wakeup.wake()
                 }
                 var events = 0
@@ -90,7 +90,7 @@
 
             @Test func `an operation with a linked timeout ends with the timeout error`() throws {
                 let completion = try POSIX.Kernel.Completion.iouring()
-                let pipe = try Kernel.Event.Test.pipe()
+                let pipe = try POSIX.Kernel.Event.Test.pipe()
 
                 var byte: UInt8 = 0
                 var results: [POSIX.Kernel.Completion.Event] = []
@@ -176,7 +176,7 @@
                 let wakeup = completion.wakeup
 
                 try completion.flush()
-                let handle = try Kernel.Thread.spawn {
+                let handle = try POSIX.Kernel.Thread.spawn {
                     wakeup.wake()
                 }
                 completion.notification?.wait()

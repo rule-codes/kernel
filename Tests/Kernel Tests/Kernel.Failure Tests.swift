@@ -15,8 +15,8 @@
 
     extension `Kernel.Failure Tests`.Test.Unit {
         @Test func `io case exists and wraps domain error`() {
-            let ioError = Kernel.IO.Error.broken
-            let failure = Kernel.Failure.io(ioError)
+            let ioError = POSIX.Kernel.IO.Error.broken
+            let failure = POSIX.Kernel.Failure.io(ioError)
 
             if case .io(let wrapped) = failure {
                 #expect(wrapped == ioError)
@@ -26,8 +26,8 @@
         }
 
         @Test func `handle case exists and wraps domain error`() {
-            let handleError = Kernel.Descriptor.Validity.Error.invalid
-            let failure = Kernel.Failure.handle(handleError)
+            let handleError = POSIX.Kernel.Descriptor.Validity.Error.invalid
+            let failure = POSIX.Kernel.Failure.handle(handleError)
 
             if case .handle(let wrapped) = failure {
                 #expect(wrapped == handleError)
@@ -37,8 +37,8 @@
         }
 
         @Test func `blocking case exists and wraps domain error`() {
-            let blockingError = Kernel.IO.Blocking.Error.wouldBlock
-            let failure = Kernel.Failure.blocking(blockingError)
+            let blockingError = POSIX.Kernel.IO.Blocking.Error.wouldBlock
+            let failure = POSIX.Kernel.Failure.blocking(blockingError)
 
             if case .blocking(let wrapped) = failure {
                 #expect(wrapped == blockingError)
@@ -50,7 +50,7 @@
         #if !os(Windows)
             @Test func `platform case exists and wraps kernel error`() {
                 let kernelError = Error::Error(code: .EPERM)
-                let failure = Kernel.Failure.platform(kernelError)
+                let failure = POSIX.Kernel.Failure.platform(kernelError)
 
                 if case .platform(let wrapped) = failure {
                     #expect(wrapped == kernelError)
@@ -62,8 +62,8 @@
 
         #if !os(Windows)
             @Test func `signal case exists on non-Windows`() {
-                let signalError = Kernel.Signal.Error.interrupted
-                let failure = Kernel.Failure.signal(signalError)
+                let signalError = POSIX.Kernel.Signal.Error.interrupted
+                let failure = POSIX.Kernel.Failure.signal(signalError)
 
                 if case .signal(let wrapped) = failure {
                     #expect(wrapped == signalError)
@@ -74,16 +74,16 @@
         #endif
 
         @Test func `equatable conformance works`() {
-            let a = Kernel.Failure.io(.broken)
-            let b = Kernel.Failure.io(.broken)
-            let c = Kernel.Failure.blocking(.wouldBlock)
+            let a = POSIX.Kernel.Failure.io(.broken)
+            let b = POSIX.Kernel.Failure.io(.broken)
+            let c = POSIX.Kernel.Failure.blocking(.wouldBlock)
 
             #expect(a == b)
             #expect(a != c)
         }
 
         @Test func `description produces non-empty string`() {
-            var cases: [Kernel.Failure] = [
+            var cases: [POSIX.Kernel.Failure] = [
                 .io(.broken),
                 .handle(.invalid),
                 .blocking(.wouldBlock),
@@ -100,22 +100,22 @@
         }
 
         @Test func `description prefixes with domain name`() {
-            let ioFailure = Kernel.Failure.io(.broken)
+            let ioFailure = POSIX.Kernel.Failure.io(.broken)
             let desc: Swift.String = ioFailure.description
             #expect(desc.hasPrefix("io:"))
 
-            let handleFailure = Kernel.Failure.handle(.invalid)
+            let handleFailure = POSIX.Kernel.Failure.handle(.invalid)
             let handleDesc: Swift.String = handleFailure.description
             #expect(handleDesc.hasPrefix("handle:"))
 
-            let blockingFailure = Kernel.Failure.blocking(.wouldBlock)
+            let blockingFailure = POSIX.Kernel.Failure.blocking(.wouldBlock)
             let blockingDesc: Swift.String = blockingFailure.description
             #expect(blockingDesc.hasPrefix("blocking:"))
         }
 
         @Test func `failable init returns nil for unrecognized code`() {
 
-            let result = Kernel.Failure(.posix(0))
+            let result = POSIX.Kernel.Failure(.posix(0))
             #expect(result == nil)
         }
     }

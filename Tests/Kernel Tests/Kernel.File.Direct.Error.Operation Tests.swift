@@ -20,7 +20,7 @@
     extension `Kernel.File.Direct.Error.Operation Tests`.Test.Unit {
         @Test
         func `open case exists`() {
-            let operation = Kernel.File.Direct.Error.Operation.open
+            let operation = POSIX.Kernel.File.Direct.Error.Operation.open
             if case .open = operation {
 
             } else {
@@ -30,7 +30,7 @@
 
         @Test
         func `cache case exists`() {
-            let operation = Kernel.File.Direct.Error.Operation.cache(.set)
+            let operation = POSIX.Kernel.File.Direct.Error.Operation.cache(.set)
             if case .cache = operation {
 
             } else {
@@ -40,7 +40,7 @@
 
         @Test
         func `sector case exists`() {
-            let operation = Kernel.File.Direct.Error.Operation.sector(.getSize)
+            let operation = POSIX.Kernel.File.Direct.Error.Operation.sector(.getSize)
             if case .sector = operation {
 
             } else {
@@ -50,7 +50,7 @@
 
         @Test
         func `read case exists`() {
-            let operation = Kernel.File.Direct.Error.Operation.read
+            let operation = POSIX.Kernel.File.Direct.Error.Operation.read
             if case .read = operation {
 
             } else {
@@ -60,7 +60,7 @@
 
         @Test
         func `write case exists`() {
-            let operation = Kernel.File.Direct.Error.Operation.write
+            let operation = POSIX.Kernel.File.Direct.Error.Operation.write
             if case .write = operation {
 
             } else {
@@ -72,19 +72,19 @@
     extension `Kernel.File.Direct.Error.Operation Tests`.Test.Unit {
         @Test
         func `Cache.set case exists`() {
-            let cache = Kernel.File.Direct.Error.Operation.Cache.set
+            let cache = POSIX.Kernel.File.Direct.Error.Operation.Cache.set
             #expect(cache.rawValue == "set")
         }
 
         @Test
         func `Cache.clear case exists`() {
-            let cache = Kernel.File.Direct.Error.Operation.Cache.clear
+            let cache = POSIX.Kernel.File.Direct.Error.Operation.Cache.clear
             #expect(cache.rawValue == "clear")
         }
 
         @Test
         func `Sector.getSize case exists`() {
-            let sector = Kernel.File.Direct.Error.Operation.Sector.getSize
+            let sector = POSIX.Kernel.File.Direct.Error.Operation.Sector.getSize
             #expect(sector.rawValue == "getSize")
         }
     }
@@ -92,47 +92,47 @@
     extension `Kernel.File.Direct.Error.Operation Tests`.Test.Unit {
         @Test
         func `Operation is Sendable`() {
-            let operation: any Sendable = Kernel.File.Direct.Error.Operation.open
-            #expect(operation is Kernel.File.Direct.Error.Operation)
+            let operation: any Sendable = POSIX.Kernel.File.Direct.Error.Operation.open
+            #expect(operation is POSIX.Kernel.File.Direct.Error.Operation)
         }
 
         @Test
         func `Operation is Equatable`() {
-            let a = Kernel.File.Direct.Error.Operation.open
-            let b = Kernel.File.Direct.Error.Operation.open
-            let c = Kernel.File.Direct.Error.Operation.read
+            let a = POSIX.Kernel.File.Direct.Error.Operation.open
+            let b = POSIX.Kernel.File.Direct.Error.Operation.open
+            let c = POSIX.Kernel.File.Direct.Error.Operation.read
             #expect(a == b)
             #expect(a != c)
         }
 
         @Test
         func `Cache is Sendable`() {
-            let cache: any Sendable = Kernel.File.Direct.Error.Operation.Cache.set
-            #expect(cache is Kernel.File.Direct.Error.Operation.Cache)
+            let cache: any Sendable = POSIX.Kernel.File.Direct.Error.Operation.Cache.set
+            #expect(cache is POSIX.Kernel.File.Direct.Error.Operation.Cache)
         }
 
         @Test
         func `Cache is Equatable`() {
-            let a = Kernel.File.Direct.Error.Operation.Cache.set
-            let b = Kernel.File.Direct.Error.Operation.Cache.set
-            let c = Kernel.File.Direct.Error.Operation.Cache.clear
+            let a = POSIX.Kernel.File.Direct.Error.Operation.Cache.set
+            let b = POSIX.Kernel.File.Direct.Error.Operation.Cache.set
+            let c = POSIX.Kernel.File.Direct.Error.Operation.Cache.clear
             #expect(a == b)
             #expect(a != c)
         }
 
         @Test
         func `Sector is Sendable`() {
-            let sector: any Sendable = Kernel.File.Direct.Error.Operation.Sector.getSize
-            #expect(sector is Kernel.File.Direct.Error.Operation.Sector)
+            let sector: any Sendable = POSIX.Kernel.File.Direct.Error.Operation.Sector.getSize
+            #expect(sector is POSIX.Kernel.File.Direct.Error.Operation.Sector)
         }
     }
 
     extension `Kernel.File.Direct.Error.Operation Tests`.Test.`Edge Case` {
         @Test
         func `all simple operations are distinct`() {
-            let open = Kernel.File.Direct.Error.Operation.open
-            let read = Kernel.File.Direct.Error.Operation.read
-            let write = Kernel.File.Direct.Error.Operation.write
+            let open = POSIX.Kernel.File.Direct.Error.Operation.open
+            let read = POSIX.Kernel.File.Direct.Error.Operation.read
+            let write = POSIX.Kernel.File.Direct.Error.Operation.write
             #expect(open != read)
             #expect(read != write)
             #expect(open != write)
@@ -140,8 +140,8 @@
 
         @Test
         func `cache operations with different types are distinct`() {
-            let cacheSet = Kernel.File.Direct.Error.Operation.cache(.set)
-            let cacheClear = Kernel.File.Direct.Error.Operation.cache(.clear)
+            let cacheSet = POSIX.Kernel.File.Direct.Error.Operation.cache(.set)
+            let cacheClear = POSIX.Kernel.File.Direct.Error.Operation.cache(.clear)
             #expect(cacheSet != cacheClear)
         }
     }

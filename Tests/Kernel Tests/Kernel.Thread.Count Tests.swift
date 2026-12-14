@@ -16,7 +16,7 @@
     }
 
     extension `Count Tests`.Unit {
-        typealias Count = Kernel.Thread.Count
+        typealias Count = POSIX.Kernel.Thread.Count
 
         @Test
         func `the available count is between 1 and the processors online`() {
@@ -46,9 +46,9 @@
             func `a thread with an affinity of one processor reads 1`() throws {
                 let processor = try #require(try Linux.Kernel.Thread.Affinity.cores().min())
                 let available = Atomic<Int>(0)
-                let handle = try Kernel.Thread.spawn {
-                    do throws(Kernel.Thread.Affinity.Error) {
-                        try Kernel.Thread.Affinity.apply(.cores([processor]))
+                let handle = try POSIX.Kernel.Thread.spawn {
+                    do throws(POSIX.Kernel.Thread.Affinity.Error) {
+                        try POSIX.Kernel.Thread.Affinity.apply(.cores([processor]))
                     } catch {
                         return
                     }
@@ -61,7 +61,7 @@
     }
 
     extension `Count Tests`.`Edge Case` {
-        typealias Count = Kernel.Thread.Count
+        typealias Count = POSIX.Kernel.Thread.Count
 
         @Test
         func `the count is never below 1`() {
@@ -87,7 +87,7 @@
     }
 
     extension `Count Tests`.Unit {
-        typealias Count = Kernel.Thread.Count
+        typealias Count = Windows.Kernel.Thread.Count
 
         @Test
         func `the available count is between 1 and the processors online`() {

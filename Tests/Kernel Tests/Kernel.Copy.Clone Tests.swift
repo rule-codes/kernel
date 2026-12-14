@@ -8,46 +8,46 @@ import Testing
 
 #if os(Linux) || canImport(Darwin)
 
-    extension Kernel.Copy.Clone {
+    extension POSIX.Kernel.Copy.Clone {
         @Suite
         struct Test {
             @Suite struct Unit {}
         }
     }
 
-    extension Kernel.Copy.Clone.Test {
+    extension POSIX.Kernel.Copy.Clone.Test {
         @Suite struct `Edge Case` {}
     }
 
-    extension Kernel.Copy.Clone.Test.Unit {
+    extension POSIX.Kernel.Copy.Clone.Test.Unit {
         @Test
         func `Clone namespace exists`() {
-            _ = Kernel.Copy.Clone.self
+            _ = POSIX.Kernel.Copy.Clone.self
         }
 
         @Test
         func `Clone is an enum`() {
-            let _: Kernel.Copy.Clone.Type = Kernel.Copy.Clone.self
+            let _: POSIX.Kernel.Copy.Clone.Type = POSIX.Kernel.Copy.Clone.self
         }
     }
 
     #if os(Linux)
-        extension Kernel.Copy.Clone.Test.Unit {
+        extension POSIX.Kernel.Copy.Clone.Test.Unit {
             @Test
             func `perform function exists on Linux`() {
 
-                typealias PerformType = (borrowing Kernel.Descriptor, borrowing Kernel.Descriptor)
+                typealias PerformType = (borrowing POSIX.Kernel.Descriptor, borrowing POSIX.Kernel.Descriptor)
                     throws -> Void
             }
         }
     #endif
 
     #if canImport(Darwin)
-        extension Kernel.Copy.Clone.Test.Unit {
+        extension POSIX.Kernel.Copy.Clone.Test.Unit {
             @Test
             func `file function exists on Darwin`() {
 
-                _ = Kernel.Copy.Clone.self
+                _ = POSIX.Kernel.Copy.Clone.self
             }
         }
     #endif

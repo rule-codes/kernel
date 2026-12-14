@@ -61,7 +61,7 @@ struct Arguments {
 
     let command: Command
     let filePath: Swift.String
-    var range: Kernel.Lock.Range = .file
+    var range: POSIX.Kernel.Lock.Range = .file
     var holdSeconds: Int? = nil
     var deadlineMs: Int = 1000
     var signalReady: Bool = false
@@ -124,7 +124,7 @@ func parseArguments() -> Arguments? {
                 writeStderr("Invalid range format. Use: start-end\n")
                 return nil
             }
-            result.range = .bytes(start: Kernel.File.Offset(start), end: Kernel.File.Offset(end))
+            result.range = .bytes(start: POSIX.Kernel.File.Offset(start), end: POSIX.Kernel.File.Offset(end))
 
         case "--hold":
             guard i + 1 < args.count else {
@@ -193,7 +193,7 @@ func printUsage() {
 
 #if !os(Windows)
 
-    func main() throws(Kernel.Lock.Error) -> Int32 {
+    func main() throws(POSIX.Kernel.Lock.Error) -> Int32 {
         guard let args = parseArguments() else {
             return 3
         }
@@ -204,10 +204,10 @@ func printUsage() {
             return 3
         }
 
-        let descriptor = Kernel.Descriptor(_rawValue: rawFd)
+        let descriptor = POSIX.Kernel.Descriptor(_rawValue: rawFd)
 
-        let kind: Kernel.Lock.Kind
-        let acquire: Kernel.Lock.Acquire
+        let kind: POSIX.Kernel.Lock.Kind
+        let acquire: POSIX.Kernel.Lock.Acquire
 
         switch args.command {
         case .lockExclusive:
@@ -235,9 +235,9 @@ func printUsage() {
             acquire = .timeout(.milliseconds(args.deadlineMs))
         }
 
-        var token: Kernel.Lock.Token
-        do throws(Kernel.Lock.Error) {
-            token = try Kernel.Lock.Token(
+        var token: POSIX.Kernel.Lock.Token
+        do throws(POSIX.Kernel.Lock.Error) {
+            token = try POSIX.Kernel.Lock.Token(
                 descriptor: descriptor,
                 range: args.range,
                 kind: kind,
@@ -283,7 +283,7 @@ func printUsage() {
         return 0
     }
 
-    do throws(Kernel.Lock.Error) {
+    do throws(POSIX.Kernel.Lock.Error) {
         exit(try main())
     } catch {
         writeStderr("Error: \(error)\n")
@@ -292,7 +292,7 @@ func printUsage() {
 
 #else
 
-    func main() throws(Kernel.Lock.Error) -> Int32 {
+    func main() throws(POSIX.Kernel.Lock.Error) -> Int32 {
         guard let args = parseArguments() else {
             return 3
         }
@@ -315,8 +315,8 @@ func printUsage() {
         }
         defer { _ = unsafe CloseHandle(handle) }
 
-        let kind: Kernel.Lock.Kind
-        let acquire: Kernel.Lock.Acquire
+        let kind: POSIX.Kernel.Lock.Kind
+        let acquire: POSIX.Kernel.Lock.Acquire
 
         switch args.command {
         case .lockExclusive:
@@ -344,10 +344,10 @@ func printUsage() {
             acquire = .timeout(.milliseconds(args.deadlineMs))
         }
 
-        var token: Kernel.Lock.Token
-        do throws(Kernel.Lock.Error) {
-            token = try Kernel.Lock.Token(
-                descriptor: Kernel.Descriptor(_rawValue: UInt(bitPattern: handle)),
+        var token: POSIX.Kernel.Lock.Token
+        do throws(POSIX.Kernel.Lock.Error) {
+            token = try POSIX.Kernel.Lock.Token(
+                descriptor: POSIX.Kernel.Descriptor(_rawValue: UInt(bitPattern: handle)),
                 range: args.range,
                 kind: kind,
                 acquire: acquire
@@ -392,7 +392,7 @@ func printUsage() {
         return 0
     }
 
-    do throws(Kernel.Lock.Error) {
+    do throws(POSIX.Kernel.Lock.Error) {
         exit(try main())
     } catch {
         writeStderr("Error: \(error)\n")

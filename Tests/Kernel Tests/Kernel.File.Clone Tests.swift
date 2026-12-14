@@ -58,8 +58,8 @@
 
         @Test
         func `Capability enum values`() {
-            let reflink = Kernel.File.Clone.Capability.reflink
-            let none = Kernel.File.Clone.Capability.none
+            let reflink = POSIX.Kernel.File.Clone.Capability.reflink
+            let none = POSIX.Kernel.File.Clone.Capability.none
 
             #expect(reflink != none)
             #expect(reflink == .reflink)
@@ -68,9 +68,9 @@
 
         @Test
         func `Behavior enum values`() {
-            let reflinkOrFail = Kernel.File.Clone.Behavior.reflinkOrFail
-            let reflinkOrCopy = Kernel.File.Clone.Behavior.reflinkOrCopy
-            let copyOnly = Kernel.File.Clone.Behavior.copyOnly
+            let reflinkOrFail = POSIX.Kernel.File.Clone.Behavior.reflinkOrFail
+            let reflinkOrCopy = POSIX.Kernel.File.Clone.Behavior.reflinkOrCopy
+            let copyOnly = POSIX.Kernel.File.Clone.Behavior.copyOnly
 
             #expect(reflinkOrFail != reflinkOrCopy)
             #expect(reflinkOrCopy != copyOnly)
@@ -79,17 +79,17 @@
 
         @Test
         func `Result enum values`() {
-            let reflinked = Kernel.File.Clone.Result.reflinked
-            let copied = Kernel.File.Clone.Result.copied
+            let reflinked = POSIX.Kernel.File.Clone.Result.reflinked
+            let copied = POSIX.Kernel.File.Clone.Result.copied
 
             #expect(reflinked != copied)
         }
 
         @Test
         func `types are Sendable`() {
-            let cap: Kernel.File.Clone.Capability = .reflink
-            let behavior: Kernel.File.Clone.Behavior = .reflinkOrCopy
-            let result: Kernel.File.Clone.Result = .copied
+            let cap: POSIX.Kernel.File.Clone.Capability = .reflink
+            let behavior: POSIX.Kernel.File.Clone.Behavior = .reflinkOrCopy
+            let result: POSIX.Kernel.File.Clone.Result = .copied
 
             Task.detached {
                 _ = cap
@@ -103,7 +103,7 @@
 
         @Test
         func `error descriptions are meaningful`() {
-            let errors: [Kernel.File.Clone.Error] = [
+            let errors: [POSIX.Kernel.File.Clone.Error] = [
                 .notSupported,
                 .crossDevice,
                 .sourceNotFound,
@@ -118,18 +118,18 @@
                 #expect(!description.isEmpty)
             }
 
-            #expect(Kernel.File.Clone.Error.notSupported.description.contains("not supported"))
-            #expect(Kernel.File.Clone.Error.crossDevice.description.contains("different"))
+            #expect(POSIX.Kernel.File.Clone.Error.notSupported.description.contains("not supported"))
+            #expect(POSIX.Kernel.File.Clone.Error.crossDevice.description.contains("different"))
         }
 
         @Test
         func `error is Equatable`() {
-            #expect(Kernel.File.Clone.Error.notSupported == .notSupported)
-            #expect(Kernel.File.Clone.Error.crossDevice != .notSupported)
+            #expect(POSIX.Kernel.File.Clone.Error.notSupported == .notSupported)
+            #expect(POSIX.Kernel.File.Clone.Error.crossDevice != .notSupported)
 
-            let p1 = Kernel.File.Clone.Error.platform(code: .posix(1), operation: .copy)
-            let p2 = Kernel.File.Clone.Error.platform(code: .posix(1), operation: .copy)
-            let p3 = Kernel.File.Clone.Error.platform(code: .posix(2), operation: .copy)
+            let p1 = POSIX.Kernel.File.Clone.Error.platform(code: .posix(1), operation: .copy)
+            let p2 = POSIX.Kernel.File.Clone.Error.platform(code: .posix(1), operation: .copy)
+            let p3 = POSIX.Kernel.File.Clone.Error.platform(code: .posix(2), operation: .copy)
 
             #expect(p1 == p2)
             #expect(p1 != p3)
@@ -185,7 +185,7 @@
 
                 let result = try Path.scope(source) { srcPath in
                     try Path.scope(dest) { dstPath in
-                        try Kernel.File.Clone.clone(
+                        try POSIX.Kernel.File.Clone.clone(
                             from: srcPath,
                             to: dstPath,
                             behavior: .copyOnly
@@ -212,7 +212,7 @@
 
                 let result = try Path.scope(source) { srcPath in
                     try Path.scope(dest) { dstPath in
-                        try Kernel.File.Clone.clone(
+                        try POSIX.Kernel.File.Clone.clone(
                             from: srcPath,
                             to: dstPath,
                             behavior: .reflinkOrCopy
@@ -239,8 +239,8 @@
 
                 try Path.scope(source) { srcPath in
                     try Path.scope(dest) { dstPath in
-                        do throws(Kernel.File.Clone.Error) {
-                            let result = try Kernel.File.Clone.clone(
+                        do throws(POSIX.Kernel.File.Clone.Error) {
+                            let result = try POSIX.Kernel.File.Clone.clone(
                                 from: srcPath,
                                 to: dstPath,
                                 behavior: .reflinkOrFail
@@ -268,7 +268,7 @@
 
                 let result = try Path.scope(source) { srcPath in
                     try Path.scope(dest) { dstPath in
-                        try Kernel.File.Clone.clone(
+                        try POSIX.Kernel.File.Clone.clone(
                             from: srcPath,
                             to: dstPath,
                             behavior: .reflinkOrCopy
@@ -296,7 +296,7 @@
 
                 let result = try Path.scope(source) { srcPath in
                     try Path.scope(dest) { dstPath in
-                        try Kernel.File.Clone.clone(
+                        try POSIX.Kernel.File.Clone.clone(
                             from: srcPath,
                             to: dstPath,
                             behavior: .copyOnly
@@ -326,7 +326,7 @@
                     cleanup(dest)
                 }
 
-                typealias E = Path.String.Error<Kernel.File.Clone.Error>
+                typealias E = Path.String.Error<POSIX.Kernel.File.Clone.Error>
 
                 expect(
                     thrown: { (error: E) in
@@ -335,8 +335,8 @@
                     from: { () throws(E) in
                         _ = try Path.scope(source, dest) {
                             srcPath,
-                            dstPath throws(Kernel.File.Clone.Error) in
-                            try Kernel.File.Clone.clone(
+                            dstPath throws(POSIX.Kernel.File.Clone.Error) in
+                            try POSIX.Kernel.File.Clone.clone(
                                 from: srcPath,
                                 to: dstPath,
                                 behavior: .copyOnly
@@ -346,9 +346,9 @@
                 )
             }
 
-            @Test(arguments: [Kernel.File.Clone.Behavior.copyOnly, .reflinkOrCopy])
+            @Test(arguments: [POSIX.Kernel.File.Clone.Behavior.copyOnly, .reflinkOrCopy])
             func `clone refuses a dangling symlink at the destination`(
-                behavior: Kernel.File.Clone.Behavior
+                behavior: POSIX.Kernel.File.Clone.Behavior
             ) throws {
                 let source = createTempFile(prefix: "clone-src", content: "Source content")
                 let missing = "/tmp/clone-missing-\(getpid())-\(Int.random(in: 0..<Int.max))"
@@ -361,7 +361,7 @@
                     cleanup(missing)
                 }
 
-                typealias E = Path.String.Error<Kernel.File.Clone.Error>
+                typealias E = Path.String.Error<POSIX.Kernel.File.Clone.Error>
 
                 expect(
                     thrown: { (error: E) in
@@ -370,8 +370,8 @@
                     from: { () throws(E) in
                         _ = try Path.scope(source, dest) {
                             srcPath,
-                            dstPath throws(Kernel.File.Clone.Error) in
-                            try Kernel.File.Clone.clone(
+                            dstPath throws(POSIX.Kernel.File.Clone.Error) in
+                            try POSIX.Kernel.File.Clone.clone(
                                 from: srcPath,
                                 to: dstPath,
                                 behavior: behavior
@@ -391,7 +391,7 @@
                 let source = "/tmp/nonexistent-\(getpid())"
                 let dest = "/tmp/clone-dst-\(getpid())"
 
-                typealias E = Path.String.Error<Kernel.File.Clone.Error>
+                typealias E = Path.String.Error<POSIX.Kernel.File.Clone.Error>
 
                 expect(
                     thrown: { (error: E) in
@@ -400,8 +400,8 @@
                     from: { () throws(E) in
                         _ = try Path.scope(source, dest) {
                             srcPath,
-                            dstPath throws(Kernel.File.Clone.Error) in
-                            try Kernel.File.Clone.clone(
+                            dstPath throws(POSIX.Kernel.File.Clone.Error) in
+                            try POSIX.Kernel.File.Clone.clone(
                                 from: srcPath,
                                 to: dstPath,
                                 behavior: .copyOnly

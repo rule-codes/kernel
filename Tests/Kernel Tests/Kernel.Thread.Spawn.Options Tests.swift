@@ -16,7 +16,7 @@ import Testing
     import WinSDK
 #endif
 
-extension Kernel.Thread.Spawn.Options {
+extension POSIX.Kernel.Thread.Spawn.Options {
     enum Test {
         @Suite(.serialized) struct Unit {}
         @Suite struct `Edge Case` {}
@@ -25,7 +25,7 @@ extension Kernel.Thread.Spawn.Options {
     }
 }
 
-extension Kernel.Thread.Spawn.Options.Test {
+extension POSIX.Kernel.Thread.Spawn.Options.Test {
 
     static func name() -> Swift.String? {
         #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
@@ -74,9 +74,9 @@ extension Kernel.Thread.Spawn.Options.Test {
         #endif
     }
 
-    static func spawn(_ options: Kernel.Thread.Spawn.Options) throws(Kernel.Thread.Error) -> (name: Swift.String?, stack: Int) {
+    static func spawn(_ options: POSIX.Kernel.Thread.Spawn.Options) throws(POSIX.Kernel.Thread.Error) -> (name: Swift.String?, stack: Int) {
         let result = Mutex<(name: Swift.String?, stack: Int)>((nil, 0))
-        let handle = try Kernel.Thread.spawn(options) {
+        let handle = try POSIX.Kernel.Thread.spawn(options) {
             let observed = (name: name(), stack: stack())
             result.withLock { $0 = observed }
         }
@@ -85,25 +85,25 @@ extension Kernel.Thread.Spawn.Options.Test {
     }
 }
 
-extension Kernel.Thread.Spawn.Options.Test.Unit {
+extension POSIX.Kernel.Thread.Spawn.Options.Test.Unit {
 
     @Test
     func `a spawned thread reads back its own name`() throws {
-        let observed = try Kernel.Thread.Spawn.Options.Test.spawn(.init(name: "kernel-worker"))
+        let observed = try POSIX.Kernel.Thread.Spawn.Options.Test.spawn(.init(name: "kernel-worker"))
         #expect(observed.name == "kernel-worker")
     }
 
     @Test
     func `a spawned thread has at least the stack size asked`() throws {
         let size = 4 << 20
-        let observed = try Kernel.Thread.Spawn.Options.Test.spawn(.init(stack: .init(size: Cardinal(UInt(size)))))
+        let observed = try POSIX.Kernel.Thread.Spawn.Options.Test.spawn(.init(stack: .init(size: Cardinal(UInt(size)))))
         #expect(observed.stack >= size)
     }
 
     @Test
     func `spawn with options and a value transfers ownership`() throws {
         let received = Atomic<Int>(0)
-        let handle = try Kernel.Thread.spawn(.init(name: "value"), 42) { value in
+        let handle = try POSIX.Kernel.Thread.spawn(.init(name: "value"), 42) { value in
             received.store(value, ordering: .releasing)
         }
         try handle.join()
@@ -111,19 +111,19 @@ extension Kernel.Thread.Spawn.Options.Test.Unit {
     }
 }
 
-extension Kernel.Thread.Spawn.Options.Test.`Edge Case` {
+extension POSIX.Kernel.Thread.Spawn.Options.Test.`Edge Case` {
 
     @Test
     func `a name over the limit is cut at a character boundary`() {
-        #expect(Kernel.Thread.Spawn.Options.cut("abcdefghijklmnopq", to: 15) == "abcdefghijklmno")
-        #expect(Kernel.Thread.Spawn.Options.cut("abcdefghijklmné", to: 15) == "abcdefghijklmn")
-        #expect(Kernel.Thread.Spawn.Options.cut("ab\u{0}cd", to: 15) == "ab")
+        #expect(POSIX.Kernel.Thread.Spawn.Options.cut("abcdefghijklmnopq", to: 15) == "abcdefghijklmno")
+        #expect(POSIX.Kernel.Thread.Spawn.Options.cut("abcdefghijklmné", to: 15) == "abcdefghijklmn")
+        #expect(POSIX.Kernel.Thread.Spawn.Options.cut("ab\u{0}cd", to: 15) == "ab")
     }
 
     #if os(Linux)
         @Test
         func `a spawned thread with a long name reads back its cut name`() throws {
-            let observed = try Kernel.Thread.Spawn.Options.Test.spawn(.init(name: "executor-workeé1"))
+            let observed = try POSIX.Kernel.Thread.Spawn.Options.Test.spawn(.init(name: "executor-workeé1"))
             #expect(observed.name == "executor-worke")
         }
     #endif

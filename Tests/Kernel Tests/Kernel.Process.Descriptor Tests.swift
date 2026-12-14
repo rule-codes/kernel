@@ -17,7 +17,7 @@
         @Test
         func `create for the current process gives a valid descriptor`() throws {
             let process = try POSIX.Kernel.Process.Descriptor.create(pid: .current)
-            let descriptor = Kernel.Descriptor(consume process)
+            let descriptor = POSIX.Kernel.Descriptor(consume process)
             let raw = descriptor._rawValue
             #expect(raw >= 0)
         }

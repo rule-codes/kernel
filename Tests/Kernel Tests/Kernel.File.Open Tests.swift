@@ -44,7 +44,7 @@
 
         @Test
         func `default configuration`() {
-            let config = Kernel.File.Open.Configuration()
+            let config = POSIX.Kernel.File.Open.Configuration()
 
             #expect(config.mode == .read)
             #expect(config.create == false)
@@ -54,9 +54,9 @@
 
         @Test
         func `configuration with mode`() {
-            let readConfig = Kernel.File.Open.Configuration(mode: .read)
-            let writeConfig = Kernel.File.Open.Configuration(mode: .write)
-            let readWriteConfig = Kernel.File.Open.Configuration(mode: .readWrite)
+            let readConfig = POSIX.Kernel.File.Open.Configuration(mode: .read)
+            let writeConfig = POSIX.Kernel.File.Open.Configuration(mode: .write)
+            let readWriteConfig = POSIX.Kernel.File.Open.Configuration(mode: .readWrite)
 
             #expect(readConfig.mode == .read)
             #expect(writeConfig.mode == .write)
@@ -65,7 +65,7 @@
 
         @Test
         func `configuration cache modes`() {
-            var config = Kernel.File.Open.Configuration()
+            var config = POSIX.Kernel.File.Open.Configuration()
 
             config.cache = .buffered
             #expect(config.cache == .buffered)
@@ -76,14 +76,14 @@
     }
 
     #if !os(Windows)
-        extension Kernel.File {
+        extension POSIX.Kernel.File {
             @Suite
             struct Test {
                 @Suite struct Integration {}
             }
         }
 
-        extension Kernel.File.Test.Integration {
+        extension POSIX.Kernel.File.Test.Integration {
 
             @Test
             func `open and close file with buffered mode`() throws {
@@ -92,8 +92,8 @@
                 defer { removeTempFile(pathString) }
 
                 try Path.scope(pathString) { path in
-                    let config = Kernel.File.Open.Configuration(mode: .read)
-                    let handle = try Kernel.File.open(path, configuration: config)
+                    let config = POSIX.Kernel.File.Open.Configuration(mode: .read)
+                    let handle = try POSIX.Kernel.File.open(path, configuration: config)
 
                     #expect(handle.direct == .buffered)
 
@@ -105,12 +105,12 @@
                 let pathString = makeTempFile(prefix: "handle-direct", content: "Direct test")
                 defer { removeTempFile(pathString) }
 
-                var config = Kernel.File.Open.Configuration(mode: .read)
+                var config = POSIX.Kernel.File.Open.Configuration(mode: .read)
                 config.cache = .direct
 
-                let failure = try Path.scope(pathString) { path -> Kernel.File.Open.Error? in
-                    do throws(Kernel.File.Open.Error) {
-                        _ = try Kernel.File.open(path, configuration: config)
+                let failure = try Path.scope(pathString) { path -> POSIX.Kernel.File.Open.Error? in
+                    do throws(POSIX.Kernel.File.Open.Error) {
+                        _ = try POSIX.Kernel.File.open(path, configuration: config)
                         return nil
                     } catch {
                         return error
@@ -125,12 +125,12 @@
                     let pathString = makeTempFile(prefix: "handle-strict", content: "Strict test")
                     defer { removeTempFile(pathString) }
 
-                    var config = Kernel.File.Open.Configuration(mode: .read)
+                    var config = POSIX.Kernel.File.Open.Configuration(mode: .read)
                     config.cache = .auto(policy: .errorOnViolation)
 
-                    let failure = try Path.scope(pathString) { path -> Kernel.File.Open.Error? in
-                        do throws(Kernel.File.Open.Error) {
-                            _ = try Kernel.File.open(path, configuration: config)
+                    let failure = try Path.scope(pathString) { path -> POSIX.Kernel.File.Open.Error? in
+                        do throws(POSIX.Kernel.File.Open.Error) {
+                            _ = try POSIX.Kernel.File.open(path, configuration: config)
                             return nil
                         } catch {
                             return error
@@ -146,11 +146,11 @@
                 let pathString = makeTempFile(prefix: "handle-auto", content: content)
                 defer { removeTempFile(pathString) }
 
-                var config = Kernel.File.Open.Configuration(mode: .read)
+                var config = POSIX.Kernel.File.Open.Configuration(mode: .read)
                 config.cache = .auto(policy: .fallbackToBuffered)
 
                 try Path.scope(pathString) { path in
-                    let handle = try Kernel.File.open(path, configuration: config)
+                    let handle = try POSIX.Kernel.File.open(path, configuration: config)
 
                     #if os(macOS)
                         #expect(handle.direct == .uncached)

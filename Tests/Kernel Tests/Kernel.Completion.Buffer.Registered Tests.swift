@@ -58,8 +58,8 @@
             @Test func `a file is written and read through registered slots`() throws {
                 let completion = try POSIX.Kernel.Completion.iouring()
                 var buffers = try completion.register(slots: 2, size: 4096)
-                let file = try Kernel.File.Test.temporary(prefix: "registered-slots")
-                defer { Kernel.File.Test.delete(file) }
+                let file = try POSIX.Kernel.File.Test.temporary(prefix: "registered-slots")
+                defer { POSIX.Kernel.File.Test.delete(file) }
 
                 let outgoing = try buffers.allocate()
                 let incoming = try buffers.allocate()
@@ -107,8 +107,8 @@
 
             @Test func `a slot that does not exist gives a typed error`() throws {
                 let completion = try POSIX.Kernel.Completion.iouring()
-                let file = try Kernel.File.Test.temporary(prefix: "registered-missing")
-                defer { Kernel.File.Test.delete(file) }
+                let file = try POSIX.Kernel.File.Test.temporary(prefix: "registered-missing")
+                defer { POSIX.Kernel.File.Test.delete(file) }
 
                 #expect(throws: POSIX.Kernel.Completion.Error.invalidSlot) {
                     try completion.submit(
