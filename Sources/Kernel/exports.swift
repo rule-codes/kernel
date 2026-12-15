@@ -27,12 +27,6 @@
 #endif
 
 #if canImport(Darwin) || canImport(Glibc) || canImport(Musl)
-    public typealias Kernel = POSIX.Kernel
-#elseif os(Windows)
-    public typealias Kernel = Windows.Kernel
-#endif
-
-#if canImport(Darwin) || canImport(Glibc) || canImport(Musl)
     @_exported public import POSIX_Kernel_Descriptor
     @_exported public import POSIX_Kernel_Directory
     @_exported public import POSIX_Kernel_Socket

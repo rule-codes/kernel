@@ -1,7 +1,7 @@
 #if !os(Windows)
     public import Kernel_Event
 
-    extension POSIX.Kernel.Descriptor {
-        public typealias Interest = POSIX.Kernel.Event.Interest
+    extension Kernel.Descriptor {
+        public typealias Interest = Kernel.Event.Interest
     }
 #endif
