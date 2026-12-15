@@ -25,10 +25,10 @@
             let near: POSIX.Kernel.Descriptor
             let far: POSIX.Kernel.Descriptor
 
-            init() throws(ISO.`9945`.Kernel.Socket.Pair.Error) {
+            init() throws(ISO.`9945`.Kernel.Socket.Error) {
                 let pair = try ISO.`9945`.Kernel.Socket.Pair.create()
-                self.near = POSIX.Kernel.Descriptor(_rawValue: pair.first)
-                self.far = POSIX.Kernel.Descriptor(_rawValue: pair.second)
+                self.near = pair.first
+                self.far = pair.second
             }
         }
 
