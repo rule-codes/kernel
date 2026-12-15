@@ -23,9 +23,9 @@ extension `Kernel.File.Flush Tests`.Test {
     extension `Kernel.File.Flush Tests`.Test.Flush {
         @Test
         func `flush(_:) on a fresh tmp file succeeds on every platform`() throws {
-            try POSIX.Kernel.File.Test.scope(prefix: "flush-smoke") { _, fd in
+            try Kernel.File.Test.scope(prefix: "flush-smoke") { _, fd in
 
-                try POSIX.Kernel.File.Flush.flush(fd)
+                try Kernel.File.Flush.flush(fd)
             }
         }
     }
@@ -37,9 +37,9 @@ extension `Kernel.File.Flush Tests`.Test {
     extension `Kernel.File.Flush Tests`.Test.Data {
         @Test
         func `data(_:) on a fresh tmp file succeeds on every platform`() throws {
-            try POSIX.Kernel.File.Test.scope(prefix: "flush-data") { _, fd in
+            try Kernel.File.Test.scope(prefix: "flush-data") { _, fd in
 
-                try POSIX.Kernel.File.Flush.data(fd)
+                try Kernel.File.Flush.data(fd)
             }
         }
     }
@@ -51,10 +51,10 @@ extension `Kernel.File.Flush Tests`.Test.Directory {
     func `directory(path:) on the system temp directory succeeds (POSIX) / no-ops (Windows)`()
         throws
     {
-        let tempDir = POSIX.Kernel.Temporary.directory
+        let tempDir = Kernel.Temporary.directory
         try Path.scope(tempDir) { dirPath in
 
-            try POSIX.Kernel.File.Flush.directory(path: dirPath)
+            try Kernel.File.Flush.directory(path: dirPath)
         }
     }
 }

@@ -3,7 +3,7 @@ import Kernel_Test_Support
 import Synchronization
 import Testing
 
-extension POSIX.Kernel.Thread.Spawn {
+extension Kernel.Thread.Spawn {
     enum Test {
         @Suite(.serialized) struct Unit {}
         @Suite struct `Edge Case` {}
@@ -12,11 +12,11 @@ extension POSIX.Kernel.Thread.Spawn {
     }
 }
 
-extension POSIX.Kernel.Thread.Spawn.Test.Unit {
+extension Kernel.Thread.Spawn.Test.Unit {
     @Test
     func `spawn creates thread that executes body`() throws {
         let executed = Atomic<Bool>(false)
-        let handle = try POSIX.Kernel.Thread.spawn {
+        let handle = try Kernel.Thread.spawn {
             executed.store(true, ordering: .releasing)
         }
         try handle.join()
@@ -26,7 +26,7 @@ extension POSIX.Kernel.Thread.Spawn.Test.Unit {
     @Test
     func `spawn with value transfers ownership`() throws {
         let receivedValue = Atomic<Int>(0)
-        let handle = try POSIX.Kernel.Thread.spawn(42) { value in
+        let handle = try Kernel.Thread.spawn(42) { value in
             receivedValue.store(value, ordering: .releasing)
         }
         try handle.join()
@@ -36,7 +36,7 @@ extension POSIX.Kernel.Thread.Spawn.Test.Unit {
     @Test
     func `Handle.join waits for thread completion`() throws {
         let completed = Atomic<Bool>(false)
-        let handle = try POSIX.Kernel.Thread.spawn {
+        let handle = try Kernel.Thread.spawn {
 
             for _ in 0..<1000 {
                 _ = 1 + 1
@@ -50,7 +50,7 @@ extension POSIX.Kernel.Thread.Spawn.Test.Unit {
 
     @Test
     func `Handle.isCurrent returns false from main thread`() throws {
-        let handle = try POSIX.Kernel.Thread.spawn {
+        let handle = try Kernel.Thread.spawn {
 
         }
 

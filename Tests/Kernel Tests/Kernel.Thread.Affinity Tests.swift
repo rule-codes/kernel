@@ -4,34 +4,34 @@
     import Synchronization
     import Testing
 
-    extension POSIX.Kernel.Thread.Affinity {
+    extension Kernel.Thread.Affinity {
         enum Test {
             @Suite struct Unit {}
         }
     }
 
-    extension POSIX.Kernel.Thread.Affinity.Test.Unit {
+    extension Kernel.Thread.Affinity.Test.Unit {
 
         @Test
         func `affinity is enforced`() {
-            #expect(POSIX.Kernel.Thread.Affinity.support == .enforced)
+            #expect(Kernel.Thread.Affinity.support == .enforced)
         }
 
         @Test
         func `any applies without change`() throws {
-            try POSIX.Kernel.Thread.Affinity.apply(.any)
+            try Kernel.Thread.Affinity.apply(.any)
         }
 
         @Test
         func `cores and node build their kinds`() {
-            #expect(POSIX.Kernel.Thread.Affinity.cores([0, 1]).kind == .cores([0, 1]))
-            #expect(POSIX.Kernel.Thread.Affinity.node(CPU.NUMA.Node.ID(Ordinal(UInt(3)))).kind == .numaNode(3))
+            #expect(Kernel.Thread.Affinity.cores([0, 1]).kind == .cores([0, 1]))
+            #expect(Kernel.Thread.Affinity.node(CPU.NUMA.Node.ID(Ordinal(UInt(3)))).kind == .numaNode(3))
         }
 
         @Test
         func `a node that does not exist is refused`() {
-            #expect(throws: POSIX.Kernel.Thread.Affinity.Error.invalidNode(4096)) {
-                try POSIX.Kernel.Thread.Affinity.apply(.node(CPU.NUMA.Node.ID(Ordinal(UInt(4096)))))
+            #expect(throws: Kernel.Thread.Affinity.Error.invalidNode(4096)) {
+                try Kernel.Thread.Affinity.apply(.node(CPU.NUMA.Node.ID(Ordinal(UInt(4096)))))
             }
         }
 

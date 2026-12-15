@@ -16,13 +16,13 @@ extension `Local Tests`.Unit {
 
     @Test
     func `a new slot holds nothing`() throws {
-        let local = try POSIX.Kernel.Thread.Local<Box>()
+        let local = try Kernel.Thread.Local<Box>()
         #expect(local.value == nil)
     }
 
     @Test
     func `a slot gives back what this thread set`() throws {
-        let local = try POSIX.Kernel.Thread.Local<Box>()
+        let local = try Kernel.Thread.Local<Box>()
         local.value = Box(7)
         #expect(local.value?.number == 7)
         local.value = Box(8)
@@ -33,10 +33,10 @@ extension `Local Tests`.Unit {
 
     @Test
     func `another thread does not see this thread's value`() throws {
-        let local = try POSIX.Kernel.Thread.Local<Box>()
+        let local = try Kernel.Thread.Local<Box>()
         local.value = Box(1)
         let seen = Atomic<Int>(-1)
-        let handle = try POSIX.Kernel.Thread.spawn {
+        let handle = try Kernel.Thread.spawn {
             seen.store(local.value?.number ?? 0, ordering: .releasing)
             local.value = Box(2)
         }

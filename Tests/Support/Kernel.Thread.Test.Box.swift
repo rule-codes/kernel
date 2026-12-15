@@ -1,10 +1,10 @@
 public import Kernel
 
-extension POSIX.Kernel.Thread.Test {
+extension Kernel.Thread.Test {
 
     public final class Box<T> {
         private var value: T
-        private let lock: POSIX.Kernel.Thread.Mutex
+        private let lock: Kernel.Thread.Mutex
 
         public init(_ initial: T) {
             self.value = initial
@@ -21,4 +21,4 @@ extension POSIX.Kernel.Thread.Test {
 
 // swift-linter:disable:next unchecked sendable without reason
 // REASON: the mutex owns `value`; every read and write goes through `withLock`.
-extension POSIX.Kernel.Thread.Test.Box: @unchecked Sendable where T: Sendable {}
+extension Kernel.Thread.Test.Box: @unchecked Sendable where T: Sendable {}

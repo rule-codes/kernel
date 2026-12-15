@@ -1,6 +1,6 @@
 public import Kernel
 
-extension POSIX.Kernel.Thread {
+extension Kernel.Thread {
 
     public enum Test {
 
@@ -9,13 +9,13 @@ extension POSIX.Kernel.Thread {
         }
 
         public final class Harness<State> {
-            private let mutex: POSIX.Kernel.Thread.Mutex
-            private let condition: POSIX.Kernel.Thread.Condition
+            private let mutex: Kernel.Thread.Mutex
+            private let condition: Kernel.Thread.Condition
             private var state: State
 
             public init(_ initial: State) {
-                self.mutex = POSIX.Kernel.Thread.Mutex()
-                self.condition = POSIX.Kernel.Thread.Condition()
+                self.mutex = Kernel.Thread.Mutex()
+                self.condition = Kernel.Thread.Condition()
                 self.state = initial
             }
 
@@ -58,4 +58,4 @@ extension POSIX.Kernel.Thread {
 
 // swift-linter:disable:next unchecked sendable without reason
 // REASON: the mutex owns `state`; every read and write holds it, and the condition waits on it.
-extension POSIX.Kernel.Thread.Test.Harness: @unchecked Sendable where State: Sendable {}
+extension Kernel.Thread.Test.Harness: @unchecked Sendable where State: Sendable {}

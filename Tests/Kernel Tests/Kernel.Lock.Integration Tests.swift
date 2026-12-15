@@ -14,13 +14,13 @@ extension `Kernel.Lock.Integration Tests` {
 private struct LockFileFailure: Swift.Error {}
 
 private func createLockFile(prefix: Swift.String) throws(LockFileFailure) -> Swift.String {
-    let pathString = POSIX.Kernel.Temporary.path(prefix: prefix)
+    let pathString = Kernel.Temporary.path(prefix: prefix)
     do {
         try Path.scope(pathString) { path in
-            let fd = try POSIX.Kernel.File.Open.open(path: path, mode: .readWrite, permissions: .ownerReadWrite, options: [.create, .truncate])
+            let fd = try Kernel.File.Open.open(path: path, mode: .readWrite, permissions: .ownerReadWrite, options: [.create, .truncate])
             let data = [UInt8](repeating: 0x78, count: 1024)
             _ = try data.withUnsafeBytes { buffer in
-                try unsafe POSIX.Kernel.IO.Write.write(fd, from: buffer)
+                try unsafe Kernel.IO.Write.write(fd, from: buffer)
             }
         }
     } catch {
@@ -31,14 +31,14 @@ private func createLockFile(prefix: Swift.String) throws(LockFileFailure) -> Swi
 
 private func openForLock(
     _ pathString: Swift.String
-) throws(Path.String.Error<POSIX.Kernel.File.Open.Error>) -> POSIX.Kernel.Descriptor {
-    try Path.scope(pathString) { path throws(POSIX.Kernel.File.Open.Error) in
-        try POSIX.Kernel.File.Open.open(path: path, mode: .readWrite, permissions: .ownerReadWrite, options: [])
+) throws(Path.String.Error<Kernel.File.Open.Error>) -> Kernel.Descriptor {
+    try Path.scope(pathString) { path throws(Kernel.File.Open.Error) in
+        try Kernel.File.Open.open(path: path, mode: .readWrite, permissions: .ownerReadWrite, options: [])
     }
 }
 
 private func cleanupLockFile(_ pathString: Swift.String) {
-    POSIX.Kernel.Temporary.remove(pathString)
+    Kernel.Temporary.remove(pathString)
 }
 
 extension `Kernel.Lock.Integration Tests`.`Kernel.Lock Integration` {
@@ -48,7 +48,7 @@ extension `Kernel.Lock.Integration Tests`.`Kernel.Lock Integration` {
         defer { cleanupLockFile(path) }
 
         let fd = try openForLock(path)
-        var token = try POSIX.Kernel.Lock.Token(
+        var token = try Kernel.Lock.Token(
             descriptor: fd,
             range: .file,
             kind: .exclusive,
@@ -63,7 +63,7 @@ extension `Kernel.Lock.Integration Tests`.`Kernel.Lock Integration` {
         defer { cleanupLockFile(path) }
 
         let fd = try openForLock(path)
-        var token = try POSIX.Kernel.Lock.Token(
+        var token = try Kernel.Lock.Token(
             descriptor: fd,
             range: .file,
             kind: .exclusive,
@@ -83,7 +83,7 @@ extension `Kernel.Lock.Integration Tests`.`Kernel.Lock Integration` {
             defer { cleanupLockFile(path) }
 
             let fd = try openForLock(path)
-            var token = try POSIX.Kernel.Lock.Token(
+            var token = try Kernel.Lock.Token(
                 descriptor: fd,
                 range: .file,
                 kind: .exclusive,
@@ -104,7 +104,7 @@ extension `Kernel.Lock.Integration Tests`.`Kernel.Lock Integration` {
             defer { cleanupLockFile(path) }
 
             let fd = try openForLock(path)
-            var token = try POSIX.Kernel.Lock.Token(
+            var token = try Kernel.Lock.Token(
                 descriptor: fd,
                 range: .file,
                 kind: .exclusive,
@@ -125,7 +125,7 @@ extension `Kernel.Lock.Integration Tests`.`Kernel.Lock Integration` {
             defer { cleanupLockFile(path) }
 
             let fd = try openForLock(path)
-            var token = try POSIX.Kernel.Lock.Token(
+            var token = try Kernel.Lock.Token(
                 descriptor: fd,
                 range: .file,
                 kind: .shared,
@@ -147,7 +147,7 @@ extension `Kernel.Lock.Integration Tests`.`Kernel.Lock Integration` {
             defer { cleanupLockFile(path) }
 
             let fd = try openForLock(path)
-            var token = try POSIX.Kernel.Lock.Token(
+            var token = try Kernel.Lock.Token(
                 descriptor: fd,
                 range: .file,
                 kind: .shared,
@@ -168,9 +168,9 @@ extension `Kernel.Lock.Integration Tests`.`Kernel.Lock Integration` {
             defer { cleanupLockFile(path) }
 
             let fd = try openForLock(path)
-            var token = try POSIX.Kernel.Lock.Token(
+            var token = try Kernel.Lock.Token(
                 descriptor: fd,
-                range: .bytes(start: POSIX.Kernel.File.Offset(0), end: POSIX.Kernel.File.Offset(100)),
+                range: .bytes(start: Kernel.File.Offset(0), end: Kernel.File.Offset(100)),
                 kind: .exclusive,
                 acquire: .wait
             )
@@ -191,9 +191,9 @@ extension `Kernel.Lock.Integration Tests`.`Kernel.Lock Integration` {
             defer { cleanupLockFile(path) }
 
             let fd = try openForLock(path)
-            var token = try POSIX.Kernel.Lock.Token(
+            var token = try Kernel.Lock.Token(
                 descriptor: fd,
-                range: .bytes(start: POSIX.Kernel.File.Offset(0), end: POSIX.Kernel.File.Offset(200)),
+                range: .bytes(start: Kernel.File.Offset(0), end: Kernel.File.Offset(200)),
                 kind: .exclusive,
                 acquire: .wait
             )

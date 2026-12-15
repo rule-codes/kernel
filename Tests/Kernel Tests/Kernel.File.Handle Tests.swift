@@ -2,22 +2,22 @@ import Kernel
 import Kernel_Test_Support
 import Testing
 
-extension POSIX.Kernel.File.Handle {
+extension Kernel.File.Handle {
     enum Test {
         @Suite struct Unit {}
     }
 }
 
-extension POSIX.Kernel.File.Handle.Test.Unit {
+extension Kernel.File.Handle.Test.Unit {
 
     @Test
     func `the mode initializer keeps the descriptor, mode and requirements`() throws {
-        let pathString = POSIX.Kernel.Temporary.path(prefix: "handle")
-        defer { POSIX.Kernel.Temporary.remove(pathString) }
+        let pathString = Kernel.Temporary.path(prefix: "handle")
+        defer { Kernel.Temporary.remove(pathString) }
 
         try Path.scope(pathString) { path in
-            let fd = try POSIX.Kernel.File.Open.open(path: path, mode: .readWrite, permissions: .standard, options: [.create, .truncate])
-            let handle = POSIX.Kernel.File.Handle(
+            let fd = try Kernel.File.Open.open(path: path, mode: .readWrite, permissions: .standard, options: [.create, .truncate])
+            let handle = Kernel.File.Handle(
                 descriptor: fd,
                 mode: .buffered,
                 requirements: .unknown(reason: .platformUnsupported)
