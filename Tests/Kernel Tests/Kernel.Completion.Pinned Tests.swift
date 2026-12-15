@@ -61,12 +61,13 @@
                 var count = 0
                 while count < 4096 {
                     let start = count
-                    count += try received.withUnsafeMutableBytes { buffer in
-                        try Int(unsafe POSIX.Kernel.IO.Read.read(
+                    let read = try received.withUnsafeMutableBytes { buffer in
+                        try unsafe POSIX.Kernel.IO.Read.read(
                             pair.server,
                             into: UnsafeMutableRawBufferPointer(rebasing: buffer[start...])
-                        ))
+                        )
                     }
+                    count += Int(bitPattern: read)
                 }
                 #expect(received == bytes)
                 completion.close()
