@@ -15,5 +15,7 @@
         public static let more = Self(rawValue: 1 << 0)
 
         public static let timeout = Self(rawValue: 1 << 1)
+
+        public static let notice = Self(rawValue: 1 << 2)
     }
 #endif

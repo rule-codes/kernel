@@ -46,7 +46,9 @@
     extension POSIX.Kernel.Completion.Event.Options {
 
         fileprivate init(_ options: Linux.Kernel.IO.Uring.Completion.Queue.Entry.Options) {
-            self = options.contains(.more) ? .more : []
+            self = []
+            if options.contains(.more) { insert(.more) }
+            if options.contains(.notif) { insert(.notice) }
         }
     }
 
@@ -334,6 +336,9 @@
                     data: data,
                     flags: []
                 )
+                if submission.flags.contains(.pinned) {
+                    uring.next.entry.opcode = .send.zero.copy
+                }
 
             case .receive(_, let length) where !submission.flags.isDisjoint(with: [.multishot, .bufferSelect]):
                 let delivery = Linux.Kernel.IO.Uring.Delivery(submission.flags)

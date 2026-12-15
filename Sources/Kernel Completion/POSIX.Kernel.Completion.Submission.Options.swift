@@ -20,6 +20,8 @@
             public static let fixedFile = Self(rawValue: 1 << 3)
 
             public static let multishot = Self(rawValue: 1 << 4)
+
+            public static let pinned = Self(rawValue: 1 << 5)
         }
 
     #endif
