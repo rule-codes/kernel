@@ -36,9 +36,12 @@
 
         static let helperName = "_Signal Test Process"
 
+        final class Marker {}
+
         static var helperPath: String {
             let candidates =
-                Bundle.allBundles.map(\.bundleURL)
+                [Bundle(for: Marker.self).bundleURL]
+                + Bundle.allBundles.map(\.bundleURL)
                 + [URL(fileURLWithPath: CommandLine.arguments[0])]
             for candidate in candidates {
                 var directory = candidate.deletingLastPathComponent()
