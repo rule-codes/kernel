@@ -46,6 +46,10 @@ let package = Package(
             name: "Kernel Terminal",
             targets: ["Kernel Terminal"]
         ),
+        .library(
+            name: "Kernel Signal",
+            targets: ["Kernel Signal"]
+        ),
 
         .library(
             name: "Kernel",
@@ -481,6 +485,29 @@ let package = Package(
                     package: "posix",
                     condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])
                 ),
+            ]
+        ),
+
+        .target(
+            name: "Kernel Signal",
+            dependencies: [
+                .product(name: "POSIX Kernel Signal", package: "posix", condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])),
+                .product(name: "POSIX Kernel File", package: "posix", condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])),
+                .product(name: "POSIX Kernel Thread", package: "posix", condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])),
+            ]
+        ),
+
+        .executableTarget(
+            name: "_Signal Test Process",
+            dependencies: [
+                .target(name: "Kernel Signal")
+            ],
+            path: "Tests/_Signal Test Process"
+        ),
+        .testTarget(
+            name: "Kernel Signal Tests",
+            dependencies: [
+                .target(name: "Kernel Signal")
             ]
         ),
 
