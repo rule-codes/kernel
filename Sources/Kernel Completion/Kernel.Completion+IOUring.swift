@@ -312,7 +312,7 @@
                     length: nil,
                     delivery: .init(submission.flags),
                     data: data,
-                    flags: []
+                    flags: .closeOnExec
                 )
 
             case .synchronize:
