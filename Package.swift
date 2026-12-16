@@ -156,7 +156,7 @@ let package = Package(
             url: "https://github.com/rule-codes/posix",
             branch: "main",
             traits: [
-                .trait(name: "LoaderVocabulary", condition: .when(traits: ["Loader"])),
+                .trait(name: "Loader", condition: .when(traits: ["Loader"])),
                 .trait(name: "Glob", condition: .when(traits: ["Glob"])),
             ]
         ),
