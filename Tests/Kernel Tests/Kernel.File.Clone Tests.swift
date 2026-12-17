@@ -4,6 +4,10 @@
     import Kernel_Test_Support
     import Testing
 
+    #if os(Linux)
+        @testable import Kernel_File
+    #endif
+
     #if canImport(Darwin)
         import Darwin
     #elseif canImport(Glibc)
@@ -49,8 +53,8 @@
     extension `Kernel.File.Clone Tests` {
         @Suite
         struct Test {
-            @Suite struct Unit {}
-            @Suite struct `Edge Case` {}
+            @Suite(.timeLimit(.minutes(1))) struct Unit {}
+            @Suite(.timeLimit(.minutes(1))) struct `Edge Case` {}
         }
     }
 
@@ -409,6 +413,134 @@
                         }
                     }
                 )
+            }
+        }
+    #endif
+
+    #if os(Linux)
+        private func writeRandomFile(_ path: Swift.String, count: Int) -> [UInt8] {
+            var generator = SystemRandomNumberGenerator()
+            let bytes = (0..<count).map { _ in UInt8.random(in: .min ... .max, using: &generator) }
+            let fd = unsafe open(path, O_CREAT | O_WRONLY | O_TRUNC, 0o644)
+            guard fd >= 0 else { return [] }
+            defer { close(fd) }
+            var written = 0
+            while written < bytes.count {
+                let result = bytes.withUnsafeBytes { buffer in
+                    unsafe write(fd, buffer.baseAddress! + written, buffer.count - written)
+                }
+                guard result > 0 else { return [] }
+                written += result
+            }
+            return bytes
+        }
+
+        private func readFileBytes(_ path: Swift.String) -> [UInt8] {
+            let fd = unsafe open(path, O_RDONLY)
+            guard fd >= 0 else { return [] }
+            defer { close(fd) }
+            var bytes: [UInt8] = []
+            var buffer = [UInt8](repeating: 0, count: 1 << 16)
+            while true {
+                let count = unsafe read(fd, &buffer, buffer.count)
+                guard count > 0 else { return bytes }
+                bytes.append(contentsOf: buffer[..<count])
+            }
+        }
+
+        private func device(_ path: Swift.String) -> UInt? {
+            var statBuf = stat()
+            guard path.withCString({ unsafe stat($0, &statBuf) }) == 0 else { return nil }
+            return UInt(statBuf.st_dev)
+        }
+
+        extension `Kernel.File.Clone Tests`.Test.`Edge Case` {
+
+            @Test(arguments: [EXDEV, ENOSYS, EINVAL, EOPNOTSUPP])
+            func `copy reads and writes the bytes when copy_file_range cannot copy`(code: Int32) throws {
+                let source = "/tmp/clone-fallback-src-\(getpid())-\(code)"
+                let dest = "/tmp/clone-fallback-dst-\(getpid())-\(code)"
+                defer {
+                    cleanup(source)
+                    cleanup(dest)
+                }
+                let bytes = writeRandomFile(source, count: 3 << 20 + 12_345)
+                #expect(bytes.count == 3 << 20 + 12_345)
+
+                try Path.scope(source, dest) {
+                    srcPath,
+                    dstPath throws(POSIX.Kernel.File.Clone.Error) in
+                    try POSIX.Kernel.File.Clone.copy(
+                        from: srcPath,
+                        to: dstPath,
+                        range: { _, _, _ throws(POSIX.Kernel.File.Clone.Error.Syscall) in
+                            throw .platform(code: .posix(code), operation: .copyFileRange)
+                        }
+                    )
+                }
+
+                #expect(readFileBytes(dest) == bytes)
+            }
+
+            @Test
+            func `copy deletes the destination when copy_file_range fails otherwise`() throws {
+                let source = "/tmp/clone-failure-src-\(getpid())"
+                let dest = "/tmp/clone-failure-dst-\(getpid())"
+                defer {
+                    cleanup(source)
+                    cleanup(dest)
+                }
+                _ = writeRandomFile(source, count: 4096)
+
+                typealias E = Path.String.Error<POSIX.Kernel.File.Clone.Error>
+
+                expect(
+                    thrown: { (error: E) in
+                        #expect(error.body == .platform(code: .posix(EIO), operation: .copyFileRange))
+                    },
+                    from: { () throws(E) in
+                        try Path.scope(source, dest) {
+                            srcPath,
+                            dstPath throws(POSIX.Kernel.File.Clone.Error) in
+                            try POSIX.Kernel.File.Clone.copy(
+                                from: srcPath,
+                                to: dstPath,
+                                range: { _, _, _ throws(POSIX.Kernel.File.Clone.Error.Syscall) in
+                                    throw .platform(code: .posix(EIO), operation: .copyFileRange)
+                                }
+                            )
+                        }
+                    }
+                )
+
+                #expect(device(dest) == nil)
+            }
+
+            @Test
+            func `copy between two file systems succeeds`() throws {
+                guard let shm = device("/dev/shm"), let tmp = device("/tmp"), shm != tmp else {
+                    return
+                }
+                let source = "/dev/shm/clone-cross-src-\(getpid())"
+                let dest = "/tmp/clone-cross-dst-\(getpid())"
+                defer {
+                    cleanup(source)
+                    cleanup(dest)
+                }
+                let bytes = writeRandomFile(source, count: 2 << 20 + 777)
+
+                let result = try Path.scope(source, dest) {
+                    srcPath,
+                    dstPath throws(POSIX.Kernel.File.Clone.Error) in
+                    try POSIX.Kernel.File.Clone.clone(
+                        from: srcPath,
+                        to: dstPath,
+                        behavior: .reflinkOrCopy
+                    )
+                }
+
+                #expect(result == .copied)
+                #expect(readFileBytes(dest) == bytes)
             }
         }
     #endif
