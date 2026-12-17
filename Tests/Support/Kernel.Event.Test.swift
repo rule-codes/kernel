@@ -48,6 +48,29 @@
     }
 
     extension POSIX.Kernel.Event.Test {
+
+        public static func poll<Failure: Swift.Error>(
+            until deadline: Clock.Continuous.Deadline,
+            into events: inout [POSIX.Kernel.Event],
+            _ poll: (Clock.Continuous.Deadline, inout [POSIX.Kernel.Event]) throws(Failure) -> Cardinal
+        ) throws(Failure) -> Cardinal {
+            while true {
+                let count = try poll(deadline, &events)
+                if count != 0 || deadline.remaining(at: Clock.Continuous.now) == .zero {
+                    return count
+                }
+            }
+        }
+
+        public static func poll(
+            _ source: borrowing POSIX.Kernel.Event.Source,
+            until deadline: Clock.Continuous.Deadline,
+            into events: inout [POSIX.Kernel.Event]
+        ) throws(POSIX.Kernel.Event.Driver.Error) -> Cardinal {
+            try poll(until: deadline, into: &events) { deadline, events throws(POSIX.Kernel.Event.Driver.Error) -> Cardinal in
+                try source.poll(deadline: deadline, into: &events)
+            }
+        }
     }
 
 #endif

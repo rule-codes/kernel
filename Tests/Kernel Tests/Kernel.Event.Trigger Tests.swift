@@ -39,7 +39,7 @@
         ) throws(POSIX.Kernel.Event.Driver.Error) -> POSIX.Kernel.Event.Interest? {
             let deadline = Clock.Continuous.Deadline.after(.milliseconds(milliseconds), from: Clock.Continuous.now)
             var events = [POSIX.Kernel.Event](repeating: .empty, count: 8)
-            let count = try source.poll(deadline: deadline, into: &events)
+            let count = try POSIX.Kernel.Event.Test.poll(source, until: deadline, into: &events)
             var ready: POSIX.Kernel.Event.Interest?
             for event in events.prefix(Int(clamping: count)) where event.id == id {
                 ready = (ready ?? []).union(event.interest)

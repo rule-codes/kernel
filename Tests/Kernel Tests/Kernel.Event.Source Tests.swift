@@ -58,11 +58,11 @@ import Testing
             let deadline = Clock.Continuous.Deadline.after(.seconds(2), from: Clock.Continuous.now)
 
             var first = [Kernel.Event](repeating: .empty, count: 1)
-            let firstCount = try source.poll(deadline: deadline, into: &first)
+            let firstCount = try Kernel.Event.Test.poll(source, until: deadline, into: &first)
             #expect(firstCount == 1)
 
             var second = [Kernel.Event](repeating: .empty, count: 1)
-            let secondCount = try source.poll(deadline: deadline, into: &second)
+            let secondCount = try Kernel.Event.Test.poll(source, until: deadline, into: &second)
             #expect(secondCount == 1)
 
             let delivered: Swift.Set<Kernel.Event.ID> = [first[0].id, second[0].id]
@@ -92,7 +92,7 @@ import Testing
 
                     let deadline = Clock.Continuous.Deadline.after(.seconds(2), from: Clock.Continuous.now)
                     var events = [Kernel.Event](repeating: .empty, count: 4)
-                    let count = try source.poll(deadline: deadline, into: &events)
+                    let count = try Kernel.Event.Test.poll(source, until: deadline, into: &events)
 
                     #expect(count == 1)
                     #expect(events[0].id == id)
@@ -120,7 +120,7 @@ import Testing
 
                 let deadline = Clock.Continuous.Deadline.after(.seconds(2), from: Clock.Continuous.now)
                 var events = [Kernel.Event](repeating: .empty, count: 4)
-                let count = try source.poll(deadline: deadline, into: &events)
+                let count = try Kernel.Event.Test.poll(source, until: deadline, into: &events)
 
                 #expect(count == 1)
                 #expect(events[0].id == id)
@@ -176,11 +176,11 @@ import Testing
             let deadline = Clock.Continuous.Deadline.after(.seconds(2), from: Clock.Continuous.now)
 
             var first = [Kernel.Event](repeating: .empty, count: 1)
-            let firstCount = try source.poll(deadline: deadline, into: &first)
+            let firstCount = try Kernel.Event.Test.poll(source, until: deadline, into: &first)
             #expect(firstCount == 1)
 
             var second = [Kernel.Event](repeating: .empty, count: 1)
-            let secondCount = try source.poll(deadline: deadline, into: &second)
+            let secondCount = try Kernel.Event.Test.poll(source, until: deadline, into: &second)
             #expect(secondCount == 1)
 
             let delivered: Swift.Set<Kernel.Event.ID> = [first[0].id, second[0].id]

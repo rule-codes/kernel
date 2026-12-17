@@ -26,11 +26,8 @@ import Testing
             before deadline: Clock.Continuous.Instant
         ) throws(POSIX.Kernel.Event.Driver.Error) -> POSIX.Kernel.Event? {
             var events = [POSIX.Kernel.Event](repeating: .empty, count: 4)
-            while Clock.Continuous.now < deadline {
-                let count = try source.poll(deadline: .at(deadline), into: &events)
-                if count > 0 { return events[0] }
-            }
-            return nil
+            let count = try POSIX.Kernel.Event.Test.poll(source, until: .at(deadline), into: &events)
+            return count != 0 ? events[0] : nil
         }
 
         @Test func `a timer fires at its instant on the continuous clock`() throws {
