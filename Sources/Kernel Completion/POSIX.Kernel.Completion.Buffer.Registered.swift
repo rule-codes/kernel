@@ -51,8 +51,6 @@
 
         @inlinable
         @unsafe
-        // swift-linter:disable:next unsafe pointer in public signature
-        // REASON: a pool hands out raw pointers to its slots; the pointer is the requirement's result.
         public func pointer(at slot: Slot) -> UnsafeMutableRawPointer {
             unsafe pool.pointer(at: slot)
         }

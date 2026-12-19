@@ -56,6 +56,5 @@ extension Kernel.Thread {
     }
 }
 
-// swift-linter:disable:next unchecked sendable without reason
-// REASON: the mutex owns `state`; every read and write holds it, and the condition waits on it.
+// SAFETY: the mutex owns `state`; every read and write holds it, and the condition waits on it.
 extension Kernel.Thread.Test.Harness: @unchecked Sendable where State: Sendable {}

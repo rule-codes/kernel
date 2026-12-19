@@ -19,8 +19,7 @@
             }
         }()
 
-        // swift-linter:disable:next lock without reason
-        // REASON: the watching thread is a kernel thread, not a task; it resumes the waiters it takes out under this lock.
+        // SAFETY: the watching thread is a kernel thread, not a task; it resumes the waiters it takes out under this lock.
         internal static let state = Mutex(State())
     }
 

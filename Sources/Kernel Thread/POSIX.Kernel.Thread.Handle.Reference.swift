@@ -4,8 +4,7 @@
     extension POSIX.Kernel.Thread.Handle {
 
         public final class Reference: Sendable {
-            // swift-linter:disable:next lock without reason
-            // REASON: `join()` is synchronous and takes the handle once; `deinit` checks that it was taken.
+            // SAFETY: `join()` is synchronous and takes the handle once; `deinit` checks that it was taken.
             private let inner: Mutex<POSIX.Kernel.Thread.Handle?>
 
             public init(_ handle: consuming POSIX.Kernel.Thread.Handle) {

@@ -19,6 +19,5 @@ extension Kernel.Thread.Test {
     }
 }
 
-// swift-linter:disable:next unchecked sendable without reason
-// REASON: the mutex owns `value`; every read and write goes through `withLock`.
+// SAFETY: the mutex owns `value`; every read and write goes through `withLock`.
 extension Kernel.Thread.Test.Box: @unchecked Sendable where T: Sendable {}
