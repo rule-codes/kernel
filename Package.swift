@@ -450,6 +450,11 @@ let package = Package(
                     condition: .when(platforms: [.windows])
                 ),
                 .product(
+                    name: "Windows Kernel Completion",
+                    package: "windows",
+                    condition: .when(platforms: [.windows])
+                ),
+                .product(
                     name: "Microsoft Windows 32 Kernel",
                     package: "microsoft-windows-32",
                     condition: .when(platforms: [.windows])
