@@ -7,12 +7,6 @@
     import Kernel_Event
     @_spi(Syscall) import Linux_Kernel
 
-    #if canImport(Glibc)
-        import Glibc
-    #elseif canImport(Musl)
-        import Musl
-    #endif
-
     extension POSIX.Kernel.Completion.Error {
         fileprivate init(_ uringError: Linux.Kernel.IO.Uring.Error) {
             switch uringError {
@@ -525,7 +519,7 @@
                 base: Memory.Address(base),
                 size: size,
                 count: count,
-                exhausted: POSIX.Kernel.Completion.Event.Result(rawValue: -ENOBUFS),
+                exhausted: POSIX.Kernel.Completion.Event.Result(rawValue: -(Error::Error.Code.ENOBUFS.posix ?? 0)),
                 recycle: { index in
                     provision.offer(index.underlying)
                     provision.publish()
