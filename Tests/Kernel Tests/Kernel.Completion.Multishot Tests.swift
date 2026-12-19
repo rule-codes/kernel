@@ -13,7 +13,7 @@
 
             private struct Listener: ~Copyable {
                 let descriptor: POSIX.Kernel.Descriptor
-                let port: UInt16
+                let port: IETF.RFC.`768`.Port
 
                 init() throws {
                     let descriptor = try POSIX.Kernel.Socket.Create.create(domain: .inet, kind: .stream)
@@ -30,7 +30,7 @@
 
             private static let noBuffers: Int32 = -105
 
-            private static func connect(to port: UInt16) throws -> POSIX.Kernel.Descriptor {
+            private static func connect(to port: IETF.RFC.`768`.Port) throws -> POSIX.Kernel.Descriptor {
                 let descriptor = try POSIX.Kernel.Socket.Create.create(domain: .inet, kind: .stream)
                 let address = POSIX.Kernel.Socket.Address.IPv4.loopback(port: port)
                 try POSIX.Kernel.Socket.Connect.connect(descriptor, address: address)
