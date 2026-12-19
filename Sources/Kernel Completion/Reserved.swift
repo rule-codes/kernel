@@ -3,6 +3,7 @@
     import Kernel_Core
 
     import Clock
+    import Synchronization
     import POSIX_Kernel_File
     import Kernel_Event
     @_spi(Syscall) import Linux_Kernel
@@ -454,8 +455,11 @@
     }
 
     @safe
-    private final class Provision {
+    // SAFETY: `base` and `size` never change after setup, and the ring is behind its lock.
+    private final class Provision: @unchecked Sendable {
         private var ring: Linux.Kernel.IO.Uring.Buffer.Ring
+        // SAFETY: a lock, because buffers are given back from any task and the ring's tail may be written by one at a time.
+        private let gate = Mutex<Void>(())
         let base: UnsafeMutableRawPointer
         let size: Int
 
@@ -521,8 +525,7 @@
                 count: count,
                 exhausted: POSIX.Kernel.Completion.Event.Result(rawValue: -(Error::Error.Code.ENOBUFS.posix ?? 0)),
                 recycle: { index in
-                    provision.offer(index.underlying)
-                    provision.publish()
+                    provision.recycle(index.underlying)
                 },
                 end: { [weak self] in
                     self?.unprovide(uringGroup)
@@ -892,6 +895,13 @@
 
         func publish() {
             ring.advance()
+        }
+
+        func recycle(_ index: UInt16) {
+            gate.withLock { _ in
+                offer(index)
+                publish()
+            }
         }
 
         func register(

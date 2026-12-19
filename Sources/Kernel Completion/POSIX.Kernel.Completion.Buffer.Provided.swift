@@ -4,7 +4,7 @@
 
     extension POSIX.Kernel.Completion.Buffer {
 
-        public struct Provided: ~Copyable {
+        public struct Provided: ~Copyable, Sendable {
 
             internal let ring: Supply.Ring
 

@@ -3,8 +3,9 @@
 
     extension POSIX.Kernel.Completion.Buffer.Supply {
 
+        // SAFETY: every stored property is immutable; `recycle` serialises its own writes, and `end` is only called by the supply, which is not Sendable.
         @safe
-        public final class Ring {
+        public final class Ring: @unchecked Sendable {
 
             package let base: Memory.Address
 
@@ -14,7 +15,7 @@
 
             package let exhausted: POSIX.Kernel.Completion.Event.Result
 
-            package let recycle: (POSIX.Kernel.Completion.Buffer.Provided.Index) -> Void
+            package let recycle: @Sendable (POSIX.Kernel.Completion.Buffer.Provided.Index) -> Void
 
             package let end: () -> Void
 
@@ -23,7 +24,7 @@
                 size: Memory.Address.Count,
                 count: Memory.Pool.Count,
                 exhausted: POSIX.Kernel.Completion.Event.Result,
-                recycle: @escaping (POSIX.Kernel.Completion.Buffer.Provided.Index) -> Void,
+                recycle: @escaping @Sendable (POSIX.Kernel.Completion.Buffer.Provided.Index) -> Void,
                 end: @escaping () -> Void
             ) {
                 self.base = base

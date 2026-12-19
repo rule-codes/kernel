@@ -1,6 +1,7 @@
 #if os(Linux)
 
     import Testing
+    import Synchronization
     import Kernel_Test_Support
     import Linux_Kernel
     @_spi(Syscall) @testable import Kernel
@@ -59,6 +60,18 @@
             }
 
             private struct Missing: Swift.Error {}
+
+            private final class Held: Sendable {
+                private let buffer: Mutex<POSIX.Kernel.Completion.Buffer.Provided?>
+
+                init(_ buffer: consuming POSIX.Kernel.Completion.Buffer.Provided) {
+                    self.buffer = Mutex(buffer)
+                }
+
+                func release() {
+                    buffer.withLock { $0 = nil }
+                }
+            }
 
             private static func bytes(of buffer: borrowing POSIX.Kernel.Completion.Buffer.Provided) -> [Byte] {
                 let span = buffer.span
@@ -122,6 +135,36 @@
                     #expect(index == .init(0))
                     #expect(received == text.utf8.map { Byte($0) })
                     _ = consume buffer
+                }
+
+                _ = consume pair
+                _ = consume supply
+                completion.close()
+            }
+
+            @Test(.timeLimit(.minutes(1))) func `buffers given back from two tasks at once are all used again`() async throws {
+                let completion = try POSIX.Kernel.Completion.iouring()
+                let supply = try completion.provide(group: .init(9), count: 2, size: 64)
+                let pair = try Self.pair(on: completion)
+
+                for round in 0..<200 {
+                    try Self.send("a", to: pair.client)
+                    let first = try Self.taken(
+                        from: supply,
+                        Self.receive(on: completion, from: pair.server, group: .init(9), token: .init(30))
+                    )
+                    try Self.send("b", to: pair.client)
+                    let second = try Self.taken(
+                        from: supply,
+                        Self.receive(on: completion, from: pair.server, group: .init(9), token: .init(31))
+                    )
+                    #expect(first.index != second.index, "round \(round)")
+                    let held = [Held(first), Held(second)]
+                    await withTaskGroup(of: Void.self) { group in
+                        for slot in held {
+                            group.addTask { slot.release() }
+                        }
+                    }
                 }
 
                 _ = consume pair
