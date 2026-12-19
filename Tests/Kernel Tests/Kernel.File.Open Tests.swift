@@ -85,7 +85,7 @@
 
         extension POSIX.Kernel.File.Test.Integration {
 
-            @Test
+            @Test(.timeLimit(.minutes(1)))
             func `open and close file with buffered mode`() throws {
                 let content = "Hello, World!"
                 let pathString = makeTempFile(prefix: "handle-test", content: content)
@@ -100,7 +100,7 @@
                 }
             }
 
-            @Test
+            @Test(.timeLimit(.minutes(1)))
             func `open with .direct the platform cannot honour throws ENOTSUP`() throws {
                 let pathString = makeTempFile(prefix: "handle-direct", content: "Direct test")
                 defer { removeTempFile(pathString) }
@@ -120,7 +120,7 @@
             }
 
             #if os(Linux)
-                @Test
+                @Test(.timeLimit(.minutes(1)))
                 func `open with .auto(.errorOnViolation) and unknown alignment throws ENOTSUP`() throws {
                     let pathString = makeTempFile(prefix: "handle-strict", content: "Strict test")
                     defer { removeTempFile(pathString) }
@@ -140,7 +140,7 @@
                 }
             #endif
 
-            @Test
+            @Test(.timeLimit(.minutes(1)))
             func `open with .auto(.fallbackToBuffered) succeeds`() throws {
                 let content = "Auto fallback test"
                 let pathString = makeTempFile(prefix: "handle-auto", content: content)

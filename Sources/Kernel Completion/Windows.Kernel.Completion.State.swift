@@ -55,48 +55,6 @@
 
     extension Windows.Kernel.Completion.State {
 
-        struct Record {
-            let token: Windows.Kernel.Completion.Token
-            let cancel: Port.Cancel.Pending
-            let step: Step
-        }
-
-        enum Step {
-            case transfer
-            case accept(Accepting)
-            case connect(Socket.Overlapped.Handle)
-        }
-
-        @safe
-        final class Accepting {
-            var socket: Socket.Descriptor?
-            let buffer: UnsafeMutableRawBufferPointer
-            let listener: Socket.Overlapped.Handle
-
-            @unsafe
-            init(
-                socket: consuming Socket.Descriptor,
-                buffer: UnsafeMutableRawBufferPointer,
-                listener: Socket.Overlapped.Handle
-            ) {
-                self.socket = consume socket
-                unsafe self.buffer = buffer
-                self.listener = listener
-            }
-
-            deinit {
-                unsafe buffer.deallocate()
-            }
-        }
-
-        struct Tally {
-            var end: Windows.Kernel.Completion.Wait.End = []
-            var delivered: UInt = 0
-        }
-    }
-
-    extension Windows.Kernel.Completion.State {
-
         func signal() -> @Sendable () -> Void {
             unsafe Port.wakeup(port)
         }
@@ -481,6 +439,7 @@
             case .create(let code), .associate(let code), .dequeue(let code), .post(let code),
                 .read(let code), .write(let code), .result(let code), .notification(let code):
                 code
+
             case .timeout:
                 .win32(timedOut)
             }

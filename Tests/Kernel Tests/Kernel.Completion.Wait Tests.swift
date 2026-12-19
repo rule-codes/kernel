@@ -11,7 +11,7 @@
         @Suite(.serialized, .enabled(if: Linux.Kernel.IO.Uring.isSupported))
         struct `IOUring Wait Tests` {
 
-            @Test func `a wait ends at its deadline`() throws {
+            @Test(.timeLimit(.minutes(1))) func `a wait ends at its deadline`() throws {
                 let completion = try POSIX.Kernel.Completion.iouring()
 
                 let start = Clock.Continuous.now
@@ -26,7 +26,7 @@
                 completion.close()
             }
 
-            @Test func `a wait whose deadline is past ends at once, each time`() throws {
+            @Test(.timeLimit(.minutes(1))) func `a wait whose deadline is past ends at once, each time`() throws {
                 let completion = try POSIX.Kernel.Completion.iouring()
 
                 let deadline = Clock.Continuous.Deadline.at(Clock.Continuous.now)
@@ -39,7 +39,7 @@
                 completion.close()
             }
 
-            @Test func `a wakeup from another thread ends a wait`() throws {
+            @Test(.timeLimit(.minutes(1))) func `a wakeup from another thread ends a wait`() throws {
                 let completion = try POSIX.Kernel.Completion.iouring()
                 let wakeup = completion.wakeup
 
@@ -56,7 +56,7 @@
                 completion.close()
             }
 
-            @Test func `each wakeup ends one wait and none is left over`() throws {
+            @Test(.timeLimit(.minutes(1))) func `each wakeup ends one wait and none is left over`() throws {
                 let completion = try POSIX.Kernel.Completion.iouring()
 
                 completion.wakeup.wake()
@@ -73,7 +73,7 @@
                 completion.close()
             }
 
-            @Test func `a wait submits what is queued and ends with its completions`() throws {
+            @Test(.timeLimit(.minutes(1))) func `a wait submits what is queued and ends with its completions`() throws {
                 let completion = try POSIX.Kernel.Completion.iouring()
 
                 try completion.submit(.init(opcode: .noOperation, token: .init(1)))
@@ -88,7 +88,7 @@
                 completion.close()
             }
 
-            @Test func `an operation with a linked timeout ends with the timeout error`() throws {
+            @Test(.timeLimit(.minutes(1))) func `an operation with a linked timeout ends with the timeout error`() throws {
                 let completion = try POSIX.Kernel.Completion.iouring()
                 let pipe = try POSIX.Kernel.Event.Test.pipe()
 
@@ -119,7 +119,7 @@
                 completion.close()
             }
 
-            @Test func `an operation that ends before its linked timeout keeps its own result`() throws {
+            @Test(.timeLimit(.minutes(1))) func `an operation that ends before its linked timeout keeps its own result`() throws {
                 let completion = try POSIX.Kernel.Completion.iouring()
 
                 try completion.submit(.init(opcode: .noOperation, token: .init(9), timeout: .seconds(30)))
@@ -139,7 +139,7 @@
                 completion.close()
             }
 
-            @Test func `each turn enters the kernel once`() throws {
+            @Test(.timeLimit(.minutes(1))) func `each turn enters the kernel once`() throws {
                 let completion = try POSIX.Kernel.Completion.iouring()
                 var ends: [POSIX.Kernel.Completion.Wait.End] = []
                 let before = completion.entries
@@ -171,7 +171,7 @@
                 completion.close()
             }
 
-            @Test func `a wakeup still ends a wait on the notification`() throws {
+            @Test(.timeLimit(.minutes(1))) func `a wakeup still ends a wait on the notification`() throws {
                 let completion = try POSIX.Kernel.Completion.iouring()
                 let wakeup = completion.wakeup
 

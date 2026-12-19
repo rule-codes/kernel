@@ -21,22 +21,22 @@ import Testing
 #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
 
     extension Kernel.Event.Source.Test.Integration {
-        @Test func `platform creates kqueue source`() throws {
+        @Test(.timeLimit(.minutes(1))) func `platform creates kqueue source`() throws {
             let source = try Kernel.Event.Source.platform()
             _ = source
         }
 
-        @Test func `kqueue factory creates valid source`() throws {
+        @Test(.timeLimit(.minutes(1))) func `kqueue factory creates valid source`() throws {
             let source = try Kernel.Event.Source.kqueue()
             _ = source
         }
 
-        @Test func `kqueue factory accepts a custom maximum`() throws {
+        @Test(.timeLimit(.minutes(1))) func `kqueue factory accepts a custom maximum`() throws {
             let source = try Kernel.Event.Source.kqueue(maximum: Kernel.Event.Count(UInt(clamping: 64)))
             _ = source
         }
 
-        @Test func `poll with output buffer smaller than ready registrations does not drop events`()
+        @Test(.timeLimit(.minutes(1))) func `poll with output buffer smaller than ready registrations does not drop events`()
             throws
         {
             let pipeA = try Kernel.Event.Test.pipe()
@@ -73,7 +73,7 @@ import Testing
     }
 
     extension Kernel.Event.Source.Test.Integration {
-        @Test func `vnode interest reports a change when a file appears in a watched directory`()
+        @Test(.timeLimit(.minutes(1))) func `vnode interest reports a change when a file appears in a watched directory`()
             throws
         {
             let directory = Kernel.Temporary.path(prefix: "vnode")
@@ -105,7 +105,7 @@ import Testing
             }
         }
 
-        @Test func `vnode interest reports the deletion of the watched directory`() throws {
+        @Test(.timeLimit(.minutes(1))) func `vnode interest reports the deletion of the watched directory`() throws {
             let directory = Kernel.Temporary.path(prefix: "vnode")
             try Path.scope(directory) { path in
                 try Kernel.Directory.Create.create(path)
@@ -139,22 +139,22 @@ import Testing
 #elseif os(Linux)
 
     extension Kernel.Event.Source.Test.Integration {
-        @Test func `platform creates epoll source`() throws {
+        @Test(.timeLimit(.minutes(1))) func `platform creates epoll source`() throws {
             let source = try Kernel.Event.Source.platform()
             _ = source
         }
 
-        @Test func `epoll factory creates valid source`() throws {
+        @Test(.timeLimit(.minutes(1))) func `epoll factory creates valid source`() throws {
             let source = try Kernel.Event.Source.epoll()
             _ = source
         }
 
-        @Test func `epoll factory accepts a custom maximum`() throws {
+        @Test(.timeLimit(.minutes(1))) func `epoll factory accepts a custom maximum`() throws {
             let source = try Kernel.Event.Source.epoll(maximum: Kernel.Event.Count(UInt(clamping: 64)))
             _ = source
         }
 
-        @Test func `poll with output buffer smaller than ready registrations does not drop events`()
+        @Test(.timeLimit(.minutes(1))) func `poll with output buffer smaller than ready registrations does not drop events`()
             throws
         {
             let pipeA = try Kernel.Event.Test.pipe()

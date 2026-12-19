@@ -46,7 +46,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `A child task sees the same constant`() async {
             @Dependency(\.date) var date
             let expected = date.now

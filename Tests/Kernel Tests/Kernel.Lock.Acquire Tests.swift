@@ -10,7 +10,7 @@ extension Kernel.Lock.Acquire {
 
 extension Kernel.Lock.Acquire.Test.Unit {
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `timeout is a deadline after now`() {
         let before = Clock.Continuous.now
         guard case .deadline(let instant) = Kernel.Lock.Acquire.timeout(.seconds(5)) else {

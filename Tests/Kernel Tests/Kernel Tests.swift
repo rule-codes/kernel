@@ -20,7 +20,7 @@ extension Kernel.Test.Unit {
         _ = Kernel.self
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `open and close file`() throws {
         let pathString = Kernel.Temporary.path(prefix: "kernel-test")
 
@@ -42,7 +42,7 @@ extension Kernel.Test.Unit {
         }
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `open nonexistent file throws path error`() throws {
         #if os(Windows)
             let pathString = "C:\\nonexistent\\path\\that\\does\\not\\exist\\file.txt"
@@ -57,7 +57,7 @@ extension Kernel.Test.Unit {
         }
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `write and read data`() throws {
         let pathString = Kernel.Temporary.path(prefix: "kernel-test-rw")
         let testData: [UInt8] = [0x48, 0x65, 0x6C, 0x6C, 0x6F]
@@ -88,7 +88,7 @@ extension Kernel.Test.Unit {
         }
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `read returns 0 on EOF`() throws {
         let pathString = Kernel.Temporary.path(prefix: "kernel-test-eof")
 
@@ -121,7 +121,7 @@ extension Kernel.Test.`Edge Case` {
         }
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `read from invalid descriptor throws`() {
         var buffer = [UInt8](repeating: 0, count: 10)
         #expect(throws: (any Swift.Error).self) {
@@ -131,7 +131,7 @@ extension Kernel.Test.`Edge Case` {
         }
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `write to invalid descriptor throws`() {
         let data: [UInt8] = [1, 2, 3]
         #expect(throws: (any Swift.Error).self) {

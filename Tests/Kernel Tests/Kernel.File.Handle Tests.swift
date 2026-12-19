@@ -10,7 +10,7 @@ extension Kernel.File.Handle {
 
 extension Kernel.File.Handle.Test.Unit {
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `the mode initializer keeps the descriptor, mode and requirements`() throws {
         let pathString = Kernel.Temporary.path(prefix: "handle")
         defer { Kernel.Temporary.remove(pathString) }

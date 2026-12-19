@@ -478,12 +478,12 @@ let package = Package(
             name: "Kernel Terminal",
             dependencies: [
                 .target(name: "Kernel Core"),
-                .product(name: "Error", package: "error"),
-                .product(name: "Terminal", package: "terminal"),
+                .product(name: "Error", package: "error", condition: .when(traits: ["Terminal"])),
+                .product(name: "Terminal", package: "terminal", condition: .when(traits: ["Terminal"])),
                 .product(
                     name: "POSIX Kernel Terminal",
                     package: "posix",
-                    condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])
+                    condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux], traits: ["Terminal"])
                 ),
             ]
         ),
@@ -648,19 +648,19 @@ let package = Package(
             name: "Kernel Loader",
             dependencies: [
                 .target(name: "Type Metadata Shims"),
-                .product(name: "Loader", package: "loader"),
+                .product(name: "Loader", package: "loader", condition: .when(traits: ["Loader"])),
                 .product(
                     name: "POSIX Loader",
                     package: "posix",
-                    condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])
+                    condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux], traits: ["Loader"])
                 ),
                 .product(
                     name: "Darwin Kernel",
                     package: "darwin",
-                    condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS])
+                    condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS], traits: ["Loader"])
                 ),
-                .product(name: "Linux Kernel", package: "linux-kernel", condition: .when(platforms: [.linux])),
-                .product(name: "Linux Kernel Loader", package: "linux-kernel", condition: .when(platforms: [.linux])),
+                .product(name: "Linux Kernel", package: "linux-kernel", condition: .when(platforms: [.linux], traits: ["Loader"])),
+                .product(name: "Linux Kernel Loader", package: "linux-kernel", condition: .when(platforms: [.linux], traits: ["Loader"])),
             ]
         ),
         .testTarget(
@@ -672,17 +672,17 @@ let package = Package(
         .target(
             name: "Kernel Dependency",
             dependencies: [
-                .product(name: "Dependency", package: "dependency"),
-                .product(name: "Time", package: "time"),
+                .product(name: "Dependency", package: "dependency", condition: .when(traits: ["Dependency"])),
+                .product(name: "Time", package: "time", condition: .when(traits: ["Dependency"])),
                 .product(
                     name: "ISO 9945 Kernel Time",
                     package: "iso-9945",
-                    condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])
+                    condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux], traits: ["Dependency"])
                 ),
                 .product(
                     name: "Microsoft Windows 32 Kernel Time",
                     package: "microsoft-windows-32",
-                    condition: .when(platforms: [.windows])
+                    condition: .when(platforms: [.windows], traits: ["Dependency"])
                 ),
             ]
         ),
@@ -697,17 +697,17 @@ let package = Package(
             name: "Kernel Glob",
             dependencies: [
                 .target(name: "Kernel Core"),
-                .product(name: "POSIX Kernel Glob", package: "posix", condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])),
-                .product(name: "Windows Kernel Glob", package: "windows", condition: .when(platforms: [.windows])),
+                .product(name: "POSIX Kernel Glob", package: "posix", condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux], traits: ["Glob"])),
+                .product(name: "Windows Kernel Glob", package: "windows", condition: .when(platforms: [.windows], traits: ["Glob"])),
             ]
         ),
         .target(
             name: "Kernel UUID",
             dependencies: [
                 .target(name: "Kernel Core"),
-                .product(name: "Random", package: "random"),
-                .product(name: "IETF RFC 4122", package: "ietf-rfc-4122"),
-                .product(name: "IETF RFC 9562", package: "ietf-rfc-9562"),
+                .product(name: "Random", package: "random", condition: .when(traits: ["RFC9562"])),
+                .product(name: "IETF RFC 4122", package: "ietf-rfc-4122", condition: .when(traits: ["RFC9562"])),
+                .product(name: "IETF RFC 9562", package: "ietf-rfc-9562", condition: .when(traits: ["RFC9562"])),
             ]
         ),
         .testTarget(

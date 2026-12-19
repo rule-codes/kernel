@@ -28,7 +28,7 @@
                 return Pair(client: client, server: server.descriptor)
             }
 
-            @Test func `a pinned send ends with a second event, the notice`() throws {
+            @Test(.timeLimit(.minutes(1))) func `a pinned send ends with a second event, the notice`() throws {
                 let completion = try POSIX.Kernel.Completion.iouring()
                 let pair = try Self.pair()
                 let bytes: [Byte] = (0..<4096).map { Byte(UInt8(truncatingIfNeeded: $0)) }

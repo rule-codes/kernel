@@ -21,7 +21,7 @@ extension `Kernel.File.Flush Tests`.Test {
 #if !os(Windows)
 
     extension `Kernel.File.Flush Tests`.Test.Flush {
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `flush(_:) on a fresh tmp file succeeds on every platform`() throws {
             try Kernel.File.Test.scope(prefix: "flush-smoke") { _, fd in
 
@@ -35,7 +35,7 @@ extension `Kernel.File.Flush Tests`.Test {
 #if !os(Windows)
 
     extension `Kernel.File.Flush Tests`.Test.Data {
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `data(_:) on a fresh tmp file succeeds on every platform`() throws {
             try Kernel.File.Test.scope(prefix: "flush-data") { _, fd in
 
@@ -47,7 +47,7 @@ extension `Kernel.File.Flush Tests`.Test {
 #endif
 
 extension `Kernel.File.Flush Tests`.Test.Directory {
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `directory(path:) on the system temp directory succeeds (POSIX) / no-ops (Windows)`()
         throws
     {

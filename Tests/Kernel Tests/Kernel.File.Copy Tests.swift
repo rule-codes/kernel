@@ -25,7 +25,7 @@ extension `Kernel.File.Copy Tests` {
     }
 
     extension `Kernel.File.Copy Tests`.Test.Unit {
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `copying a symlink with followSymlinks false recreates the link at the destination`()
             throws
         {
@@ -54,7 +54,7 @@ extension `Kernel.File.Copy Tests` {
             #expect(readBackTarget == target)
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func
             `copying a symlink to a destination whose parent does not exist throws instead of silently succeeding`()
             throws

@@ -10,7 +10,7 @@ extension Kernel.File.Clone {
 
 extension Kernel.File.Clone.Test.Unit {
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `copyOnly copies an existing file`() throws {
         let source = Kernel.Temporary.path(prefix: "clone-source")
         let destination = Kernel.Temporary.path(prefix: "clone-destination")
@@ -37,7 +37,7 @@ extension Kernel.File.Clone.Test.Unit {
         }
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `a missing source is reported`() throws {
         let source = Kernel.Temporary.path(prefix: "clone-missing")
         let destination = Kernel.Temporary.path(prefix: "clone-destination")
@@ -52,7 +52,7 @@ extension Kernel.File.Clone.Test.Unit {
         }
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `probe reports no reflink capability`() {
         let capability = Kernel.File.Clone.Capability.probe(at: "clone-probe")
         #expect(capability == .none)

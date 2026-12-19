@@ -11,7 +11,7 @@ import Testing
     }
 
     extension Kernel.Event.Wait.Test.Integration {
-        @Test func `a readable descriptor answers ready`() throws {
+        @Test(.timeLimit(.minutes(1))) func `a readable descriptor answers ready`() throws {
             let pipe = try Kernel.Event.Test.pipe()
             let wait = try Kernel.Event.Wait()
             Kernel.Event.Test.write(pipe.write)
@@ -26,7 +26,7 @@ import Testing
             #expect(interest.contains(.read))
         }
 
-        @Test func `a descriptor that stays idle answers expired at the deadline`() throws {
+        @Test(.timeLimit(.minutes(1))) func `a descriptor that stays idle answers expired at the deadline`() throws {
             let pipe = try Kernel.Event.Test.pipe()
             let wait = try Kernel.Event.Wait()
 
@@ -38,7 +38,7 @@ import Testing
             #expect(deadline.remaining(at: Clock.Continuous.now) == .zero)
         }
 
-        @Test func `a wakeup from another thread answers woken`() async throws {
+        @Test(.timeLimit(.minutes(1))) func `a wakeup from another thread answers woken`() async throws {
             let pipe = try Kernel.Event.Test.pipe()
             let wait = try Kernel.Event.Wait()
             let wakeup = wait.wakeup
@@ -53,7 +53,7 @@ import Testing
             try await waker.value
         }
 
-        @Test func `a wakeup sent before the wait ends the wait at once and is used up`() throws {
+        @Test(.timeLimit(.minutes(1))) func `a wakeup sent before the wait ends the wait at once and is used up`() throws {
             let pipe = try Kernel.Event.Test.pipe()
             let wait = try Kernel.Event.Wait()
             wait.wakeup.wake()
@@ -65,7 +65,7 @@ import Testing
             #expect(try wait.wait(for: .read, on: pipe.read, until: short) == .expired)
         }
 
-        @Test func `the descriptor can be waited on again after a wait`() throws {
+        @Test(.timeLimit(.minutes(1))) func `the descriptor can be waited on again after a wait`() throws {
             let pipe = try Kernel.Event.Test.pipe()
             let wait = try Kernel.Event.Wait()
 
