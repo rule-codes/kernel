@@ -2,6 +2,11 @@
     internal import Error
     public import Path
 
+    extension POSIX.Kernel.File {
+
+        public enum Copy {}
+    }
+
     extension POSIX.Kernel.File.Copy {
 
         public static func copy(

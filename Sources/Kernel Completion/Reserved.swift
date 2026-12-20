@@ -3,7 +3,7 @@
     import Kernel_Core
 
     import Clock
-    import Synchronization
+    import Lock
     import POSIX_Kernel_File
     import Kernel_Event
     @_spi(Syscall) import Linux_Kernel
@@ -429,6 +429,7 @@
                 throw .platform(.EINVAL)
             }
             let segments = unsafe (0..<Int(bitPattern: count)).map { index in
+                // SAFETY: `index` is below `count`, so the segment lies inside the region of `count * stride` bytes.
                 unsafe ISO.`9945`.Kernel.IO.Vector.Segment(
                     base: UnsafeMutableRawPointer(base).advanced(by: index * layout.stride),
                     length: Cardinal(UInt(bitPattern: layout.stride))
@@ -457,18 +458,17 @@
     @safe
     // SAFETY: `base` and `size` never change after setup, and the ring is behind its lock.
     private final class Provision: @unchecked Sendable {
-        private var ring: Linux.Kernel.IO.Uring.Buffer.Ring
         // SAFETY: a lock, because buffers are given back from any task and the ring's tail may be written by one at a time.
-        private let gate = Mutex<Void>(())
+        private let ring: Lock<Linux.Kernel.IO.Uring.Buffer.Ring>
         let base: UnsafeMutableRawPointer
         let size: Int
 
         init(
-            ring: consuming Linux.Kernel.IO.Uring.Buffer.Ring,
+            ring: consuming sending Linux.Kernel.IO.Uring.Buffer.Ring,
             base: UnsafeMutableRawPointer,
             size: Int
         ) {
-            self.ring = ring
+            self.ring = Lock(ring)
             unsafe self.base = base
             self.size = size
         }
@@ -507,10 +507,7 @@
             let alignment = Int(bitPattern: Memory.Page.size)
             let base = UnsafeMutableRawPointer.allocate(byteCount: bytes, alignment: alignment)
             let provision = unsafe Provision(ring: ring, base: base, size: length)
-            for index in 0..<entries {
-                provision.offer(UInt16(truncatingIfNeeded: index))
-            }
-            provision.publish()
+            provision.fill(UInt16(truncatingIfNeeded: entries))
 
             let uringGroup = Linux.Kernel.IO.Uring.Buffer.Group(group)
             do throws(Linux.Kernel.IO.Uring.Error) {
@@ -843,8 +840,7 @@
                 notification: Notification(descriptor: POSIX.Kernel.Descriptor(consume eventfd)),
                 capabilities: Capabilities(
                     multishot: true,
-                    providedBuffers: true,
-                    registeredBuffers: true
+                    buffers: Capabilities.Buffers(provided: true, registered: true)
                 )
             )
         }
@@ -878,29 +874,27 @@
     extension Fixed {
 
         func pointer(at slot: POSIX.Kernel.Completion.Buffer.Registered.Slot) -> UnsafeMutableRawPointer {
-            unsafe UnsafeMutableRawPointer(base).advanced(by: Int(bitPattern: slot) * stride)
+            let index = Int(bitPattern: slot)
+            // SAFETY: `slot` is below the registered count, so the buffer lies inside the region of `count * stride` bytes.
+            return unsafe UnsafeMutableRawPointer(base).advanced(by: index * stride)
         }
     }
 
     extension Provision {
 
-        func offer(_ index: UInt16) {
-            // SAFETY: `index` is below the supply's count, so the buffer lies inside the allocation of `count * size` bytes.
-            unsafe ring.add(
-                address: base.advanced(by: Int(index) * size),
-                length: Linux.Kernel.IO.Uring.Length(UInt32(size)),
-                index: Linux.Kernel.IO.Uring.Buffer.Index(index)
-            )
-        }
-
-        func publish() {
-            ring.advance()
+        func fill(_ count: UInt16) {
+            ring.withLock { ring in
+                for index in 0..<count {
+                    offer(index, to: &ring)
+                }
+                ring.advance()
+            }
         }
 
         func recycle(_ index: UInt16) {
-            gate.withLock { _ in
-                offer(index)
-                publish()
+            ring.withLock { ring in
+                offer(index, to: &ring)
+                ring.advance()
             }
         }
 
@@ -908,7 +902,20 @@
             with uring: borrowing Linux.Kernel.IO.Uring,
             group: Linux.Kernel.IO.Uring.Buffer.Group
         ) throws(Linux.Kernel.IO.Uring.Error) {
-            try uring.register(ring, group: group)
+            // SAFETY: the kernel reads the ring only through the registration; no other task reaches it while the lock is held.
+            try unsafe ring.unchecked { ring throws(Linux.Kernel.IO.Uring.Error) in
+                try uring.register(ring, group: group)
+            }
+        }
+
+        private func offer(_ index: UInt16, to ring: inout Linux.Kernel.IO.Uring.Buffer.Ring) {
+            let offset = Int(index) * size
+            // SAFETY: `index` is below the supply's count, so the buffer lies inside the allocation of `count * size` bytes.
+            unsafe ring.add(
+                address: base.advanced(by: offset),
+                length: Linux.Kernel.IO.Uring.Length(UInt32(size)),
+                index: Linux.Kernel.IO.Uring.Buffer.Index(index)
+            )
         }
     }
 

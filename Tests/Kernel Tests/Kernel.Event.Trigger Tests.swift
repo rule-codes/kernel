@@ -2,7 +2,6 @@
 
     import Kernel_Test_Support
     import Testing
-    @_spi(Syscall) import ISO_9945_Kernel_Socket
 
     @_spi(Syscall) @testable import Kernel
 

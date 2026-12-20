@@ -5,3 +5,11 @@
 
     @_exported public import Windows_Kernel_File
 #endif
+
+#if Glob
+    #if os(Windows)
+        @_exported public import Windows_Kernel_Glob
+    #else
+        @_exported public import POSIX_Kernel_Glob
+    #endif
+#endif

@@ -26,7 +26,7 @@
 
             @Test func `the io_uring completion has registered buffers`() throws {
                 let completion = try POSIX.Kernel.Completion.iouring()
-                #expect(completion.capabilities.registeredBuffers)
+                #expect(completion.capabilities.buffers.registered)
                 completion.close()
             }
 

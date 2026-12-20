@@ -5,18 +5,14 @@
 
             public let multishot: Bool
 
-            public let providedBuffers: Bool
-
-            public let registeredBuffers: Bool
+            public let buffers: Buffers
 
             public init(
                 multishot: Bool = false,
-                providedBuffers: Bool = false,
-                registeredBuffers: Bool = false
+                buffers: Buffers = .init()
             ) {
                 self.multishot = multishot
-                self.providedBuffers = providedBuffers
-                self.registeredBuffers = registeredBuffers
+                self.buffers = buffers
             }
         }
     }

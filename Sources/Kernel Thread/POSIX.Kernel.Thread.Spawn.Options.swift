@@ -7,12 +7,12 @@
 
             public var stack: Stack?
 
-            public var priority: Priority?
+            public var priority: POSIX.Kernel.Thread.Scheduling?
 
             public init(
                 name: Swift.String? = nil,
                 stack: Stack? = nil,
-                priority: Priority? = nil
+                priority: POSIX.Kernel.Thread.Scheduling? = nil
             ) {
                 self.name = name
                 self.stack = stack
@@ -24,8 +24,6 @@
     extension POSIX.Kernel.Thread.Spawn.Options {
 
         public typealias Stack = POSIX.Kernel.Thread.Attributes.Stack
-
-        public typealias Priority = POSIX.Kernel.Thread.Scheduling
     }
 
     extension POSIX.Kernel.Thread.Spawn.Options {

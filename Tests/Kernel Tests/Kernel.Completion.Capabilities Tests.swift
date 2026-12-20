@@ -18,27 +18,27 @@
         func `default init has all capabilities false`() {
             let caps = POSIX.Kernel.Completion.Capabilities()
             #expect(!caps.multishot)
-            #expect(!caps.providedBuffers)
+            #expect(!caps.buffers.provided)
         }
 
         @Test
         func `init with explicit values`() {
             let caps = POSIX.Kernel.Completion.Capabilities(
                 multishot: true,
-                providedBuffers: true
+                buffers: .init(provided: true)
             )
             #expect(caps.multishot)
-            #expect(caps.providedBuffers)
+            #expect(caps.buffers.provided)
         }
 
         @Test
         func `partial capabilities`() {
             let caps = POSIX.Kernel.Completion.Capabilities(
                 multishot: true,
-                providedBuffers: false
+                buffers: .init(provided: false)
             )
             #expect(caps.multishot)
-            #expect(!caps.providedBuffers)
+            #expect(!caps.buffers.provided)
         }
 
         @Test

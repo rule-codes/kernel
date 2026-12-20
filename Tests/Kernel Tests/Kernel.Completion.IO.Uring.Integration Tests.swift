@@ -20,8 +20,8 @@
                 let multishot = completion.capabilities.multishot
                 #expect(multishot)
 
-                let providedBuffers = completion.capabilities.providedBuffers
-                #expect(providedBuffers)
+                let provided = completion.capabilities.buffers.provided
+                #expect(provided)
 
                 completion.close()
             }

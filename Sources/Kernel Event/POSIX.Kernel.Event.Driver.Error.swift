@@ -1,4 +1,12 @@
 #if !os(Windows)
+    import Cardinal
+
+    #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
+        import Darwin_Kernel
+    #elseif os(Linux)
+        import Linux_Kernel
+    #endif
+
     extension POSIX.Kernel.Event.Driver {
 
         public enum Error: Swift.Error, Sendable, Equatable {
@@ -12,13 +20,8 @@
             case unsupportedPlatform
         }
     }
-#endif
 
-#if !os(Windows)
     #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
-
-        import Cardinal
-        import Darwin_Kernel
 
         extension POSIX.Kernel.Event.Driver.Error {
             init(_ kqueueError: Darwin.Kernel.Event.Queue.Error) {
@@ -30,17 +33,29 @@
             }
         }
 
-    #endif
-#endif
-
-#if !os(Windows)
-    #if os(Linux)
-
-        import Linux_Kernel
+    #elseif os(Linux)
 
         extension POSIX.Kernel.Event.Driver.Error {
             init(_ timerError: Linux.Kernel.Timer.Descriptor.Error) {
                 self = .platform(timerError.code)
+            }
+
+            init(_ eventfdError: Linux.Kernel.Event.Descriptor.Error) {
+                switch eventfdError {
+                case .create(let code): self = .platform(code)
+                case .read(let code): self = .platform(code)
+                case .write(let code): self = .platform(code)
+                case .wouldBlock: self = .platform(.EAGAIN)
+                }
+            }
+
+            init(_ epollError: Linux.Kernel.Event.Poll.Error) {
+                switch epollError {
+                case .create(let code): self = .platform(code)
+                case .ctl(let code): self = .platform(code)
+                case .wait(let code): self = .platform(code)
+                case .interrupted: self = .platform(.EINTR)
+                }
             }
         }
 

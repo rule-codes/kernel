@@ -13,7 +13,6 @@ let package = Package(
     ],
     products: [
         .library(name: "Kernel UUID", targets: ["Kernel UUID"]),
-        .library(name: "Kernel Glob", targets: ["Kernel Glob"]),
         .library(name: "Kernel Loader", targets: ["Kernel Loader"]),
         .library(name: "Kernel Dependency", targets: ["Kernel Dependency"]),
 
@@ -66,12 +65,13 @@ let package = Package(
         .trait(name: "Dependency", description: "Kernel Dependency: the key `date` of the dependency values, which reads the system's clock"),
         .trait(name: "RFC9562", description: "Kernel UUID: version 4 and version 7 UUIDs filled from the system's random source"),
         .trait(name: "Loader", description: "Kernel Loader: dynamic libraries, symbols and metadata sections on Darwin and Linux"),
-        .trait(name: "Glob", description: "Glob matching over the file system, which POSIX Kernel and Windows Kernel carry behind their own trait Glob"),
+        .trait(name: "Glob", description: "Kernel File: glob matching over the file system, which POSIX Kernel and Windows Kernel carry behind their own trait Glob"),
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/ietf-rfc-4122", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-9562", branch: "main"),
         .package(url: "https://github.com/rule-codes/loader", branch: "main"),
+        .package(url: "https://github.com/rule-codes/lock", branch: "main"),
         .package(
             url: "https://github.com/rule-codes/clock",
             branch: "main"
@@ -355,6 +355,8 @@ let package = Package(
             name: "Kernel File",
             dependencies: [
                 .product(name: "Standard Library Extensions Span", package: "standard-library-extensions"),
+                .product(name: "POSIX Kernel Glob", package: "posix", condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux], traits: ["Glob"])),
+                .product(name: "Windows Kernel Glob", package: "windows", condition: .when(platforms: [.windows], traits: ["Glob"])),
                 .target(name: "Kernel Core"),
                 .product(name: "Either", package: "either"),
                 .product(name: "String", package: "string"),
@@ -416,6 +418,7 @@ let package = Package(
                 .target(name: "Kernel Core"),
 
                 .target(name: "Kernel Event"),
+                .product(name: "Lock", package: "lock", condition: .when(platforms: [.linux])),
                 .product(name: "Error", package: "error"),
                 .product(name: "Memory", package: "memory"),
                 .product(name: "Tagged", package: "tagged"),
@@ -696,14 +699,6 @@ let package = Package(
             dependencies: [
                 .target(name: "Kernel Dependency"),
                 .product(name: "Dependency Test Support", package: "dependency"),
-            ]
-        ),
-        .target(
-            name: "Kernel Glob",
-            dependencies: [
-                .target(name: "Kernel Core"),
-                .product(name: "POSIX Kernel Glob", package: "posix", condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux], traits: ["Glob"])),
-                .product(name: "Windows Kernel Glob", package: "windows", condition: .when(platforms: [.windows], traits: ["Glob"])),
             ]
         ),
         .target(
