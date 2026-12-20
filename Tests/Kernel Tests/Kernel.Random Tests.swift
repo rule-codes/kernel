@@ -48,3 +48,19 @@ extension `Random Tests`.Test.Fill {
         #expect(first != second)
     }
 }
+
+extension `Random Tests`.Test {
+    @Suite struct System {}
+}
+
+extension `Random Tests`.Test.System {
+    @Test
+    func `draws non-zero bytes from the platform generator`() throws(Random.Error) {
+        var generator = Random.System()
+        var buffer = [UInt8](repeating: 0, count: 32)
+        var span = buffer.mutableSpan
+        var bytes = span.mutableBytes
+        try generator.fill(&bytes)
+        #expect(buffer.contains { $0 != 0 })
+    }
+}
