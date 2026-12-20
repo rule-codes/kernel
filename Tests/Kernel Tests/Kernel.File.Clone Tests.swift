@@ -1,13 +1,9 @@
 #if !os(Windows)
 
     import Kernel
+    @testable import Kernel_File
     import Kernel_Test_Support
     import Testing
-
-    #if os(Linux)
-        @testable import Kernel_File
-    #else
-    #endif
 
     #if canImport(Darwin)
         import Darwin
