@@ -297,12 +297,22 @@ let package = Package(
                     condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])
                 ),
                 .product(
+                    name: "ISO 9945 Kernel Time",
+                    package: "iso-9945",
+                    condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])
+                ),
+                .product(
                     name: "Microsoft Windows 32 Kernel Clock",
                     package: "microsoft-windows-32",
                     condition: .when(platforms: [.windows])
                 ),
                 .product(
                     name: "Microsoft Windows 32 Kernel File",
+                    package: "microsoft-windows-32",
+                    condition: .when(platforms: [.windows])
+                ),
+                .product(
+                    name: "Microsoft Windows 32 Kernel Time",
                     package: "microsoft-windows-32",
                     condition: .when(platforms: [.windows])
                 ),

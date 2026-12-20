@@ -53,8 +53,10 @@
 #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS) || os(Linux) || os(Android) || os(OpenBSD)
     @_exported public import ISO_9945_Kernel_Clock
     @_exported public import ISO_9945_Kernel_File
+    @_exported public import ISO_9945_Kernel_Time
 #elseif os(Windows)
     @_exported public import Microsoft_Windows_32_Kernel_Clock
     @_exported public import Microsoft_Windows_32_Kernel_File
+    @_exported public import Microsoft_Windows_32_Kernel_Time
     @_exported public import String
 #endif
