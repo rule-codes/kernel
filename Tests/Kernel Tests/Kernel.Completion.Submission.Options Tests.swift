@@ -1,3 +1,4 @@
+import Kernel_Completion
 import Kernel_Test_Support
 import Testing
 

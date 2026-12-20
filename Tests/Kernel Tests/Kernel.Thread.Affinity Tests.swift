@@ -1,5 +1,6 @@
 #if os(Linux) || os(Windows)
     import Kernel
+    import Kernel_Thread
     import Kernel_Test_Support
     import Synchronization
     import Testing

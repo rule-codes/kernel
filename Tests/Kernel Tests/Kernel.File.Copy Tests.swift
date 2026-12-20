@@ -1,4 +1,6 @@
+import Kernel_File
 import Kernel_Test_Support
+import String_Standard_Library_Integration
 import Testing
 
 @testable import Kernel

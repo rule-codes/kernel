@@ -4,6 +4,9 @@
     import Kernel_Test_Support
     import Linux_Kernel
     @_spi(Syscall) @testable import Kernel
+    @_spi(Syscall) @testable import Kernel_Completion
+    @_spi(Syscall) @testable import Kernel_Event
+    @_spi(Syscall) @testable import Kernel_Thread
 
     enum `Kernel.Completion.Wait Tests` {}
 

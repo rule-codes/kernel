@@ -1,6 +1,7 @@
 #if !os(Windows)
 
     import Kernel
+    import Kernel_File
     import Testing
 
     #if canImport(Darwin)

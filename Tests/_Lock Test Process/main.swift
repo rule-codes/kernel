@@ -1,5 +1,6 @@
 import Binary
 import Kernel
+import Kernel_Thread
 
 #if !os(Windows)
     @_spi(Syscall) import POSIX_Kernel_Descriptor

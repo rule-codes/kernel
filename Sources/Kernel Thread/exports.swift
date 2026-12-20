@@ -1,4 +1,4 @@
-@_exported public import Kernel_Core
+@_exported public import Kernel
 @_exported public import Kernel_System
 
 #if os(Windows)

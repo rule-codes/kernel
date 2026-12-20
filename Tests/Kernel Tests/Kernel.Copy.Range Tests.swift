@@ -3,6 +3,7 @@
     import Testing
     import Tagged
     import Kernel
+    import Kernel_File
 
     extension POSIX.Kernel.Copy.Range {
         @Suite

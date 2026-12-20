@@ -7,6 +7,7 @@
     import Testing
 
     @testable import Kernel
+    import Kernel_File
 
     enum `Kernel.File.Direct Tests` {}
 

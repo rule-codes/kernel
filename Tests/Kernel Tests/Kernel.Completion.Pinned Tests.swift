@@ -4,6 +4,7 @@
     import Kernel_Test_Support
     import Linux_Kernel
     @_spi(Syscall) @testable import Kernel
+    @_spi(Syscall) @testable import Kernel_Completion
 
     enum `Kernel.Completion.Pinned Tests` {}
 

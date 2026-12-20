@@ -1,6 +1,7 @@
 #if !os(Windows)
 
     import Kernel
+    import Kernel_File
     import Kernel_Test_Support
     import Tagged
     import Testing

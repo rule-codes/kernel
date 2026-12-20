@@ -1,5 +1,6 @@
 import Kernel
 import Kernel_Test_Support
+import Kernel_Thread
 import Testing
 
 extension Kernel.Lock.Acquire {

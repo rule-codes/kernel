@@ -17,11 +17,6 @@ let package = Package(
         .library(name: "Kernel Dependency", targets: ["Kernel Dependency"]),
 
         .library(
-            name: "Kernel Core",
-            targets: ["Kernel Core"]
-        ),
-
-        .library(
             name: "Kernel System",
             targets: ["Kernel System"]
         ),
@@ -167,7 +162,7 @@ let package = Package(
         .package(
             url: "https://github.com/rule-codes/iso-9945",
             branch: "main",
-            traits: ["Clock"]
+            traits: ["Clock", "File"]
         ),
         .package(url: "https://github.com/rule-codes/darwin", branch: "main", traits: [.trait(name: "Loader", condition: .when(traits: ["Loader"]))]),
         .package(url: "https://github.com/rule-codes/linux-kernel", branch: "main", traits: [.trait(name: "Loader", condition: .when(traits: ["Loader"]))]),
@@ -183,14 +178,14 @@ let package = Package(
         .package(
             url: "https://github.com/rule-codes/microsoft-windows-32",
             branch: "main",
-            traits: ["Kernel", "System", "Clock", "IO", "StandardLibraryExtensions"]
+            traits: ["Kernel", "System", "Clock", "File", "IO", "StandardLibraryExtensions"]
         ),
         .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
     ],
     targets: [
 
         .target(
-            name: "Kernel Core",
+            name: "Kernel",
             dependencies: [
                 .product(name: "Binary", package: "binary"),
                 .product(name: "CPU", package: "cpu"),
@@ -291,13 +286,34 @@ let package = Package(
                     package: "windows",
                     condition: .when(platforms: [.windows])
                 ),
+                .product(
+                    name: "ISO 9945 Kernel Clock",
+                    package: "iso-9945",
+                    condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])
+                ),
+                .product(
+                    name: "ISO 9945 Kernel File",
+                    package: "iso-9945",
+                    condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])
+                ),
+                .product(
+                    name: "Microsoft Windows 32 Kernel Clock",
+                    package: "microsoft-windows-32",
+                    condition: .when(platforms: [.windows])
+                ),
+                .product(
+                    name: "Microsoft Windows 32 Kernel File",
+                    package: "microsoft-windows-32",
+                    condition: .when(platforms: [.windows])
+                ),
+                .product(name: "String", package: "string", condition: .when(platforms: [.windows])),
             ]
         ),
 
         .target(
             name: "Kernel System",
             dependencies: [
-                .target(name: "Kernel Core"),
+                .target(name: "Kernel"),
                 .product(
                     name: "POSIX Kernel System",
                     package: "posix",
@@ -314,9 +330,19 @@ let package = Package(
         .target(
             name: "Kernel Thread",
             dependencies: [
-                .target(name: "Kernel Core"),
+                .target(name: "Kernel"),
                 .target(name: "Kernel System"),
                 .product(name: "Error", package: "error"),
+                .product(
+                    name: "POSIX Kernel Thread",
+                    package: "posix",
+                    condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])
+                ),
+                .product(
+                    name: "Darwin Kernel",
+                    package: "darwin",
+                    condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS])
+                ),
                 .product(
                     name: "Linux Kernel",
                     package: "linux-kernel",
@@ -357,7 +383,7 @@ let package = Package(
                 .product(name: "Standard Library Extensions Span", package: "standard-library-extensions"),
                 .product(name: "POSIX Kernel Glob", package: "posix", condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux], traits: ["Glob"])),
                 .product(name: "Windows Kernel Glob", package: "windows", condition: .when(platforms: [.windows], traits: ["Glob"])),
-                .target(name: "Kernel Core"),
+                .target(name: "Kernel"),
                 .product(name: "Either", package: "either"),
                 .product(name: "String", package: "string"),
                 .product(name: "String Standard Library Integration", package: "string"),
@@ -385,7 +411,7 @@ let package = Package(
         .target(
             name: "Kernel Event",
             dependencies: [
-                .target(name: "Kernel Core"),
+                .target(name: "Kernel"),
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Tagged", package: "tagged"),
                 .product(name: "Dictionary", package: "dictionary"),
@@ -415,7 +441,7 @@ let package = Package(
         .target(
             name: "Kernel Completion",
             dependencies: [
-                .target(name: "Kernel Core"),
+                .target(name: "Kernel"),
 
                 .target(name: "Kernel Event"),
                 .product(name: "Lock", package: "lock", condition: .when(platforms: [.linux])),
@@ -485,7 +511,7 @@ let package = Package(
         .target(
             name: "Kernel Terminal",
             dependencies: [
-                .target(name: "Kernel Core"),
+                .target(name: "Kernel"),
                 .product(name: "Error", package: "error", condition: .when(traits: ["Terminal"])),
                 .product(name: "Terminal", package: "terminal", condition: .when(traits: ["Terminal"])),
                 .product(
@@ -520,78 +546,12 @@ let package = Package(
         ),
 
         .target(
-            name: "Kernel",
-            dependencies: [
-                .target(name: "Kernel Core"),
-                .target(name: "Kernel System"),
-                .target(name: "Kernel Thread"),
-                .target(name: "Kernel File"),
-                .target(name: "Kernel Event"),
-                .target(name: "Kernel Completion"),
-                .product(name: "Clock", package: "clock"),
-                .product(
-                    name: "ISO 9945 Kernel Clock",
-                    package: "iso-9945",
-                    condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])
-                ),
-                .product(
-                    name: "Microsoft Windows 32 Kernel Clock",
-                    package: "microsoft-windows-32",
-                    condition: .when(platforms: [.windows])
-                ),
-                .product(
-                    name: "Windows",
-                    package: "windows",
-                    condition: .when(platforms: [.windows])
-                ),
-                .product(
-                    name: "POSIX Kernel Descriptor",
-                    package: "posix",
-                    condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])
-                ),
-                .product(
-                    name: "POSIX Kernel Directory",
-                    package: "posix",
-                    condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])
-                ),
-                .product(
-                    name: "POSIX Kernel Socket",
-                    package: "posix",
-                    condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])
-                ),
-                .product(
-                    name: "POSIX Kernel Lock",
-                    package: "posix",
-                    condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])
-                ),
-                .product(
-                    name: "Windows Kernel Descriptor",
-                    package: "windows",
-                    condition: .when(platforms: [.windows])
-                ),
-                .product(
-                    name: "Windows Kernel Directory",
-                    package: "windows",
-                    condition: .when(platforms: [.windows])
-                ),
-                .product(
-                    name: "Windows Kernel Lock",
-                    package: "windows",
-                    condition: .when(platforms: [.windows])
-                ),
-                .product(
-                    name: "Windows Kernel Socket",
-                    package: "windows",
-                    condition: .when(platforms: [.windows])
-                ),
-                .product(name: "String", package: "string", condition: .when(platforms: [.windows])),
-            ]
-        ),
-
-        .target(
             name: "Kernel Test Support",
             dependencies: [
-                .target(name: "Kernel")
+                .target(name: "Kernel"),
+                .target(name: "Kernel Event"),
+                .target(name: "Kernel File"),
+                .target(name: "Kernel Thread"),
             ],
             path: "Tests/Support"
         ),
@@ -600,6 +560,7 @@ let package = Package(
             name: "_Lock Test Process",
             dependencies: [
                 .target(name: "Kernel"),
+                .target(name: "Kernel Thread"),
                 .product(name: "Binary", package: "binary"),
                 .product(
                     name: "POSIX Kernel Descriptor",
@@ -613,7 +574,6 @@ let package = Package(
             name: "Kernel Tests",
             dependencies: [
                 .target(name: "Kernel"),
-                .target(name: "Kernel Core"),
                 .target(name: "Kernel Thread"),
                 .target(name: "Kernel File"),
                 .target(name: "Kernel Event"),
@@ -623,6 +583,7 @@ let package = Package(
                 .product(name: "Standard Library Extensions", package: "standard-library-extensions"),
                 .product(name: "Error", package: "error"),
                 .product(name: "Path", package: "path"),
+                .product(name: "String Standard Library Integration", package: "string"),
                 .product(
                     name: "Windows Kernel File",
                     package: "windows",
@@ -704,7 +665,7 @@ let package = Package(
         .target(
             name: "Kernel UUID",
             dependencies: [
-                .target(name: "Kernel Core"),
+                .target(name: "Kernel"),
                 .product(name: "Random", package: "random", condition: .when(traits: ["RFC9562"])),
                 .product(name: "IETF RFC 4122", package: "ietf-rfc-4122", condition: .when(traits: ["RFC9562"])),
                 .product(name: "IETF RFC 9562", package: "ietf-rfc-9562", condition: .when(traits: ["RFC9562"])),

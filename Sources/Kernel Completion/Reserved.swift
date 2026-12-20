@@ -1,6 +1,6 @@
 #if os(Linux)
 
-    import Kernel_Core
+    import Kernel
 
     import Clock
     import Lock

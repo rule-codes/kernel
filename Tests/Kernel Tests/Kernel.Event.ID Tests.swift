@@ -7,6 +7,7 @@
     import Testing
 
     @testable @_spi(Syscall) import Kernel
+    @testable @_spi(Syscall) import Kernel_Event
 
     enum `Kernel.Event.ID Tests` {}
 

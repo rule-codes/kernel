@@ -1,3 +1,4 @@
+import Kernel_Event
 import Kernel_Test_Support
 import Testing
 

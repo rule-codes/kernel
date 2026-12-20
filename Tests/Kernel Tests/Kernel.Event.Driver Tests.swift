@@ -4,6 +4,7 @@
     import Testing
 
     @_spi(Syscall) @testable import Kernel
+    @_spi(Syscall) @testable import Kernel_Event
 
     extension POSIX.Kernel.Event.Driver {
         @Suite(

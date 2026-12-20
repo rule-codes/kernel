@@ -3,6 +3,7 @@
     import Testing
 
     @testable @_spi(Syscall) import Kernel
+    @testable @_spi(Syscall) import Kernel_Event
 
     enum `Kernel.Process.Descriptor Tests` {}
 

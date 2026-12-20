@@ -1,4 +1,5 @@
 import Error
+import Kernel_File
 import Kernel_Test_Support
 import Path
 import Tagged

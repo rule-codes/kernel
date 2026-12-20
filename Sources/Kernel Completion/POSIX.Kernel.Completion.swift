@@ -1,5 +1,6 @@
 #if !os(Windows)
     public import Clock
+    public import Kernel_Event
     public import Tagged
 
     #if canImport(Darwin) || canImport(Glibc) || canImport(Musl)
