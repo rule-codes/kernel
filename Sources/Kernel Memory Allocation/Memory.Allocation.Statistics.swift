@@ -47,9 +47,9 @@ extension Memory.Allocation.Statistics {
         #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
             let statistics = Apple.Darwin.Memory.Allocation.Statistics.capture()
             return Self(
-                allocations: Cardinal(UInt(clamping: statistics.blocksInUse)),
+                allocations: statistics.blocksInUse,
                 deallocations: .zero,
-                bytesAllocated: Cardinal(UInt(clamping: statistics.bytesInUse)),
+                bytesAllocated: statistics.bytesInUse,
                 availability: .available,
                 scope: .process,
                 instrumentation: .snapshot
