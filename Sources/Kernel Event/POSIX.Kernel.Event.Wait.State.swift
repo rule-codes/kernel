@@ -1,6 +1,7 @@
 #if !os(Windows)
     #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
 
+        import Cardinal
         import Darwin_Kernel
 
         extension POSIX.Kernel.Event.Wait {
@@ -67,7 +68,7 @@
                     let timeout = deadline.flatMap { $0.remaining(at: Clock.Continuous.now) }
                     let count: Int
                     do throws(Darwin.Kernel.Event.Queue.Error) {
-                        count = try queue.poll(into: &events, timeout: timeout)
+                        count = Int(bitPattern: try queue.poll(into: &events, timeout: timeout))
                     } catch {
                         if case .interrupted = error { continue }
                         throw POSIX.Kernel.Event.Driver.Error(error)

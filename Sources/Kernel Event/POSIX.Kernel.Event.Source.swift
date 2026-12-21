@@ -299,10 +299,10 @@
                         let count: Int
                         do throws(Darwin.Kernel.Event.Queue.Error) {
                             if requestCount == state.rawEvents.count {
-                                count = try state.kq.poll(into: &state.rawEvents, timeout: timeout)
+                                count = Int(bitPattern: try state.kq.poll(into: &state.rawEvents, timeout: timeout))
                             } else {
                                 var scratch = Array(state.rawEvents[0..<requestCount])
-                                count = try state.kq.poll(into: &scratch, timeout: timeout)
+                                count = Int(bitPattern: try state.kq.poll(into: &scratch, timeout: timeout))
                                 state.rawEvents.replaceSubrange(0..<requestCount, with: scratch)
                             }
                         } catch {
