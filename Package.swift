@@ -49,6 +49,9 @@ let package = Package(
             name: "Kernel",
             targets: ["Kernel"]
         ),
+        .library(name: "Kernel Memory Map", targets: ["Kernel Memory Map"]),
+        .library(name: "Kernel Memory Allocation", targets: ["Kernel Memory Allocation"]),
+        .library(name: "Kernel Memory Allocation Benchmark", targets: ["Kernel Memory Allocation Benchmark"]),
 
         .library(
             name: "Kernel Test Support",
@@ -60,6 +63,7 @@ let package = Package(
         .trait(name: "Dependency", description: "Kernel Dependency: the key `date` of the dependency values, which reads the system's clock"),
         .trait(name: "RFC9562", description: "Kernel UUID: version 4 and version 7 UUIDs filled from the system's random source"),
         .trait(name: "Loader", description: "Kernel Loader: dynamic libraries, symbols and metadata sections on Darwin and Linux"),
+        .trait(name: "Benchmark", description: "Kernel Memory Allocation Benchmark: a benchmark probe of allocation calls, over Benchmark"),
         .trait(name: "Glob", description: "Kernel File: glob matching over the file system, which POSIX Kernel and Windows Kernel carry behind their own trait Glob"),
     ],
     dependencies: [
@@ -181,6 +185,9 @@ let package = Package(
             traits: ["Kernel", "System", "Clock", "File", "IO", "StandardLibraryExtensions"]
         ),
         .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
+        .package(url: "https://github.com/rule-codes/apple-darwin", branch: "main"),
+        .package(url: "https://github.com/rule-codes/difference", branch: "main"),
+        .package(url: "https://github.com/rule-codes/benchmark", branch: "main"),
     ],
     targets: [
 
@@ -670,6 +677,69 @@ let package = Package(
             dependencies: [
                 .target(name: "Kernel Dependency"),
                 .product(name: "Dependency Test Support", package: "dependency"),
+            ]
+        ),
+        .target(
+            name: "Kernel Memory Map",
+            dependencies: [
+                .target(name: "Kernel"),
+                .product(name: "Memory", package: "memory"),
+                .product(name: "Memory Allocation", package: "memory"),
+            ]
+        ),
+        .testTarget(
+            name: "Kernel Memory Map Tests",
+            dependencies: [
+                .target(name: "Kernel Memory Map"),
+                .target(name: "Kernel"),
+                .target(name: "Kernel Test Support"),
+                .product(name: "Memory", package: "memory"),
+            ]
+        ),
+        .target(
+            name: "Kernel Memory Allocation",
+            dependencies: [
+                .product(name: "Memory", package: "memory"),
+                .product(name: "Memory Allocation", package: "memory"),
+                .product(name: "Cardinal", package: "cardinal"),
+                .product(name: "Difference", package: "difference"),
+                .product(
+                    name: "Apple Darwin",
+                    package: "apple-darwin",
+                    condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS])
+                ),
+                .product(
+                    name: "Apple Darwin Memory",
+                    package: "apple-darwin",
+                    condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS])
+                ),
+                .product(
+                    name: "Linux Kernel Memory Standard",
+                    package: "linux-kernel",
+                    condition: .when(platforms: [.linux])
+                ),
+            ]
+        ),
+        .testTarget(
+            name: "Kernel Memory Allocation Tests",
+            dependencies: [
+                .target(name: "Kernel Memory Allocation")
+            ]
+        ),
+        .target(
+            name: "Kernel Memory Allocation Benchmark",
+            dependencies: [
+                .target(name: "Kernel Memory Allocation"),
+                .product(name: "Benchmark", package: "benchmark", condition: .when(traits: ["Benchmark"])),
+            ]
+        ),
+        .testTarget(
+            name: "Kernel Memory Allocation Benchmark Tests",
+            dependencies: [
+                .target(name: "Kernel Memory Allocation Benchmark"),
+                .target(name: "Kernel Memory Allocation"),
+                .product(name: "Benchmark", package: "benchmark", condition: .when(traits: ["Benchmark"])),
+                .product(name: "Cardinal", package: "cardinal"),
             ]
         ),
         .target(
