@@ -4,6 +4,7 @@ extension Kernel.Thread.Test {
 
     public final class Box<T> {
         private var value: T
+        // SAFETY: operating system threads share this box, which an actor cannot serve; it holds any value, so no atomic can.
         private let lock: Kernel.Thread.Mutex
 
         public init(_ initial: T) {

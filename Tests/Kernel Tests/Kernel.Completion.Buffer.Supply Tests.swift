@@ -63,6 +63,7 @@
             private struct Missing: Swift.Error {}
 
             private final class Held: Sendable {
+                // SAFETY: a Mutex: the holder is shared and drops a noncopyable buffer once; neither an atomic nor single ownership can express that.
                 private let buffer: Mutex<POSIX.Kernel.Completion.Buffer.Provided?>
 
                 init(_ buffer: consuming POSIX.Kernel.Completion.Buffer.Provided) {

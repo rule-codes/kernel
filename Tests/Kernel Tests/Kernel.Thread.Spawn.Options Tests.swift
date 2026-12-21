@@ -75,6 +75,7 @@ extension Kernel.Thread.Spawn.Options.Test {
     }
 
     static func spawn(_ options: Kernel.Thread.Spawn.Options) throws(Kernel.Thread.Error) -> (name: Swift.String?, stack: Int) {
+        // SAFETY: a Mutex, not an actor: these fields change together in one step with no await inside; no atomic holds them.
         let result = Mutex<(name: Swift.String?, stack: Int)>((nil, 0))
         let handle = try Kernel.Thread.spawn(options) {
             let observed = (name: name(), stack: stack())

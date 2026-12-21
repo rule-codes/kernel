@@ -9,7 +9,9 @@ extension Kernel.Thread {
         }
 
         public final class Harness<State> {
+            // SAFETY: operating system threads block on this pair, which an actor cannot do; an atomic cannot put a thread to sleep.
             private let mutex: Kernel.Thread.Mutex
+            // SAFETY: operating system threads block on this pair, which an actor cannot do; an atomic cannot put a thread to sleep.
             private let condition: Kernel.Thread.Condition
             private var state: State
 
