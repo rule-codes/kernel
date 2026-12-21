@@ -29,9 +29,9 @@ extension Kernel.Thread.Spawn.Options.Test {
 
     static func name() -> Swift.String? {
         #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
-            do throws(Apple_Darwin::Darwin.Kernel.Thread.Name.Error) {
-                return try Apple_Darwin::Darwin.Kernel.Thread.current {
-                    (thread: borrowing Apple_Darwin::Darwin.Kernel.Thread.Current) throws(Apple_Darwin::Darwin.Kernel.Thread.Name.Error) in
+            do throws(Apple.Darwin.Kernel.Thread.Name.Error) {
+                return try Apple.Darwin.Kernel.Thread.current {
+                    (thread: borrowing Apple.Darwin.Kernel.Thread.Current) throws(Apple.Darwin.Kernel.Thread.Name.Error) in
                     try thread.name().rawValue
                 }
             } catch {
