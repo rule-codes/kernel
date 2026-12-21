@@ -13,7 +13,11 @@ extension Kernel.Lock.Acquire.Test.Unit {
 
     @Test(.timeLimit(.minutes(1)))
     func `timeout is a deadline after now`() {
-        let before = Clock.Continuous.now
+        #if os(Windows)
+            let before = Clock.Continuous.now
+        #else
+            let before = Clock.Monotonic.now
+        #endif
         guard case .deadline(let instant) = Kernel.Lock.Acquire.timeout(.seconds(5)) else {
             Issue.record("timeout did not give a deadline")
             return
