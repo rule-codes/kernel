@@ -1,3 +1,4 @@
+internal import String
 #if os(Windows)
     public import Windows_Kernel_Environment
 #else

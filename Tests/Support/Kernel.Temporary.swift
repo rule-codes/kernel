@@ -1,4 +1,5 @@
 public import Kernel
+internal import String
 
 #if canImport(Darwin)
     import Darwin

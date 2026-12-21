@@ -1,5 +1,6 @@
 import Kernel
 import Kernel_Test_Support
+import String
 import Testing
 
 extension Path.String {
