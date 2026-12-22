@@ -1,7 +1,8 @@
 #if !os(Windows)
+    import Cardinal
+
     #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
 
-        import Cardinal
         import Darwin_Kernel
 
         extension POSIX.Kernel.Event.Wait {
@@ -102,7 +103,6 @@
 
     #elseif os(Linux)
 
-        import Cardinal
         import Linux_Kernel
 
         extension POSIX.Kernel.Event.Wait {
