@@ -57,5 +57,6 @@
 #elseif os(Windows)
     @_exported public import Microsoft_Windows_32_Kernel_Clock
     @_exported public import Microsoft_Windows_32_Kernel_File
+    @_exported public import Microsoft_Windows_32_Kernel_Memory_Map
     @_exported public import Microsoft_Windows_32_Kernel_Time
 #endif

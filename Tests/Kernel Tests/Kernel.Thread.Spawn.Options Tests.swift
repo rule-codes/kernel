@@ -5,6 +5,10 @@ import Testing
 
 @testable import Kernel_Thread
 
+#if os(Windows)
+    @testable import Windows_Kernel_Thread
+#endif
+
 #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
     import Darwin
 #elseif os(Linux)

@@ -1,9 +1,9 @@
 #if os(Windows)
 
+    import Kernel_Completion
     import Kernel_Test_Support
     import Microsoft_Windows_32_Kernel_Socket
     import Testing
-    @testable import Kernel
 
     enum `Windows.Kernel.Completion Tests` {}
 

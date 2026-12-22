@@ -179,8 +179,8 @@ extension Memory.Map {
                     fd: fileHandle,
                     length: mappingLenCount,
                     protection: access.kernelProtection,
-                    flags: sharing.kernelOptions,
-                    offset: alignedOffset
+                    offset: alignedOffset,
+                    flags: sharing.kernelOptions
                 )
             } catch {
                 throw Memory.Error(from: error)
@@ -203,11 +203,7 @@ extension Memory.Map {
                     )
                 } catch {
                     do throws(Self.Error) {
-                        try Self.unmap(
-                            addr: region.base,
-                            length: region.length,
-                            isAnonymous: false
-                        )
+                        try Self.unmap(addr: region.base, length: region.length)
                     } catch {}
                     throw .fileLock(error)
                 }
@@ -226,11 +222,7 @@ extension Memory.Map {
                 unmap: { region in
 
                     do throws(Self.Error) {
-                        try Self.unmap(
-                            addr: region.base,
-                            length: region.length,
-                            isAnonymous: false
-                        )
+                        try Self.unmap(addr: region.base, length: region.length)
                     } catch {}
                 }
             )
@@ -317,11 +309,7 @@ extension Memory.Map {
                 unmap: { region in
 
                     do throws(Self.Error) {
-                        try Self.unmap(
-                            addr: region.base,
-                            length: region.length,
-                            isAnonymous: true
-                        )
+                        try Self.Anonymous.unmap(addr: region.base, length: region.length)
                     } catch {}
                 }
             )
@@ -527,7 +515,7 @@ extension Memory.Map {
 
         do throws(Self.Error) {
             #if os(Windows)
-                try unsafe Self.sync(addr: base, length: mappingLength)
+                try Self.sync(addr: base, length: mappingLength)
             #else
                 let flags: Memory.Map.Sync.Options =
                     switch completion {

@@ -125,7 +125,7 @@ extension Memory.Map.Test.Unit {
             map[2] = Byte(bitPattern: 3)
 
             let sum = unsafe map.withUnsafeBytes { buffer -> Int in
-                Int(buffer[0]) + Int(buffer[1]) + Int(buffer[2])
+                unsafe Int(buffer[0]) + Int(buffer[1]) + Int(buffer[2])
             }
 
             map.unmap()
@@ -138,9 +138,9 @@ extension Memory.Map.Test.Unit {
             let map = try Memory.Map.anonymous(length: 4096, access: [.read, .write])
 
             unsafe map.withUnsafeMutableBytes { buffer in
-                buffer[0] = 10
-                buffer[1] = 20
-                buffer[2] = 30
+                unsafe buffer[0] = 10
+                unsafe buffer[1] = 20
+                unsafe buffer[2] = 30
             }
 
             let byte0 = map[0]
@@ -725,7 +725,7 @@ extension Memory.Map.Test.Performance {
 
             unsafe map.withUnsafeMutableBytes { buffer in
                 for i in (0..<buffer.count) {
-                    buffer[i] = UInt8(truncatingIfNeeded: i)
+                    unsafe buffer[i] = UInt8(truncatingIfNeeded: i)
                 }
             }
 
@@ -740,21 +740,21 @@ extension Memory.Map.Test.Integration {
         func `coordinated file mapping holds its exclusive lock until unmap (Windows)`() throws {
             let path = try Path(validating: Kernel.Temporary.path(prefix: "memory-map-lock"))
             let owner = try Kernel.File.Open.open(
-                path: path,
+                path: path.view,
                 mode: .readWrite,
-                options: [.create, .truncate],
-                permissions: .standard
+                permissions: .standard,
+                options: [.create, .truncate]
             )
             let other = try Kernel.File.Open.open(
-                path: path,
+                path: path.view,
                 mode: .readWrite,
-                options: [],
-                permissions: .standard
+                permissions: .standard,
+                options: []
             )
-            defer { try? Kernel.File.Delete.delete(path: path) }
+            defer { try? Kernel.File.Delete.delete(path.view) }
 
             let content = Array(repeating: UInt8(7), count: 4096)
-            _ = try unsafe content.withUnsafeBytes { buffer in
+            _ = try content.withUnsafeBytes { buffer in
                 try unsafe Kernel.IO.Write.write(owner, from: buffer)
             }
 

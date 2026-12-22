@@ -182,7 +182,7 @@ let package = Package(
         .package(
             url: "https://github.com/rule-codes/microsoft-windows-32",
             branch: "main",
-            traits: ["Kernel", "System", "Clock", "File", "IO", "StandardLibraryExtensions"]
+            traits: ["Kernel", "System", "Clock", "File", "IO", "MemoryMap", "StandardLibraryExtensions"]
         ),
         .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
         .package(url: "https://github.com/rule-codes/apple-darwin", branch: "main"),
@@ -315,6 +315,11 @@ let package = Package(
                 ),
                 .product(
                     name: "Microsoft Windows 32 Kernel File",
+                    package: "microsoft-windows-32",
+                    condition: .when(platforms: [.windows])
+                ),
+                .product(
+                    name: "Microsoft Windows 32 Kernel Memory Map",
                     package: "microsoft-windows-32",
                     condition: .when(platforms: [.windows])
                 ),
@@ -474,6 +479,11 @@ let package = Package(
                     package: "linux-kernel",
                     condition: .when(platforms: [.linux])
                 ),
+                .product(
+                    name: "Windows Kernel Completion",
+                    package: "windows",
+                    condition: .when(platforms: [.windows])
+                ),
                 .product(name: "Clock", package: "clock"),
             ]
         ),
@@ -558,6 +568,11 @@ let package = Package(
                 .product(name: "String Standard Library Integration", package: "string"),
                 .product(
                     name: "Windows Kernel File",
+                    package: "windows",
+                    condition: .when(platforms: [.windows])
+                ),
+                .product(
+                    name: "Windows Kernel Thread",
                     package: "windows",
                     condition: .when(platforms: [.windows])
                 ),
