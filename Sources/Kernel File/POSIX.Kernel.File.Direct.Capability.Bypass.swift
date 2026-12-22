@@ -5,3 +5,7 @@
         }
     }
 #endif
+
+#if (!os(Windows))
+    extension POSIX.Kernel.File.Direct.Capability.Bypass: Swift.Equatable {}
+#endif

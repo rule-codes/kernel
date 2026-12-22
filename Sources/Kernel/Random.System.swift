@@ -9,3 +9,6 @@ extension Random.System: Random.Generator {
         try Random.fill(&bytes)
     }
 }
+
+extension Random.System: Swift.Equatable {}
+extension Random.System: Swift.Hashable {}

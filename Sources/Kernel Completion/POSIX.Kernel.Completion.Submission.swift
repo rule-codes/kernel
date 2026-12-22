@@ -34,3 +34,10 @@
         public typealias Count = Tagged<POSIX.Kernel.Completion.Submission, Cardinal>
     }
 #endif
+
+#if (!os(Windows))
+    extension POSIX.Kernel.Completion.Submission: Swift.Equatable {}
+#endif
+#if (!os(Windows))
+    extension POSIX.Kernel.Completion.Submission: Swift.Hashable {}
+#endif

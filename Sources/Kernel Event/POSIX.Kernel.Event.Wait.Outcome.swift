@@ -11,3 +11,7 @@
         }
     }
 #endif
+
+#if (!os(Windows))
+    extension POSIX.Kernel.Event.Wait.Outcome: Swift.Hashable {}
+#endif

@@ -17,3 +17,7 @@
         }
     }
 #endif
+
+#if (!os(Windows))
+    extension POSIX.Kernel.Completion.Error: Swift.Hashable {}
+#endif

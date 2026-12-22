@@ -102,3 +102,44 @@ extension `Kernel.File.Copy Tests` {
     }
 
 #endif
+#if !os(Windows)
+
+    extension `Kernel.File.Copy Tests`.Test.Unit {
+        @Test(.timeLimit(.minutes(1)))
+        func `copying a file gives the destination its size and permissions`() throws {
+            let source = Kernel.Temporary.path(prefix: "kernel-copy-file-src")
+            let destination = Kernel.Temporary.path(prefix: "kernel-copy-file-dst")
+            defer {
+                Kernel.Temporary.remove(source)
+                Kernel.Temporary.remove(destination)
+            }
+
+            try Path.scope(source, destination) { sourcePath, destinationPath in
+                do {
+                    let fd = try Kernel.File.Open.open(path: sourcePath, mode: .readWrite, permissions: .standard, options: [.create, .truncate])
+                    let handle = Kernel.File.Handle(descriptor: fd, mode: .buffered, requirements: .unknown(reason: .platformUnsupported))
+                    let text: [Byte] = [1, 2, 3].map { Byte(UInt8($0)) }
+                    try handle.write(all: text.span)
+                    try handle.close()
+                }
+                try Kernel.File.Copy.copy(from: sourcePath, to: destinationPath)
+
+                let original = try Kernel.File.Stats.get(path: sourcePath)
+                let copy = try Kernel.File.Stats.get(path: destinationPath)
+                #expect(copy.size == original.size)
+                #expect(copy.permissions == original.permissions)
+            }
+        }
+
+        @Test
+        func `each copy error names itself and answers only its own question`() {
+            let errors: [Kernel.File.Copy.Error] = [.sourceNotFound, .destinationExists, .isDirectory, .permissionDenied]
+            #expect(errors.map(\.description) == ["source not found", "destination already exists", "is a directory", "permission denied"])
+            #expect(errors.map(\.isSourceNotFound) == [true, false, false, false])
+            #expect(errors.map(\.isDestinationExists) == [false, true, false, false])
+            #expect(errors.map(\.isDirectory) == [false, false, true, false])
+            #expect(errors.map(\.isPermissionDenied) == [false, false, false, true])
+        }
+    }
+
+#endif

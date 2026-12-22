@@ -10,28 +10,7 @@ extension Memory.Allocation.Statistics {
         public let availability: Memory.Allocation.Statistics.Availability
         public let scope: Memory.Allocation.Statistics.Scope
         public let instrumentation: Memory.Allocation.Statistics.Instrumentation
-
-        internal init(
-            allocations: Difference,
-            deallocations: Difference,
-            bytes: Difference,
-            availability: Memory.Allocation.Statistics.Availability,
-            scope: Memory.Allocation.Statistics.Scope,
-            instrumentation: Memory.Allocation.Statistics.Instrumentation
-        ) {
-            self.allocations = allocations
-            self.deallocations = deallocations
-            self.bytes = bytes
-            self.availability = availability
-            self.scope = scope
-            self.instrumentation = instrumentation
-        }
     }
-}
-
-extension Memory.Allocation.Statistics.Delta {
-
-    public var net: Difference { allocations - deallocations }
 }
 
 extension Memory.Allocation.Statistics.Delta {
@@ -42,3 +21,5 @@ extension Memory.Allocation.Statistics.Delta {
             : .negative(Difference.Magnitude(earlier.subtract.saturating(later)))
     }
 }
+
+extension Memory.Allocation.Statistics.Delta: Swift.Hashable {}

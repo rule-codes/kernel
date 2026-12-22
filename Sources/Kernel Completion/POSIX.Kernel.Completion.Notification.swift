@@ -37,3 +37,13 @@
         }
     }
 #endif
+
+#if (!os(Windows))
+    extension POSIX.Kernel.Completion.Notification: Swift.Sendable {}
+#endif
+#if (!os(Windows))
+    extension POSIX.Kernel.Completion.Notification: Swift.Equatable {}
+#endif
+#if (!os(Windows))
+    extension POSIX.Kernel.Completion.Notification: Swift.Hashable {}
+#endif

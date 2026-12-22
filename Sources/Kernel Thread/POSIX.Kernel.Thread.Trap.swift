@@ -31,3 +31,10 @@
         }
     }
 #endif
+
+#if (!os(Windows))
+    extension POSIX.Kernel.Thread.Trap: Swift.Equatable {}
+#endif
+#if (!os(Windows))
+    extension POSIX.Kernel.Thread.Trap: Swift.Hashable {}
+#endif

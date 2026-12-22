@@ -27,3 +27,6 @@ extension Memory.Allocation {
         }
     }
 }
+
+extension Memory.Allocation.Histogram: Swift.Equatable {}
+extension Memory.Allocation.Histogram: Swift.Hashable {}

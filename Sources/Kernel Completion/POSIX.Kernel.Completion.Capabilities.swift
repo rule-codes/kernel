@@ -17,3 +17,10 @@
         }
     }
 #endif
+
+#if (!os(Windows))
+    extension POSIX.Kernel.Completion.Capabilities: Swift.Equatable {}
+#endif
+#if (!os(Windows))
+    extension POSIX.Kernel.Completion.Capabilities: Swift.Hashable {}
+#endif

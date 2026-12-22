@@ -26,3 +26,5 @@ extension Memory.Map.Range {
         }
     }
 }
+
+extension Memory.Map.Range: Swift.Hashable {}

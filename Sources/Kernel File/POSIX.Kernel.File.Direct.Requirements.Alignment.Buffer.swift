@@ -19,3 +19,7 @@
         }
     }
 #endif
+
+#if (!os(Windows))
+    extension POSIX.Kernel.File.Direct.Requirements.Alignment.Buffer: Swift.Equatable {}
+#endif

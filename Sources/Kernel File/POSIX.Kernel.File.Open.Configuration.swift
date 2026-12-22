@@ -27,3 +27,7 @@
         }
     }
 #endif
+
+#if (!os(Windows))
+    extension POSIX.Kernel.File.Open.Configuration: Swift.Hashable {}
+#endif

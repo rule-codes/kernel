@@ -60,3 +60,26 @@ extension Kernel.Thread.Spawn.Test.Unit {
         try handle.join()
     }
 }
+#if !os(Windows)
+
+    extension Kernel.Thread.Spawn.Test.Unit {
+        @Test
+        func `a trapped spawn runs its body and joins`() throws {
+            let executed = Atomic<Int>(0)
+            let plain = Kernel.Thread.trap { executed.add(1, ordering: .releasing) }
+            let valued = Kernel.Thread.trap(41) { value in _ = executed.add(value, ordering: .releasing) }
+            try plain.join(.checked)
+            try valued.join(.checked)
+            #expect(executed.load(ordering: .acquiring) == 42)
+        }
+
+        @Test
+        func `a handle reference joins its thread once`() throws {
+            let executed = Atomic<Bool>(false)
+            let reference = Kernel.Thread.Handle.Reference(Kernel.Thread.trap { executed.store(true, ordering: .releasing) })
+            try reference.join()
+            #expect(executed.load(ordering: .acquiring) == true)
+        }
+    }
+
+#endif

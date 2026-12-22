@@ -20,3 +20,7 @@
         }
     }
 #endif
+
+#if (!os(Windows))
+    extension POSIX.Kernel.File.Direct.Requirements.Alignment.Offset: Swift.Equatable {}
+#endif

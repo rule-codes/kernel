@@ -51,3 +51,7 @@
         }
     }
 #endif
+
+#if (!os(Windows))
+    extension POSIX.Kernel.Event: Swift.Hashable {}
+#endif

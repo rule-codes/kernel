@@ -252,3 +252,7 @@
     }
 
 #endif
+
+#if (!os(Windows))
+    extension POSIX.Kernel.File.Handle: Swift.Equatable {}
+#endif

@@ -26,3 +26,7 @@
     }
 
 #endif
+
+#if (!os(Windows))
+    extension POSIX.Kernel.File.Copy.Options: Swift.Hashable {}
+#endif

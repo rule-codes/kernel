@@ -82,3 +82,7 @@
         }
     }
 #endif
+
+#if (!os(Windows))
+    extension POSIX.Kernel.File.Direct.Error: Swift.Hashable {}
+#endif

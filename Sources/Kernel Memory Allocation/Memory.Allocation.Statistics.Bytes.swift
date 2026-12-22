@@ -11,3 +11,6 @@ extension Memory.Allocation.Statistics {
 extension Memory.Allocation.Statistics.Bytes {
     public var allocated: Cardinal { stats.allocatedBytes }
 }
+
+extension Memory.Allocation.Statistics.Bytes: Swift.Equatable {}
+extension Memory.Allocation.Statistics.Bytes: Swift.Hashable {}

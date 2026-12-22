@@ -58,3 +58,7 @@
         }
     }
 #endif
+
+#if (!os(Windows))
+    extension POSIX.Kernel.Completion.Buffer.Supply: Swift.Sendable {}
+#endif

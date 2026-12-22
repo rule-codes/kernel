@@ -41,3 +41,5 @@ extension Memory.Shared.Mode: ExpressibleByArrayLiteral {
         self.init(access: Memory.Shared.Access(read: read, write: write))
     }
 }
+
+extension Memory.Shared.Mode: Swift.Hashable {}

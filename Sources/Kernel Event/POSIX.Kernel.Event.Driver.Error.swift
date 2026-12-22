@@ -61,3 +61,7 @@
 
     #endif
 #endif
+
+#if (!os(Windows))
+    extension POSIX.Kernel.Event.Driver.Error: Swift.Hashable {}
+#endif

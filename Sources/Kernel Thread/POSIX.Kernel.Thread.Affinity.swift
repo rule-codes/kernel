@@ -91,3 +91,7 @@
         }
     }
 #endif
+
+#if (!os(Windows))
+    extension POSIX.Kernel.Thread.Affinity: Swift.Hashable {}
+#endif

@@ -30,3 +30,10 @@
         public typealias Count = Tagged<POSIX.Kernel.Completion.Event, Cardinal>
     }
 #endif
+
+#if (!os(Windows))
+    extension POSIX.Kernel.Completion.Event: Swift.Equatable {}
+#endif
+#if (!os(Windows))
+    extension POSIX.Kernel.Completion.Event: Swift.Hashable {}
+#endif

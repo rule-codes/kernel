@@ -57,3 +57,10 @@
         }
     }
 #endif
+
+#if (!os(Windows))
+    extension POSIX.Kernel.Thread.Spawn: Swift.Equatable {}
+#endif
+#if (!os(Windows))
+    extension POSIX.Kernel.Thread.Spawn: Swift.Hashable {}
+#endif

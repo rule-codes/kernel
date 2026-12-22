@@ -58,3 +58,10 @@
         }
     }
 #endif
+
+#if (os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS) || os(Linux))
+    extension POSIX.Kernel.Process.Descriptor: Swift.Equatable {}
+#endif
+#if (os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS) || os(Linux))
+    extension POSIX.Kernel.Process.Descriptor: Swift.Hashable {}
+#endif

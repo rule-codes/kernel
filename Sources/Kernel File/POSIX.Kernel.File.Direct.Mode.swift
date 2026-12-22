@@ -94,3 +94,7 @@
         #endif
     }
 #endif
+
+#if (!os(Windows))
+    extension POSIX.Kernel.File.Direct.Mode: Swift.Hashable {}
+#endif

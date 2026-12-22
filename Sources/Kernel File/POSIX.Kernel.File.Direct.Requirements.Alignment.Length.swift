@@ -20,3 +20,7 @@
         }
     }
 #endif
+
+#if (!os(Windows))
+    extension POSIX.Kernel.File.Direct.Requirements.Alignment.Length: Swift.Equatable {}
+#endif

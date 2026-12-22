@@ -26,3 +26,7 @@
 
     #endif
 #endif
+
+#if (!os(Windows))
+    extension POSIX.Kernel.Completion.Submission.Options: Swift.Hashable {}
+#endif

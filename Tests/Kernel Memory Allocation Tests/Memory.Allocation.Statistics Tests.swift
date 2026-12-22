@@ -35,9 +35,8 @@ extension Memory.Test.Performance {
     @Test func `platform allocation observation is real and labelled`() {
         #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS) || os(Linux)
             let snapshot = Memory.Allocation.Statistics.capture()
-            let (storage, statistics) = Memory.Allocation.Tracker.measure {
-                Array(repeating: UInt8(1), count: 1_048_576)
-            }
+            let storage = Array(repeating: UInt8(1), count: 1_048_576)
+            let statistics = Memory.Allocation.Statistics.delta(from: snapshot, to: Memory.Allocation.Statistics.capture())
             #expect(storage.count == 1_048_576)
             #expect(snapshot.availability == .available)
             #expect(snapshot.bytes.allocated > 0)

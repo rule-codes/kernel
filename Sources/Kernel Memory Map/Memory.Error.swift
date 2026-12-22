@@ -69,3 +69,5 @@ extension Memory.Error {
         self = .lock(error)
     }
 }
+
+extension Memory.Error: Swift.Equatable {}

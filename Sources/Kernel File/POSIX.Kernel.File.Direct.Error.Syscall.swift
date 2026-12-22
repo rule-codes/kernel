@@ -15,3 +15,7 @@
         }
     }
 #endif
+
+#if (!os(Windows))
+    extension POSIX.Kernel.File.Direct.Error.Syscall: Swift.Hashable {}
+#endif

@@ -13,3 +13,7 @@
     extension POSIX.Kernel.File.Direct.Error.Operation {
     }
 #endif
+
+#if (!os(Windows))
+    extension POSIX.Kernel.File.Direct.Error.Operation: Swift.Hashable {}
+#endif

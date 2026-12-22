@@ -11,3 +11,10 @@
         }
     }
 #endif
+
+#if (!os(Windows))
+    extension POSIX.Kernel.File.Clone.Error.Syscall: Swift.Equatable {}
+#endif
+#if (!os(Windows))
+    extension POSIX.Kernel.File.Clone.Error.Syscall: Swift.Hashable {}
+#endif

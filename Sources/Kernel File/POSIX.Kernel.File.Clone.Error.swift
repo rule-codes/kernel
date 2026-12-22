@@ -122,3 +122,7 @@
 
     #endif
 #endif
+
+#if (!os(Windows))
+    extension POSIX.Kernel.File.Clone.Error: Swift.Hashable {}
+#endif
