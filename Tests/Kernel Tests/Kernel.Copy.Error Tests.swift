@@ -164,13 +164,7 @@
 
     #if canImport(Darwin) || canImport(Glibc) || canImport(Musl)
 
-        #if canImport(Darwin)
-            import Darwin
-        #elseif canImport(Glibc)
-            import Glibc
-        #elseif canImport(Musl)
-            import Musl
-        #endif
+        import ISO_9945_C_Library
 
         extension `Kernel.Copy.Error Tests`.Test.Unit {
             @Test
@@ -237,10 +231,6 @@
     #endif
 
     #if canImport(Darwin) || canImport(Glibc) || canImport(Musl)
-        #if canImport(Darwin)
-        #elseif canImport(Glibc)
-        #elseif canImport(Musl)
-        #endif
 
         extension `Kernel.Copy.Error Tests`.Test.`Edge Case` {
             @Test

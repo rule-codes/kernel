@@ -504,7 +504,8 @@ let package = Package(
         .executableTarget(
             name: "_Signal Test Process",
             dependencies: [
-                .target(name: "Kernel Signal")
+                .product(name: "ISO 9945 C Library", package: "iso-9945", condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])),
+                .target(name: "Kernel Signal"),
             ],
             path: "Tests/_Signal Test Process"
         ),
@@ -543,6 +544,7 @@ let package = Package(
         .testTarget(
             name: "Kernel Tests",
             dependencies: [
+                .product(name: "ISO 9945 C Library", package: "iso-9945", condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])),
                 .target(name: "Kernel"),
                 .target(name: "Kernel Thread"),
                 .target(name: "Kernel File"),
@@ -684,6 +686,7 @@ let package = Package(
         .testTarget(
             name: "Kernel Memory Allocation Benchmark Tests",
             dependencies: [
+                .product(name: "ISO 9945 C Library", package: "iso-9945", condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])),
                 .target(name: "Kernel Memory Allocation Benchmark"),
                 .target(name: "Kernel Memory Allocation"),
                 .product(name: "Benchmark", package: "benchmark", condition: .when(traits: ["Benchmark"])),

@@ -202,13 +202,7 @@
     }
 
     #if canImport(Darwin) || canImport(Glibc) || canImport(Musl)
-        #if canImport(Darwin)
-            import Darwin
-        #elseif canImport(Glibc)
-            import Glibc
-        #elseif canImport(Musl)
-            import Musl
-        #endif
+        import ISO_9945_C_Library
 
         extension `Kernel.File.Direct.Error Tests`.Test.`Edge Case` {
             @Test

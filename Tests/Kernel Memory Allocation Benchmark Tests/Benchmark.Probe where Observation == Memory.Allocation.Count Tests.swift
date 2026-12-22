@@ -5,11 +5,7 @@
     import Kernel_Memory_Allocation_Benchmark
     import Testing
 
-    #if canImport(Darwin)
-        import Darwin
-    #elseif canImport(Glibc)
-        import Glibc
-    #endif
+    import ISO_9945_C_Library
 
     enum `Benchmark.Probe+Allocations Tests` {}
 
