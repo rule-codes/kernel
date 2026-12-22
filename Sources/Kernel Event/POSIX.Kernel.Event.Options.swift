@@ -26,12 +26,24 @@
 
     extension POSIX.Kernel.Event.Options: CustomStringConvertible {
         public var description: Swift.String {
-            var parts: [Swift.String] = []
-            if contains(.error) { parts.append("error") }
-            if contains(.hangup) { parts.append("hangup") }
-            if contains(.hangup(.read)) { parts.append("readHangup") }
-            if contains(.hangup(.write)) { parts.append("writeHangup") }
-            return parts.isEmpty ? "none" : parts.joined(separator: "|")
+            var text = ""
+            write(to: &text)
+            return text
+        }
+
+        func write(to text: inout Swift.String) {
+            var separator = ""
+            func name(_ name: Swift.String, if option: Self) {
+                guard contains(option) else { return }
+                text += separator
+                text += name
+                separator = "|"
+            }
+            name("error", if: .error)
+            name("hangup", if: .hangup)
+            name("readHangup", if: .hangup(.read))
+            name("writeHangup", if: .hangup(.write))
+            if separator.isEmpty { text += "none" }
         }
     }
 #endif

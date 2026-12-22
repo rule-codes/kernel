@@ -19,10 +19,18 @@ extension Memory.Allocation.Peak {
 }
 
 extension Memory.Allocation.Peak.Tracker {
-    private struct State: Sendable {
+    fileprivate struct State: Sendable {
         var peakBytes: Cardinal = .zero
         var peakAllocations: Cardinal = .zero
         var samples: [Memory.Allocation.Statistics.Delta] = []
+    }
+}
+
+extension Memory.Allocation.Peak.Tracker.State {
+
+    fileprivate mutating func raise(to delta: Memory.Allocation.Statistics.Delta) {
+        peakBytes = max(peakBytes, Memory.Allocation.Peak.Tracker.growth(delta.bytes))
+        peakAllocations = max(peakAllocations, Memory.Allocation.Peak.Tracker.growth(delta.allocations))
     }
 }
 
@@ -33,8 +41,7 @@ extension Memory.Allocation.Peak.Tracker {
 
         state.withLock { state in
             state.samples.append(delta)
-            state.peakBytes = max(state.peakBytes, Self.growth(delta.bytes))
-            state.peakAllocations = max(state.peakAllocations, Self.growth(delta.allocations))
+            state.raise(to: delta)
         }
     }
 
@@ -67,6 +74,19 @@ extension Memory.Allocation.Peak.Tracker {
 
     private static func growth(_ change: Difference) -> Cardinal {
         change.polarity == .negative ? .zero : change.magnitude.value
+    }
+
+    private func finish() -> Memory.Allocation.Statistics {
+        let delta = measured()
+        let highest = state.withLock { state in
+            state.raise(to: delta)
+            return (bytes: state.peakBytes, allocations: state.peakAllocations)
+        }
+        return Memory.Allocation.Statistics(
+            allocations: highest.allocations,
+            deallocations: .zero,
+            bytesAllocated: highest.bytes
+        )
     }
 
     private func measured() -> Memory.Allocation.Statistics.Delta {
@@ -103,16 +123,7 @@ extension Memory.Allocation.Peak.Tracker {
     ) throws(E) -> (result: T, peak: Memory.Allocation.Statistics) {
         let tracker = Memory.Allocation.Peak.Tracker()
         let result = try operation(tracker)
-        tracker.sample()
-
-        return (
-            result,
-            Memory.Allocation.Statistics(
-                allocations: tracker.peak.allocations,
-                deallocations: .zero,
-                bytesAllocated: tracker.peak.bytes
-            )
-        )
+        return (result, tracker.finish())
     }
 
     public static func track<T, E: Swift.Error>(
@@ -120,15 +131,6 @@ extension Memory.Allocation.Peak.Tracker {
     ) async throws(E) -> (result: T, peak: Memory.Allocation.Statistics) {
         let tracker = Memory.Allocation.Peak.Tracker()
         let result = try await operation(tracker)
-        tracker.sample()
-
-        return (
-            result,
-            Memory.Allocation.Statistics(
-                allocations: tracker.peak.allocations,
-                deallocations: .zero,
-                bytesAllocated: tracker.peak.bytes
-            )
-        )
+        return (result, tracker.finish())
     }
 }

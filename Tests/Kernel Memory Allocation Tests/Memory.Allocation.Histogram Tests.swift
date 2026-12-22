@@ -23,4 +23,10 @@ extension Memory.Test.`Edge Case` {
         #expect(histogram.buckets.count == 10)
         #expect(histogram.buckets.reduce(0) { $0 + $1.count } == values.count)
     }
+
+    @Test func `histogram of unsorted values puts the remainder in the last bucket`() {
+        let histogram = Memory.Allocation.Histogram(values: [10, 0, 7, 3, 9, 2, 5], buckets: 3 as Cardinal)
+        #expect(histogram.buckets.map(\.range) == [0..<3, 3..<6, 6..<11])
+        #expect(histogram.buckets.map(\.count) == [2, 2, 3])
+    }
 }

@@ -23,19 +23,31 @@
 
     extension POSIX.Kernel.Event.Interest: CustomStringConvertible {
         public var description: Swift.String {
-            var parts: [Swift.String] = []
-            if contains(.read) { parts.append("read") }
-            if contains(.write) { parts.append("write") }
-            if contains(.priority) { parts.append("priority") }
-            if contains(.timer) { parts.append("timer") }
+            var text = ""
+            write(to: &text)
+            return text
+        }
+
+        func write(to text: inout Swift.String) {
+            var separator = ""
+            func name(_ name: Swift.String, if option: Self) {
+                guard contains(option) else { return }
+                text += separator
+                text += name
+                separator = "|"
+            }
+            name("read", if: .read)
+            name("write", if: .write)
+            name("priority", if: .priority)
+            name("timer", if: .timer)
             #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
-                if contains(.change) { parts.append("change") }
-                if contains(.attributes) { parts.append("attributes") }
-                if contains(.rename) { parts.append("rename") }
-                if contains(.delete) { parts.append("delete") }
-                if contains(.revoke) { parts.append("revoke") }
+                name("change", if: .change)
+                name("attributes", if: .attributes)
+                name("rename", if: .rename)
+                name("delete", if: .delete)
+                name("revoke", if: .revoke)
             #endif
-            return parts.isEmpty ? "none" : parts.joined(separator: "|")
+            if separator.isEmpty { text += "none" }
         }
     }
 

@@ -18,10 +18,10 @@
             }
         }
 
-        fileprivate init(_ wakeupError: Linux.Kernel.IO.Uring.Wakeup.Error) {
-            switch wakeupError {
-            case .eventfd(let code): self = .platform(code)
-            case .register(let code): self = .platform(code)
+        fileprivate init(_ eventfdError: Linux.Kernel.Event.Descriptor.Error) {
+            switch eventfdError {
+            case .create(let code): self = .platform(code)
+            case .read, .write, .wouldBlock: self = .platform(.EINVAL)
             }
         }
     }
@@ -192,12 +192,11 @@
             self.cqCapacity = cqCapacity
             self.sqCapacity = sqCapacity
             self.wakeupSource = wakeupSource
-            unsafe self.deadlineTime = .allocate(capacity: 1)
-            unsafe self.linkTimes = .allocate(capacity: Int(sqCapacity))
+            unsafe self.linkTimes = .allocate(capacity: Int(sqCapacity) + 1)
+            unsafe self.deadlineTime = linkTimes + Int(sqCapacity)
         }
 
         deinit {
-            unsafe deadlineTime.deallocate()
             unsafe linkTimes.deallocate()
         }
     }
@@ -790,9 +789,9 @@
             var params = Linux.Kernel.IO.Uring.Params()
             let ring = try createRing(entries: entries, params: &params)
 
-            var wakeupResult: Linux.Kernel.IO.Uring.Wakeup.Result
-            do throws(Linux.Kernel.IO.Uring.Wakeup.Error) {
-                wakeupResult = try ring.createWakeup()
+            let eventfd: Linux.Kernel.Event.Descriptor
+            do throws(Linux.Kernel.Event.Descriptor.Error) {
+                eventfd = try .create(flags: .cloexec)
             } catch {
                 throw Error(error)
             }
@@ -801,10 +800,14 @@
             do throws(Linux.Kernel.Event.Descriptor.Error) {
                 wakeupSource = WakeupSource(descriptor: try .create(flags: .cloexec))
             } catch {
-                throw .platform(.EINVAL)
+                throw Error(error)
             }
             let wakeup = POSIX.Kernel.Wakeup.Channel(signal: { wakeupSource.descriptor.signal() })
-            let eventfd = wakeupResult.eventfd()
+            do throws(Linux.Kernel.IO.Uring.Error) {
+                try ring.register(eventfd: eventfd.descriptor)
+            } catch {
+                throw Error(error)
+            }
 
             let state = UringState(
                 uring: consume ring,

@@ -10,27 +10,7 @@
 
         public struct Driver: ~Copyable {
 
-            package let _register:
-                (consuming POSIX.Kernel.Descriptor, POSIX.Kernel.Event.Interest, POSIX.Kernel.Event.Trigger)
-                    throws(Error) -> POSIX.Kernel.Event.ID
-
-            package let _attach: (borrowing POSIX.Kernel.Descriptor, POSIX.Kernel.Event.Interest) throws(Error) -> POSIX.Kernel.Event.ID
-
-            package let _detach: (POSIX.Kernel.Event.ID, borrowing POSIX.Kernel.Descriptor) throws(Error) -> Void
-
-            package let _modify: (POSIX.Kernel.Event.ID, POSIX.Kernel.Event.Interest) throws(Error) -> Void
-
-            package let _deregister: (POSIX.Kernel.Event.ID) throws(Error) -> Void
-
-            package let _arm: (POSIX.Kernel.Event.ID, POSIX.Kernel.Event.Interest) throws(Error) -> Void
-
-            package let _poll: (Clock.Continuous.Deadline?, inout [POSIX.Kernel.Event]) throws(Error) -> Int
-
-            package let _close: () -> Void
-
-            package let _timer: () throws(Error) -> POSIX.Kernel.Event.ID
-
-            package let _schedule: (POSIX.Kernel.Event.ID, Clock.Continuous.Instant?) throws(Error) -> Void
+            private let state: State
 
             public init(
                 add:
@@ -61,196 +41,211 @@
                 close: @escaping () -> Void,
                 timer: Timer = .unsupported
             ) {
+                self.state = State(add: add, modify: modify, remove: remove, arm: arm, poll: poll, close: close, timer: timer)
+            }
+        }
+    }
 
-                final class Shared {
+    extension POSIX.Kernel.Event.Driver {
 
-                    // swiftlint:disable:next syntactic_sugar
-                    typealias Registry = Dictionary::Dictionary<
-                        POSIX.Kernel.Event.ID, Registration
-                    >
-                    var nextID = POSIX.Kernel.Event.ID(_unchecked: 0)
-                    var registry = Registry()
-                    var timers: Swift.Set<POSIX.Kernel.Event.ID> = []
+        private final class State {
+            let add: (_ fd: borrowing POSIX.Kernel.Descriptor, _ id: POSIX.Kernel.Event.ID, _ interest: POSIX.Kernel.Event.Interest, _ trigger: POSIX.Kernel.Event.Trigger) throws(Error) -> Void
+            let modify:
+                (_ fd: borrowing POSIX.Kernel.Descriptor, _ id: POSIX.Kernel.Event.ID, _ old: POSIX.Kernel.Event.Interest, _ new: POSIX.Kernel.Event.Interest, _ trigger: POSIX.Kernel.Event.Trigger)
+                    throws(Error) -> Void
+            let remove: (_ fd: borrowing POSIX.Kernel.Descriptor, _ id: POSIX.Kernel.Event.ID, _ interest: POSIX.Kernel.Event.Interest) throws(Error) -> Void
+            let arm: (_ fd: borrowing POSIX.Kernel.Descriptor, _ id: POSIX.Kernel.Event.ID, _ interest: POSIX.Kernel.Event.Interest) throws(Error) -> Void
+            let poll: (_ deadline: Clock.Continuous.Deadline?, _ output: inout [POSIX.Kernel.Event]) throws(Error) -> Int
+            let close: () -> Void
+            let timer: Timer
+            var nextID = POSIX.Kernel.Event.ID(_unchecked: 0)
+            var registry = Dictionary::Dictionary<POSIX.Kernel.Event.ID, Registration>()
+            var timers: Swift.Set<POSIX.Kernel.Event.ID> = []
+
+            init(
+                add:
+                    @escaping (_ fd: borrowing POSIX.Kernel.Descriptor, _ id: POSIX.Kernel.Event.ID, _ interest: POSIX.Kernel.Event.Interest, _ trigger: POSIX.Kernel.Event.Trigger) throws(Error) ->
+                    Void,
+                modify:
+                    @escaping (
+                        _ fd: borrowing POSIX.Kernel.Descriptor, _ id: POSIX.Kernel.Event.ID, _ old: POSIX.Kernel.Event.Interest, _ new: POSIX.Kernel.Event.Interest,
+                        _ trigger: POSIX.Kernel.Event.Trigger
+                    ) throws(Error) -> Void,
+                remove: @escaping (_ fd: borrowing POSIX.Kernel.Descriptor, _ id: POSIX.Kernel.Event.ID, _ interest: POSIX.Kernel.Event.Interest) throws(Error) -> Void,
+                arm: @escaping (_ fd: borrowing POSIX.Kernel.Descriptor, _ id: POSIX.Kernel.Event.ID, _ interest: POSIX.Kernel.Event.Interest) throws(Error) -> Void,
+                poll: @escaping (_ deadline: Clock.Continuous.Deadline?, _ output: inout [POSIX.Kernel.Event]) throws(Error) -> Int,
+                close: @escaping () -> Void,
+                timer: Timer
+            ) {
+                self.add = add
+                self.modify = modify
+                self.remove = remove
+                self.arm = arm
+                self.poll = poll
+                self.close = close
+                self.timer = timer
+            }
+        }
+    }
+
+    extension POSIX.Kernel.Event.Driver {
+
+        package func _register(
+            _ descriptor: consuming POSIX.Kernel.Descriptor,
+            _ interest: POSIX.Kernel.Event.Interest,
+            _ trigger: POSIX.Kernel.Event.Trigger
+        ) throws(Error) -> POSIX.Kernel.Event.ID {
+            state.nextID = state.nextID.map { $0 &+ 1 }
+            let id = state.nextID
+
+            try state.add(descriptor, id, interest, trigger)
+
+            var box: POSIX.Kernel.Descriptor? = consume descriptor
+            guard let owned = box.take() else {
+                preconditionFailure("The descriptor box was just filled")
+            }
+            state.registry.insert(
+                key: id,
+                value: Registration(descriptor: owned, interest: interest, trigger: trigger)
+            )
+
+            return id
+        }
+
+        package func _attach(
+            _ descriptor: borrowing POSIX.Kernel.Descriptor,
+            _ interest: POSIX.Kernel.Event.Interest
+        ) throws(Error) -> POSIX.Kernel.Event.ID {
+            state.nextID = state.nextID.map { $0 &+ 1 }
+            let id = state.nextID
+
+            try state.add(descriptor, id, interest, .edge)
+
+            state.registry.insert(
+                key: id,
+                value: Registration(descriptor: .invalid, interest: interest, trigger: .edge, isLent: true)
+            )
+
+            return id
+        }
+
+        package func _detach(_ id: POSIX.Kernel.Event.ID, _ descriptor: borrowing POSIX.Kernel.Descriptor) throws(Error) {
+            guard let removed = state.registry.remove(forKey: id) else { return }
+
+            try state.remove(descriptor, id, removed.interest)
+        }
+
+        package func _modify(_ id: POSIX.Kernel.Event.ID, _ newInterest: POSIX.Kernel.Event.Interest) throws(Error) {
+            guard var entry = state.registry.remove(forKey: id) else {
+                throw Error.notRegistered
+            }
+            do throws(Error) {
+                try state.modify(entry.descriptor, id, entry.interest, newInterest, entry.trigger)
+            } catch {
+                state.registry.insert(key: id, value: consume entry)
+                throw error
+            }
+            entry.interest = newInterest
+            state.registry.insert(key: id, value: consume entry)
+        }
+
+        package func _deregister(_ id: POSIX.Kernel.Event.ID) throws(Error) {
+            if state.timers.remove(id) != nil {
+                try state.timer.remove(id)
+                return
+            }
+            guard let removed = state.registry.remove(forKey: id) else { return }
+            guard !removed.isLent else {
+                state.registry.insert(key: id, value: consume removed)
+                throw Error.invalidDescriptor
+            }
+
+            try state.remove(removed.descriptor, id, removed.interest)
+        }
+
+        package func _arm(_ id: POSIX.Kernel.Event.ID, _ interest: POSIX.Kernel.Event.Interest) throws(Error) {
+            guard var entry = state.registry.remove(forKey: id) else {
+                throw Error.notRegistered
+            }
+            guard entry.trigger == .oneShot else {
+                state.registry.insert(key: id, value: consume entry)
+                return
+            }
+
+            entry.armedInterest.formUnion(interest)
+            let combined = entry.armedInterest
+            do throws(Error) {
+                try state.arm(entry.descriptor, id, combined)
+            } catch {
+                state.registry.insert(key: id, value: consume entry)
+                throw error
+            }
+            state.registry.insert(key: id, value: consume entry)
+        }
+
+        package func _poll(
+            _ deadline: Clock.Continuous.Deadline?,
+            _ buffer: inout [POSIX.Kernel.Event]
+        ) throws(Error) -> Int {
+            let rawCount = try state.poll(deadline, &buffer)
+            guard rawCount > 0 else { return 0 }
+
+            var write = 0
+            for read in (0..<rawCount) {
+                let event = buffer[read]
+                if state.timers.contains(event.id) {
+                    buffer[write] = POSIX.Kernel.Event(id: event.id, interest: .timer, flags: event.flags)
+                    write += 1
+                } else if state.registry.contains(key: event.id) {
+                    if write != read { buffer[write] = event }
+                    write += 1
                 }
+            }
 
-                let shared = Shared()
-
-                self._register = {
-                    (
-                        descriptor: consuming POSIX.Kernel.Descriptor,
-                        interest: POSIX.Kernel.Event.Interest,
-                        trigger: POSIX.Kernel.Event.Trigger
-                    ) throws(Error) -> POSIX.Kernel.Event.ID in
-
-                    shared.nextID = shared.nextID.map { $0 &+ 1 }
-                    let id = shared.nextID
-
-                    try add(descriptor, id, interest, trigger)
-
-                    var box: POSIX.Kernel.Descriptor? = consume descriptor
-                    guard let owned = box.take() else {
-                        preconditionFailure("The descriptor box was just filled")
-                    }
-                    shared.registry.insert(
-                        key: id,
-                        value: Registration(descriptor: owned, interest: interest, trigger: trigger)
-                    )
-
-                    return id
-                }
-
-                self._attach = {
-                    (
-                        descriptor: borrowing POSIX.Kernel.Descriptor,
-                        interest: POSIX.Kernel.Event.Interest
-                    ) throws(Error) -> POSIX.Kernel.Event.ID in
-
-                    shared.nextID = shared.nextID.map { $0 &+ 1 }
-                    let id = shared.nextID
-
-                    try add(descriptor, id, interest, .edge)
-
-                    shared.registry.insert(
-                        key: id,
-                        value: Registration(descriptor: .invalid, interest: interest, trigger: .edge, isLent: true)
-                    )
-
-                    return id
-                }
-
-                self._detach = {
-                    (id: POSIX.Kernel.Event.ID, descriptor: borrowing POSIX.Kernel.Descriptor) throws(Error) in
-
-                    guard let removed = shared.registry.remove(forKey: id) else { return }
-
-                    try remove(descriptor, id, removed.interest)
-                }
-
-                self._modify = {
-                    (id: POSIX.Kernel.Event.ID, newInterest: POSIX.Kernel.Event.Interest) throws(Error) in
-
-                    guard var entry = shared.registry.remove(forKey: id) else {
-                        throw Error.notRegistered
-                    }
+            for i in 0..<write {
+                let event = buffer[i]
+                if event.interest == .timer { continue }
+                _ = state.registry.modify(forKey: event.id) { (entry: inout Registration) in
+                    guard entry.trigger == .oneShot else { return }
+                    let residual = entry.armedInterest.subtracting(event.interest)
+                    entry.armedInterest = residual
+                    guard !residual.isEmpty else { return }
                     do throws(Error) {
-                        try modify(entry.descriptor, id, entry.interest, newInterest, entry.trigger)
+                        try state.arm(entry.descriptor, event.id, residual)
                     } catch {
-                        shared.registry.insert(key: id, value: consume entry)
-                        throw error
-                    }
-                    entry.interest = newInterest
-                    shared.registry.insert(key: id, value: consume entry)
-                }
-
-                self._deregister = {
-                    (id: POSIX.Kernel.Event.ID) throws(Error) in
-
-                    if shared.timers.remove(id) != nil {
-                        try timer.remove(id)
-                        return
-                    }
-                    guard let removed = shared.registry.remove(forKey: id) else { return }
-                    guard !removed.isLent else {
-                        shared.registry.insert(key: id, value: consume removed)
-                        throw Error.invalidDescriptor
-                    }
-
-                    try remove(removed.descriptor, id, removed.interest)
-                }
-
-                self._arm = {
-                    (id: POSIX.Kernel.Event.ID, interest: POSIX.Kernel.Event.Interest) throws(Error) in
-
-                    guard var entry = shared.registry.remove(forKey: id) else {
-                        throw Error.notRegistered
-                    }
-                    guard entry.trigger == .oneShot else {
-                        shared.registry.insert(key: id, value: consume entry)
-                        return
-                    }
-
-                    entry.armedInterest.formUnion(interest)
-                    let combined = entry.armedInterest
-                    do throws(Error) {
-                        try arm(entry.descriptor, id, combined)
-                    } catch {
-                        shared.registry.insert(key: id, value: consume entry)
-                        throw error
-                    }
-                    shared.registry.insert(key: id, value: consume entry)
-                }
-
-                self._poll = {
-                    (
-                        deadline: Clock.Continuous.Deadline?,
-                        buffer: inout [POSIX.Kernel.Event]
-                    ) throws(Error) -> Int in
-
-                    let rawCount = try poll(deadline, &buffer)
-                    guard rawCount > 0 else { return 0 }
-
-                    var write = 0
-                    for read in (0..<rawCount) {
-                        let event = buffer[read]
-                        if shared.timers.contains(event.id) {
-                            buffer[write] = POSIX.Kernel.Event(id: event.id, interest: .timer, flags: event.flags)
-                            write += 1
-                        } else if shared.registry.contains(key: event.id) {
-                            if write != read { buffer[write] = event }
-                            write += 1
-                        }
-                    }
-
-                    for i in 0..<write {
-                        let event = buffer[i]
-                        if event.interest == .timer { continue }
-                        _ = shared.registry.modify(forKey: event.id) { (entry: inout Registration) in
-                            guard entry.trigger == .oneShot else { return }
-                            let residual = entry.armedInterest.subtracting(event.interest)
-                            entry.armedInterest = residual
-                            guard !residual.isEmpty else { return }
-                            do throws(Error) {
-                                try arm(entry.descriptor, event.id, residual)
-                            } catch {
-                            }
-                        }
-                    }
-
-                    return write
-                }
-
-                self._close = {
-                    shared.registry.removeAll(capacity: .released)
-                    for id in shared.timers {
-                        do throws(Error) {
-                            try timer.remove(id)
-                        } catch {
-                        }
-                    }
-                    shared.timers.removeAll()
-                    close()
-                }
-
-                self._timer = {
-                    () throws(Error) -> POSIX.Kernel.Event.ID in
-
-                    shared.nextID = shared.nextID.map { $0 &+ 1 }
-                    let id = shared.nextID
-                    try timer.add(id)
-                    shared.timers.insert(id)
-                    return id
-                }
-
-                self._schedule = {
-                    (id: POSIX.Kernel.Event.ID, instant: Clock.Continuous.Instant?) throws(Error) in
-
-                    guard shared.timers.contains(id) else { throw Error.notRegistered }
-                    if let instant {
-                        try timer.arm(id, instant)
-                    } else {
-                        try timer.disarm(id)
                     }
                 }
+            }
+
+            return write
+        }
+
+        package func _close() {
+            state.registry.removeAll(capacity: .released)
+            for id in state.timers {
+                do throws(Error) {
+                    try state.timer.remove(id)
+                } catch {
+                }
+            }
+            state.timers.removeAll()
+            state.close()
+        }
+
+        package func _timer() throws(Error) -> POSIX.Kernel.Event.ID {
+            state.nextID = state.nextID.map { $0 &+ 1 }
+            let id = state.nextID
+            try state.timer.add(id)
+            state.timers.insert(id)
+            return id
+        }
+
+        package func _schedule(_ id: POSIX.Kernel.Event.ID, _ instant: Clock.Continuous.Instant?) throws(Error) {
+            guard state.timers.contains(id) else { throw Error.notRegistered }
+            if let instant {
+                try state.timer.arm(id, instant)
+            } else {
+                try state.timer.disarm(id)
             }
         }
     }

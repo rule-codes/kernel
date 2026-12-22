@@ -36,11 +36,18 @@
 
     extension POSIX.Kernel.Event: CustomStringConvertible {
         public var description: Swift.String {
-            var parts = ["Event(id: \(id), interest: \(interest)"]
+            var text = ""
+            text.reserveCapacity(64)
+            text += "Event(id: "
+            text += id.description
+            text += ", interest: "
+            interest.write(to: &text)
             if !flags.isEmpty {
-                parts.append(", flags: \(flags)")
+                text += ", flags: "
+                flags.write(to: &text)
             }
-            return parts.joined() + ")"
+            text += ")"
+            return text
         }
     }
 #endif

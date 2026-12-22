@@ -1,4 +1,5 @@
 internal import String
+
 #if os(Windows)
     public import Windows_Kernel_Environment
 #else
@@ -27,8 +28,14 @@ extension Kernel.Application {
             guard let value = Kernel.Environment.get(name) else { return nil }
             return unsafe value.withUnsafePointer { unsafe Swift.String(decodingCString: $0, as: UTF16.self) }
         #else
-            guard let value = unsafe Kernel.Environment.get(name) else { return nil }
-            return unsafe value.withUnsafePointer { unsafe Swift.String(cString: $0) }
+            name.withCString(encodedAs: UTF8.self) { name in
+                unsafe Kernel.Environment.get(
+                    name,
+                    bytes: { value in
+                        value.withUnsafeBufferPointer { unsafe Swift.String(decoding: $0, as: UTF8.self) }
+                    }
+                )
+            }
         #endif
     }
 }
