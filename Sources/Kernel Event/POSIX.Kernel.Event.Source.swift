@@ -110,7 +110,7 @@
 
         import Cardinal
         import Darwin_Kernel
-        public import POSIX_Kernel_Descriptor
+        @_spi(Syscall) public import POSIX_Kernel_Descriptor
 
         extension POSIX.Kernel.Event.Source {
 
@@ -125,7 +125,7 @@
                 if interest.contains(.read) {
                     events.append(
                         Darwin.Kernel.Event.Queue.Event(
-                            id: POSIX.Kernel.Event.ID.descriptor(fd).retag(),
+                            id: POSIX.Kernel.Event.ID.descriptor(fd._rawValue).retag(),
                             filter: .read,
                             flags: flags,
                             data: id.map { UInt64($0) }.retag(Darwin.Kernel.Event.Queue.Event.self)
@@ -135,7 +135,7 @@
                 if interest.contains(.write) {
                     events.append(
                         Darwin.Kernel.Event.Queue.Event(
-                            id: POSIX.Kernel.Event.ID.descriptor(fd).retag(),
+                            id: POSIX.Kernel.Event.ID.descriptor(fd._rawValue).retag(),
                             filter: .write,
                             flags: flags,
                             data: id.map { UInt64($0) }.retag(Darwin.Kernel.Event.Queue.Event.self)
@@ -146,7 +146,7 @@
                 if let notes = Darwin.Kernel.Event.Queue.Filter.Flags(interest.intersection(.vnode)) {
                     events.append(
                         Darwin.Kernel.Event.Queue.Event(
-                            id: POSIX.Kernel.Event.ID.descriptor(fd).retag(),
+                            id: POSIX.Kernel.Event.ID.descriptor(fd._rawValue).retag(),
                             filter: .vnode,
                             flags: flags,
                             fflags: notes,
