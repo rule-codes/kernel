@@ -381,16 +381,10 @@ let package = Package(
                     condition: .when(platforms: [.windows])
                 ),
                 .product(
-                    name: "Microsoft Windows 32 Kernel Thread",
-                    package: "microsoft-windows-32",
-                    condition: .when(platforms: [.windows])
-                ),
-                .product(
                     name: "Microsoft Windows 32 Kernel Clock",
                     package: "microsoft-windows-32",
                     condition: .when(platforms: [.windows])
                 ),
-                .product(name: "Cardinal", package: "cardinal"),
             ]
         ),
 
@@ -480,47 +474,6 @@ let package = Package(
                     package: "linux-kernel",
                     condition: .when(platforms: [.linux])
                 ),
-                .product(
-                    name: "Windows Kernel File",
-                    package: "windows",
-                    condition: .when(platforms: [.windows])
-                ),
-                .product(
-                    name: "Windows Kernel Descriptor",
-                    package: "windows",
-                    condition: .when(platforms: [.windows])
-                ),
-                .product(
-                    name: "Windows Kernel Socket",
-                    package: "windows",
-                    condition: .when(platforms: [.windows])
-                ),
-                .product(
-                    name: "Windows Kernel Completion",
-                    package: "windows",
-                    condition: .when(platforms: [.windows])
-                ),
-                .product(
-                    name: "Microsoft Windows 32 Kernel",
-                    package: "microsoft-windows-32",
-                    condition: .when(platforms: [.windows])
-                ),
-                .product(
-                    name: "Microsoft Windows 32 Kernel IO",
-                    package: "microsoft-windows-32",
-                    condition: .when(platforms: [.windows])
-                ),
-                .product(
-                    name: "Microsoft Windows 32 Kernel Socket",
-                    package: "microsoft-windows-32",
-                    condition: .when(platforms: [.windows])
-                ),
-                .product(
-                    name: "Microsoft Windows 32 Kernel Clock",
-                    package: "microsoft-windows-32",
-                    condition: .when(platforms: [.windows])
-                ),
-                .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Clock", package: "clock"),
             ]
         ),
@@ -603,11 +556,6 @@ let package = Package(
                 .product(name: "String Standard Library Integration", package: "string"),
                 .product(
                     name: "Windows Kernel File",
-                    package: "windows",
-                    condition: .when(platforms: [.windows])
-                ),
-                .product(
-                    name: "Windows Kernel Socket",
                     package: "windows",
                     condition: .when(platforms: [.windows])
                 ),
