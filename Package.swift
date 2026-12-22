@@ -641,7 +641,7 @@ let package = Package(
             name: "Kernel Dependency Tests",
             dependencies: [
                 .target(name: "Kernel Dependency"),
-                .product(name: "Dependency Test Support", package: "dependency"),
+                .product(name: "Dependency Test Support", package: "dependency", condition: .when(traits: ["Dependency"])),
             ]
         ),
         .target(
