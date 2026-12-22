@@ -18,7 +18,7 @@
             }
         }
 
-        fileprivate init(_ eventfdError: Linux.Kernel.Event.Descriptor.Error) {
+        init(_ eventfdError: Linux.Kernel.Event.Descriptor.Error) {
             switch eventfdError {
             case .create(let code): self = .platform(code)
             case .read, .write, .wouldBlock: self = .platform(.EINVAL)
@@ -524,11 +524,16 @@
                 throw POSIX.Kernel.Completion.Error(error)
             }
 
+            var exhausted: Int32 = 0
+            if let code = Error::Error.Code.ENOBUFS.posix {
+                exhausted = -code
+            }
+
             return unsafe POSIX.Kernel.Completion.Buffer.Supply.Ring(
                 base: Memory.Address(base),
                 size: size,
                 count: count,
-                exhausted: POSIX.Kernel.Completion.Event.Result(rawValue: -(Error::Error.Code.ENOBUFS.posix ?? 0)),
+                exhausted: POSIX.Kernel.Completion.Event.Result(rawValue: exhausted),
                 recycle: { index in
                     provision.recycle(index.underlying)
                 },

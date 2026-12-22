@@ -13,6 +13,4 @@ extension Memory.Allocation {
     public static var alignment: Memory.Alignment {
         granularity.underlying
     }
-
-    public static var align: Align.Type { Align.self }
 }

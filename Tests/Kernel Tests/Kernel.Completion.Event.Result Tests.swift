@@ -23,6 +23,13 @@
         }
 
         @Test
+        func `a negative result names the code of its failure`() {
+            let failed = POSIX.Kernel.Completion.Event.Result(rawValue: -2)
+            #expect(failed.failure?.code == .posix(2))
+            #expect(POSIX.Kernel.Completion.Event.Result(rawValue: 2).failure == nil)
+        }
+
+        @Test
         func `zero result is success`() {
             let result = POSIX.Kernel.Completion.Event.Result(rawValue: 0)
             let isSuccess = result.isSuccess

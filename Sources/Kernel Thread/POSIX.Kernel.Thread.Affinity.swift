@@ -74,16 +74,26 @@
             #endif
         }
 
+        package static func cpus(
+            of node: Int,
+            in nodes: [CPU.NUMA.Node]
+        ) throws(POSIX.Kernel.Thread.Affinity.Error) -> Set<Int> {
+            for candidate in nodes where Int(bitPattern: candidate.id.underlying) == node {
+                var processors = Set<Int>()
+                for processor in candidate.processors { processors.insert(Int(processor)) }
+                return processors
+            }
+            throw .invalidNode(node)
+        }
+
         private static func cpus(
             of node: Int
         ) throws(POSIX.Kernel.Thread.Affinity.Error) -> Set<Int> {
             #if os(Linux)
-                guard case .nonUniform(let nodes) = CPU.NUMA.state,
-                    let match = nodes.first(where: { Int(bitPattern: $0.id.underlying) == node })
-                else {
+                guard case .nonUniform(let nodes) = CPU.NUMA.state else {
                     throw .invalidNode(node)
                 }
-                return Set(match.processors.map(Int.init))
+                return try cpus(of: node, in: nodes)
 
             #else
                 throw .unsupported

@@ -34,10 +34,10 @@ public import Kernel
             }
 
             let requestedOffset = range.offset
-            let alignedOffset = Memory.Allocation.align.down(requestedOffset)
+            let alignedOffset = Self.allocationAligned(requestedOffset)
             let delta = Kernel.File.Size(requestedOffset - alignedOffset)
             let totalLength = userLen + delta
-            let mappingLen = try Memory.Map.Page.align.up(totalLength)
+            let mappingLen = try totalLength.alignedUp(to: Memory.Map.Page.alignment)
 
             let mappingLenCount = Memory.Address.Count(UInt(mappingLen.underlying))
 
@@ -166,10 +166,10 @@ extension Memory.Map {
             }
 
             let requestedOffset = range.offset
-            let alignedOffset = Memory.Allocation.align.down(requestedOffset)
+            let alignedOffset = Self.allocationAligned(requestedOffset)
             let delta = Kernel.File.Size(requestedOffset - alignedOffset)
             let totalLength = userLen + delta
-            let mappingLen = try Memory.Map.Page.align.up(totalLength)
+            let mappingLen = try totalLength.alignedUp(to: Memory.Map.Page.alignment)
 
             let mappingLenCount = Memory.Address.Count(UInt(mappingLen.underlying))
 
@@ -240,7 +240,7 @@ extension Memory.Map {
         ) throws(Memory.Error) {
             try access.validate()
 
-            let mappingLen = try Memory.Map.Page.align.up(length)
+            let mappingLen = try length.alignedUp(to: Memory.Map.Page.alignment)
             let mappingLenCount = Memory.Address.Count(UInt(mappingLen.underlying))
 
             let region: Memory.Map.Region
@@ -285,7 +285,7 @@ extension Memory.Map {
         ) throws(Memory.Error) -> Self {
             try access.validate()
 
-            let mappingLen = try Memory.Map.Page.align.up(length)
+            let mappingLen = try length.alignedUp(to: Memory.Map.Page.alignment)
             let mappingLenCount = Memory.Address.Count(UInt(mappingLen.underlying))
 
             let region: Memory.Map.Region
@@ -329,7 +329,7 @@ extension Memory.Map {
         ) throws(Memory.Error) {
             try access.validate()
 
-            let mappingLen = try Memory.Map.Page.align.up(length)
+            let mappingLen = try length.alignedUp(to: Memory.Map.Page.alignment)
             let mappingLenCount = Memory.Address.Count(UInt(mappingLen.underlying))
 
             let baseAddress: Memory.Address
@@ -489,14 +489,15 @@ extension Memory.Map {
     public mutating func protect(_ newAccess: Access) throws(Memory.Error) {
         try newAccess.validate()
 
-        guard let base = mappingBaseAddress else {
+        guard let region = _region else {
             throw .unmapped
         }
+        let base = region.base
 
         do throws(Self.Error) {
             try Self.protect(
                 addr: base,
-                length: mappingLength,
+                length: region.length,
                 protection: newAccess.kernelProtection
             )
             access = newAccess
@@ -509,20 +510,21 @@ extension Memory.Map {
 extension Memory.Map {
 
     public func sync(completion: Completion = .awaited) throws(Memory.Error) {
-        guard let base = mappingBaseAddress else {
+        guard let region = _region else {
             throw .unmapped
         }
+        let base = region.base
 
         do throws(Self.Error) {
             #if os(Windows)
-                try Self.sync(addr: base, length: mappingLength)
+                try Self.sync(addr: base, length: region.length)
             #else
                 let flags: Memory.Map.Sync.Options =
                     switch completion {
                     case .awaited: .sync
                     case .scheduled: .async
                     }
-                try Self.sync(addr: base, length: mappingLength, flags: flags)
+                try Self.sync(addr: base, length: region.length, flags: flags)
             #endif
         } catch {
             throw Memory.Error(from: error)
@@ -530,8 +532,8 @@ extension Memory.Map {
     }
 
     public func advise(_ advice: Memory.Map.Advice) {
-        guard let base = mappingBaseAddress else { return }
-        Self.advise(addr: base, length: mappingLength, advice: advice)
+        guard let region = _region else { return }
+        Self.advise(addr: region.base, length: region.length, advice: advice)
     }
 }
 
@@ -539,7 +541,10 @@ extension Memory.Map {
 
     var mappingBaseAddress: Memory.Address? { _region?.base }
 
-    var mappingLength: Memory.Address.Count { _region?.length ?? .zero }
+    private static func allocationAligned(_ offset: Kernel.File.Offset) -> Kernel.File.Offset {
+        let magnitude: Int64 = Memory.Allocation.alignment.magnitude()
+        return Kernel.File.Offset(offset.underlying & ~(magnitude - 1))
+    }
 
     @unsafe
     public var baseAddress: UnsafeRawPointer? {

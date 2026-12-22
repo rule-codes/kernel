@@ -14,13 +14,19 @@ extension Kernel {
 extension Kernel.Application {
 
     public static var support: Swift.String {
+        support(reading: read)
+    }
+
+    static func support(reading variable: (Swift.String) -> Swift.String?) -> Swift.String {
         #if os(Windows)
-            return read("APPDATA") ?? ""
+            if let data = variable("APPDATA") { return data }
         #elseif canImport(Darwin)
-            return read("HOME").map { $0 + "/Library/Application Support" } ?? ""
+            if let home = variable("HOME") { return home + "/Library/Application Support" }
         #else
-            return read("XDG_DATA_HOME") ?? read("HOME").map { $0 + "/.local/share" } ?? ""
+            if let data = variable("XDG_DATA_HOME") { return data }
+            if let home = variable("HOME") { return home + "/.local/share" }
         #endif
+        return ""
     }
 
     private static func read(_ name: Swift.String) -> Swift.String? {

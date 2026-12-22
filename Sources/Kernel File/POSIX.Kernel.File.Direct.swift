@@ -1,18 +1,8 @@
 #if !os(Windows)
     public import Memory
-    public import Path
 
     extension POSIX.Kernel.File {
         public enum Direct {}
-    }
-
-    extension POSIX.Kernel.File.Direct {
-
-        public static func requirements(
-            for path: borrowing Path
-        ) -> Requirements {
-            .platformDefault
-        }
     }
 
     extension POSIX.Kernel.File.Direct.Requirements {

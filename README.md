@@ -177,16 +177,12 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 ### Kernel_Memory_Map
 
-- `Memory.Allocation.Align` (enum)
 - `Memory.Error` (enum)
 - `Memory.Map.Completion` (enum)
 - `Memory.Map.Index` (typealias)
 - `Memory.Map.Offset` (typealias)
 - `Memory.Map.Page` (enum)
-- `Memory.Map.Page.Align` (enum)
 - `Memory.Map.Page.Lock` (enum)
-- `Memory.Map.Page.Lock.All` (enum)
-- `Memory.Map.Page.Lock.All.Options` (typealias)
 - `Memory.Map.Range` (enum)
 - `Memory.Shared.Mode` (struct)
 - `Memory.Shared.Mode.Create` (enum)

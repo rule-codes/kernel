@@ -14,11 +14,13 @@
                 do throws(Linux.Kernel.Thread.Affinity.Error) {
                     allowed = UInt(try Linux.Kernel.Thread.Affinity.cores().count)
                 } catch {}
-                var quota: Linux.Control.Group.CPU.Quota?
+                var quota: (runtime: Swift.Duration, period: Swift.Duration)?
                 do throws(Linux.Process.Error) {
-                    quota = try Linux.Control.Group.CPU.Quota(of: .current)
+                    if let read = try Linux.Control.Group.CPU.Quota(of: .current) {
+                        quota = (read.runtime, read.period)
+                    }
                 } catch {}
-                return Self(online: online, allowed: allowed, quota: quota.map { ($0.runtime, $0.period) })
+                return Self(online: online, allowed: allowed, quota: quota)
             #else
                 return Self(online: online, allowed: nil, quota: nil)
             #endif

@@ -50,13 +50,6 @@ extension Memory.Map.Page.Lock.Test.Unit {
 
             map.unmap()
         }
-
-        @Test
-        func `lock all flags are accessible`() {
-
-            let _: Memory.Map.Page.Lock.All.Options = .current
-            let _: Memory.Map.Page.Lock.All.Options = .future
-        }
     #endif
 
     #if os(Windows)

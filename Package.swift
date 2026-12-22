@@ -68,6 +68,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/ietf-rfc-4122", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ordinal", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-9562", branch: "main"),
         .package(url: "https://github.com/rule-codes/loader", branch: "main"),
         .package(url: "https://github.com/rule-codes/lock", branch: "main"),
@@ -520,6 +521,13 @@ let package = Package(
             path: "Tests/_Signal Test Process"
         ),
         .testTarget(
+            name: "Kernel Terminal Tests",
+            dependencies: [
+                .target(name: "Kernel Terminal"),
+                .product(name: "POSIX Kernel Terminal", package: "posix", condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux], traits: ["Terminal"])),
+            ]
+        ),
+        .testTarget(
             name: "Kernel Signal Tests",
             dependencies: [
                 .target(name: "Kernel Signal")
@@ -563,6 +571,11 @@ let package = Package(
                 .target(name: "Kernel Test Support"),
                 .product(name: "Tagged", package: "tagged"),
                 .product(name: "Standard Library Extensions", package: "standard-library-extensions"),
+                .product(name: "CPU", package: "cpu"),
+                .product(name: "Ordinal", package: "ordinal"),
+                .product(name: "Memory", package: "memory"),
+                .product(name: "Memory Allocation", package: "memory"),
+                .product(name: "String", package: "string"),
                 .product(name: "Error", package: "error"),
                 .product(name: "Path", package: "path"),
                 .product(name: "String Standard Library Integration", package: "string"),

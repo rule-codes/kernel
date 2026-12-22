@@ -13,6 +13,4 @@ extension Memory.Map.Page {
             Memory.Page.size.alignment
         }
     }
-
-    public static var align: Align.Type { Align.self }
 }

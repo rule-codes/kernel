@@ -27,36 +27,4 @@
             lhs.required == rhs.required
         }
     }
-
-    extension POSIX.Kernel.File.Direct.Requirements.Alignment {
-    }
-
-    extension POSIX.Kernel.File.Direct.Requirements.Alignment {
-
-        public func validate(
-            buffer bufferAddress: Memory.Address,
-            offset fileOffset: POSIX.Kernel.File.Offset,
-            length transferLength: POSIX.Kernel.File.Size
-        ) -> POSIX.Kernel.File.Direct.Error? {
-            if !buffer.isAligned(bufferAddress) {
-                return .misalignedBuffer(
-                    address: bufferAddress,
-                    required: buffer.required
-                )
-            }
-            if !offset.isAligned(fileOffset) {
-                return .misalignedOffset(
-                    offset: fileOffset.underlying,
-                    required: offset.required
-                )
-            }
-            if !length.isValid(transferLength) {
-                return .invalidLength(
-                    length: Int(transferLength),
-                    requiredMultiple: length.required
-                )
-            }
-            return nil
-        }
-    }
 #endif

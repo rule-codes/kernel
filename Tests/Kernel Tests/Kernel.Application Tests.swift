@@ -30,6 +30,15 @@ private enum ApplicationTests {
                 #expect(support.hasPrefix("/"))
             }
         #endif
+
+        #if !os(Windows) && !canImport(Darwin)
+            @Test func `support folder takes XDG data, then home, then nothing`() {
+                let both = ["XDG_DATA_HOME": "/data", "HOME": "/home/a"]
+                #expect(Kernel.Application.support { both[$0] } == "/data")
+                #expect(Kernel.Application.support { ["HOME": "/home/a"][$0] } == "/home/a/.local/share")
+                #expect(Kernel.Application.support { _ in nil }.isEmpty)
+            }
+        #endif
     }
 
 #endif

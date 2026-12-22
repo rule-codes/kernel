@@ -7,11 +7,6 @@ extension Memory.Map.Page {
 
 extension Memory.Map.Page.Lock {
 
-    public static var all: All.Type { All.self }
-}
-
-extension Memory.Map.Page.Lock {
-
     public static func lock(
         address: Memory.Address,
         size: Memory.Address.Count
