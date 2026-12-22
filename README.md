@@ -1,45 +1,249 @@
 # kernel
 
-Use this package when you need operating system calls from Swift under one name on macOS, Linux and Windows, with typed errors and no retry or buffering added. `Kernel` resolves to the POSIX or the Windows kernel namespace for the platform you build on. Start from `Kernel.File.open(_:configuration:)` and `Kernel.File.Handle` for files, `Kernel.Event.Source.platform()` for readiness events, `Kernel.Completion.platform()` for completion-based I/O, and `Kernel.Thread.spawn` for threads. If you need calls that exist on only one platform, use posix, darwin, linux-kernel or windows directly. If you want files and directories as values, use file-system. For memory maps, shared memory and page locks use `Kernel Memory Map` (`Memory.Map`, `Memory.Shared`, `Memory.Map.Page.Lock`); to count the heap allocations a piece of code makes use `Kernel Memory Allocation` (`Memory.Allocation.Tracker`, `Memory.Allocation.Leak.Detector`, `Memory.Allocation.Peak.Tracker`, `Memory.Allocation.Profiler`), and with the trait `Benchmark` its probe for benchmark. With the trait `Dependency`, `Kernel Dependency` adds `Dependency.Values.date` and the date generator for the package dependency.
+Use this package when you need operating system calls from Swift under one name on macOS, Linux and Windows, with typed errors and no retry or buffering added.
 
-## Laws
+Class: composition.
 
-- `Kernel.File.open(_:configuration:)` never inspects the file system to choose a cache mode. The requirements are a fixed platform default: unknown on Darwin and Linux, a uniform 4096-byte alignment on Windows. When the requested `Kernel.File.Direct.Mode` can't be resolved against them (`direct` or `uncached` where the platform refuses it, or `auto(policy: .errorOnViolation)` with unknown requirements), opening throws `.platform` with `ENOTSUP` (`ERROR_NOT_SUPPORTED` on Windows); `Kernel.File.Handle.direct` says which mode an open file got. A created file gets the standard permissions.
-- `Kernel.File.Direct.Mode.resolve(given:)` on Darwin refuses `direct` and resolves `auto` to `uncached`. On Linux and Windows it refuses `uncached`, allows `direct` only with known requirements, and resolves `auto` to `direct` when they are known and otherwise to `buffered` or a refusal, as the policy says.
-- `Kernel.File.Handle` reports an interrupted read or write as `Interrupt` instead of retrying it. `Kernel.File.Handle.writeAll(from:)` keeps writing until every byte is written, treats a write of zero bytes as an I/O error. It reports an interruption as `Interrupt` only while nothing is written yet, and retries one that comes after part of the buffer is written.
-- `Kernel.File.Clone.clone(from:to:behavior:)` never replaces an existing destination, not even a dangling symbolic link. With `reflinkOrCopy` any reflink failure falls back to a plain copy. On Linux the destination is created first and removed again when the clone or copy fails. Windows never reflinks.
-- `Kernel.File.Copy.copy(from:to:options:)` by default refuses an existing destination, follows symbolic links, and copies permissions plus access and modification times. With `overwrite`, an existing file or link at the destination is deleted first, but a directory is refused. With `followSymlinks` off, a source link is recreated as a link.
-- `Kernel.File.Move.exclusive(from:to:)` never replaces anything at the destination, not even a dangling symbolic link, and retries when interrupted.
-- `Kernel.Failure.init(_:)` sorts an error code into the first matching category, checked in the order path, permission, handle, signal, blocking, space, memory, I/O, lock. A code that matches none gives nil.
-- A `Kernel.Event.Source` takes ownership of each registered descriptor and gives it an ID, counting up from 1. A registration holds its read and write interest together and has a trigger. A one-shot registration (the default) is reported once; the kernel reports nothing more for it until `Kernel.Event.Source.arm(id:interest:)` is called again. Interests armed since the last delivery add up, and those a delivered event didn't cover are re-armed during the poll. An edge registration (`trigger: .edge`, `EPOLLET` on Linux, `EV_CLEAR` on Darwin) is reported each time its descriptor becomes ready, and nothing arms it again: `arm` calls no driver for it. With both triggers an edge is reported once, and a descriptor that is ready when it is registered is reported at once.
-- `Kernel.Event.Source.poll(deadline:into:)` asks the kernel for no more events than the buffer holds, so the rest stay pending for the next poll. It drops events for IDs already deregistered and returns 0 when interrupted.
-- `Kernel.Event.Source.deregister(id:)` does nothing for an unknown ID and ignores a descriptor the kernel already forgot. `Kernel.Event.Source.modify(id:interest:)` and `Kernel.Event.Source.arm(id:interest:)` fail for an unknown ID, and a failed modify keeps the previous interest.
-- `Kernel.Event.Source.timer()` adds a timer and gives it an ID from the same count as the registrations. `Kernel.Event.Source.arm(id:at:)` arms it for an instant on `Clock.Continuous`, or moves it there when it is armed; `Kernel.Event.Source.disarm(id:)` disarms it, and `Kernel.Event.Source.deregister(id:)` removes it. When the clock reaches the instant, the poll reports one event with the timer's ID and the interest `timer`, and the timer stays disarmed until it is armed again. An instant that has passed is reported at the next poll, and a move or disarm drops an event not yet reported. On Linux the timer is a timerfd on the boot-time clock; on Darwin it is the kqueue timer filter on the continuous mach clock.
-- The continuous clock counts while the machine sleeps, and the timeout of a poll does not. A timer whose instant passes while the machine sleeps is reported when the machine wakes; a poll deadline that passes then ends later, by the time that was left in the wait. No test can put the machine to sleep, so this is stated here and not tested.
-- On Darwin, end of file is reported as a hangup together with a read or write hangup for the filter that saw it. Linux reports a read hangup but never a write hangup.
-- `Kernel.Completion.platform()` is io_uring on Linux and fails on every other platform. `Kernel.Completion.submit(_:target:)` only queues, and fails when the queue is full. Nothing reaches the kernel until `Kernel.Completion.flush()`, which does not wait for completions. A read or write without an offset uses the file's current position.
-- A negative `Kernel.Completion.Event.Result` is the negated POSIX error code.
-- `Kernel.Completion.wait(until:_:)` submits what is queued and waits in one system call. It ends with completions, at its deadline on the continuous clock, or by `Kernel.Completion.wakeup`, and its result says which; more than one can hold at once. A token with its highest bit set is the driver's own.
-- A `Kernel.Completion.Submission` with a `timeout` ends, when the time passes first, as a cancelled event whose `timeout` is a `Kernel.Completion.Event.Timeout`.
-- `Kernel.Completion.provide(group:count:size:)` gives the kernel a ring of `count` buffers for one group, on Linux only; `count` is a power of two. `Kernel.Completion.Buffer.Supply.take(_:)` gives the buffer the kernel chose for an event, which goes back into the ring when it is dropped, without a system call. It throws `exhausted` when the kernel ended the operation because no buffer was left. Dropping the supply ends the registration; the memory stays valid until the last buffer taken from it is dropped.
-- `Kernel.Thread.trap` works like `Kernel.Thread.spawn` but traps instead of throwing when the thread can't be created. `Kernel.Thread.Handle.joinChecked()` traps when called from the thread being joined.
-- `Kernel.Thread.Affinity.apply(_:)` pins only on Linux and Windows. Elsewhere any affinity except `any` fails as unsupported. A NUMA node that the CPU doesn't report fails as an invalid node.
-- `Kernel.Lock.Acquire.timeout(_:)` turns the duration into a deadline at the moment it is called: on `Clock.Continuous` on Windows, on `Clock.Monotonic` elsewhere, which on Linux stops while the machine sleeps.
-- `Loader.types(named:)` reads the type metadata records of every loaded image in Swift: the relative pointers, the generic flag and the name. Two steps stay in the C target `Type Metadata Shims`, because Swift cannot express them. An indirect record's slot is signed on arm64e and must be loaded with pointer authentication. A type's metadata access function is reached through a raw address and must be called with the Swift calling convention, signed again on arm64e.
-- `Terminal.Mode.Raw.Token.restore()` only restores once and does nothing after that. A token that is dropped without being restored leaves the terminal in raw mode.
-- With the trait `Dependency`, `Dependency.Values.date` reads the system clock on every access when live. In tests it is fixed at 1234567890 seconds after the Unix epoch.
-- Write access without read access is rejected before anything is mapped. An empty access set is accepted.
-- A file mapping defaults to read access and `.shared` sharing. An anonymous mapping defaults to read and write access and `.private` sharing.
-- Unless a safety is given, a file mapping takes an advisory file lock over the mapped range: shared for a read-only mapping and exclusive for a writable one. The lock is taken on a duplicate of the descriptor and released when the mapping is unmapped. If the lock can't be taken, the mapping is undone and the call fails. On Windows the lock is never taken. Anonymous mappings, and the Linux initializer that takes a raw `mmapOffset`, are unchecked.
-- `Memory.Map.Range.whole` maps the file's size at the time of the call, and an empty file fails. A zero-length byte range fails.
-- An offset need not be aligned. The mapping starts at the offset rounded down to the allocation granularity, but `baseAddress`, indices and `length` all refer to the requested range. The mapped length is rounded up to whole pages, and the bytes beyond `length` can't be reached through the map.
-- Reading past `length`, or writing through a mapping without write access, traps. `withUnsafeMutableBytes(_:)` traps for a mapping without write access.
-- `Memory.Map.protect(_:)` and `Memory.Map.sync(completion:)` act on the whole mapped pages. With `.scheduled`, `sync` schedules the write-back and returns without waiting for it; with `.awaited`, the default, it returns once the pages are written.
-- `Memory.Map.remap(fileDescriptor:range:)` unmaps first and then maps the new range with the same access, sharing and safety. If the new mapping fails, the old one is already gone.
-- Advice on an unmapped mapping does nothing. On Windows advice has no effect.
-- `Memory.Shared.Mode.Create.exclusive` fails if the name already exists. New shared memory is readable and writable by its owner only, unless other permissions are given.
-- `Memory.Allocation.Statistics.capture()` counts the whole process on Apple platforms, and only the calling thread on Linux. Elsewhere it reports nothing as unavailable. `Memory.Allocation.Statistics.delta(from:to:)` gives a `Memory.Allocation.Statistics.Delta`, whose counts are signed `Difference` values because a count can fall between two captures. A delta is available only when both ends are, and keeps a scope or instrumentation only when both ends agree.
-- `Memory.Allocation.Leak.Detector` compares against the statistics taken when it was created. It reports a leak when more allocations than deallocations happened since then. The byte count it reports is every byte allocated since then, freed or not.
-- `Memory.Allocation.Peak.Tracker` records a peak only when `Memory.Allocation.Peak.Tracker.sample()` is called. `Memory.Allocation.Peak.Tracker.track(sampleInterval:_:)` ignores `sampleInterval`, so an operation that never samples reports a peak of zero.
-- `Memory.Allocation.Profiler` percentiles, over the signed deltas it measured, pick the sorted measurement at index count × p / 100, rounded down and clamped to the last one. The median of an even count is the upper of the two middle values. With no measurements, every statistic is zero.
-- `Memory.Allocation.Histogram` splits the span from the smallest to the largest value into equal integer-width buckets, and the last bucket reaches the largest value. It traps when that span covers fewer than `buckets` minus one integers, such as a single measurement with the default 10 buckets.
+Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
+
+## Install
+
+- `.package(url: "https://github.com/rule-codes/kernel", branch: "main")`
+- `.product(name: "Kernel UUID", package: "kernel")`
+- `.product(name: "Kernel Loader", package: "kernel")`
+- `.product(name: "Kernel Dependency", package: "kernel")`
+- `.product(name: "Kernel System", package: "kernel")`
+- `.product(name: "Kernel Thread", package: "kernel")`
+- `.product(name: "Kernel File", package: "kernel")`
+- `.product(name: "Kernel Event", package: "kernel")`
+- `.product(name: "Kernel Completion", package: "kernel")`
+- `.product(name: "Kernel Terminal", package: "kernel")`
+- `.product(name: "Kernel Signal", package: "kernel")`
+- `.product(name: "Kernel", package: "kernel")`
+- `.product(name: "Kernel Memory Map", package: "kernel")`
+- `.product(name: "Kernel Memory Allocation", package: "kernel")`
+- `.product(name: "Kernel Memory Allocation Benchmark", package: "kernel")`
+- `.product(name: "Kernel Test Support", package: "kernel")`
+
+## Products
+
+- `Kernel UUID` (library)
+- `Kernel Loader` (library)
+- `Kernel Dependency` (library)
+- `Kernel System` (library)
+- `Kernel Thread` (library)
+- `Kernel File` (library)
+- `Kernel Event` (library)
+- `Kernel Completion` (library)
+- `Kernel Terminal` (library)
+- `Kernel Signal` (library)
+- `Kernel` (library)
+- `Kernel Memory Map` (library)
+- `Kernel Memory Allocation` (library)
+- `Kernel Memory Allocation Benchmark` (library)
+- `Kernel Test Support` (library)
+
+## Traits
+
+- `Terminal`
+- `Dependency`
+- `RFC9562`
+- `Loader`
+- `Benchmark`
+- `Glob`
+
+## Platforms
+
+- macOS 27
+- iOS 27
+- tvOS 27
+- watchOS 27
+- visionOS 27
+
+## Interface
+
+### Kernel
+
+- `Kernel` (typealias)
+- `POSIX.Kernel.Application` (enum)
+- `POSIX.Kernel.Descriptor` (typealias)
+- `POSIX.Kernel.Socket.Descriptor` (typealias)
+- `Random.System` (struct)
+
+### Kernel_Completion
+
+- `POSIX.Kernel.Completion` (struct)
+- `POSIX.Kernel.Completion.Buffer` (enum)
+- `POSIX.Kernel.Completion.Buffer.Group` (typealias)
+- `POSIX.Kernel.Completion.Buffer.Provided` (struct)
+- `POSIX.Kernel.Completion.Buffer.Provided.Index` (typealias)
+- `POSIX.Kernel.Completion.Buffer.Registered` (struct)
+- `POSIX.Kernel.Completion.Buffer.Registered.Operation` (enum)
+- `POSIX.Kernel.Completion.Buffer.Registered.Slot` (typealias)
+- `POSIX.Kernel.Completion.Buffer.Supply` (struct)
+- `POSIX.Kernel.Completion.Buffer.Supply.Ring` (class)
+- `POSIX.Kernel.Completion.Capabilities` (struct)
+- `POSIX.Kernel.Completion.Capabilities.Buffers` (struct)
+- `POSIX.Kernel.Completion.Driver` (struct)
+- `POSIX.Kernel.Completion.Error` (enum)
+- `POSIX.Kernel.Completion.Event` (struct)
+- `POSIX.Kernel.Completion.Event.Count` (typealias)
+- `POSIX.Kernel.Completion.Event.Options` (struct)
+- `POSIX.Kernel.Completion.Event.Result` (struct)
+- `POSIX.Kernel.Completion.Event.Timeout` (struct)
+- `POSIX.Kernel.Completion.Notification` (struct)
+- `POSIX.Kernel.Completion.Submission` (struct)
+- `POSIX.Kernel.Completion.Submission.Count` (typealias)
+- `POSIX.Kernel.Completion.Submission.Opcode` (enum)
+- `POSIX.Kernel.Completion.Submission.Options` (struct)
+- `POSIX.Kernel.Completion.Token` (typealias)
+- `POSIX.Kernel.Completion.Wait` (enum)
+- `POSIX.Kernel.Completion.Wait.End` (struct)
+- `POSIX.Kernel.IO.Uring` (typealias)
+
+### Kernel_Event
+
+- `ISO.9945.Kernel.Descriptor.Interest` (typealias)
+- `POSIX.Kernel.Event` (struct)
+- `POSIX.Kernel.Event.Count` (typealias)
+- `POSIX.Kernel.Event.Driver` (struct)
+- `POSIX.Kernel.Event.Driver.Error` (enum)
+- `POSIX.Kernel.Event.Driver.Timer` (struct)
+- `POSIX.Kernel.Event.ID` (typealias)
+- `POSIX.Kernel.Event.Interest` (struct)
+- `POSIX.Kernel.Event.Options` (struct)
+- `POSIX.Kernel.Event.Source` (struct)
+- `POSIX.Kernel.Event.Trigger` (enum)
+- `POSIX.Kernel.Event.Wait` (struct)
+- `POSIX.Kernel.Event.Wait.Outcome` (enum)
+- `POSIX.Kernel.Process.Descriptor` (struct)
+- `POSIX.Kernel.Process.Descriptor.Error` (enum)
+- `POSIX.Kernel.Wakeup` (enum)
+- `POSIX.Kernel.Wakeup.Channel` (struct)
+
+### Kernel_File
+
+- `POSIX.Kernel.Copy` (enum)
+- `POSIX.Kernel.Copy.Clone` (enum)
+- `POSIX.Kernel.Copy.Error` (enum)
+- `POSIX.Kernel.Copy.Range` (enum)
+- `POSIX.Kernel.File.Attributes.Extended` (typealias)
+- `POSIX.Kernel.File.Clone` (enum)
+- `POSIX.Kernel.File.Clone.Behavior` (enum)
+- `POSIX.Kernel.File.Clone.Capability` (enum)
+- `POSIX.Kernel.File.Clone.Error` (enum)
+- `POSIX.Kernel.File.Clone.Error.Operation` (enum)
+- `POSIX.Kernel.File.Clone.Error.Syscall` (enum)
+- `POSIX.Kernel.File.Clone.Metadata` (enum)
+- `POSIX.Kernel.File.Clone.Result` (enum)
+- `POSIX.Kernel.File.Copy` (enum)
+- `POSIX.Kernel.File.Copy.Error` (enum)
+- `POSIX.Kernel.File.Copy.Options` (struct)
+- `POSIX.Kernel.File.Direct` (enum)
+- `POSIX.Kernel.File.Direct.Capability` (enum)
+- `POSIX.Kernel.File.Direct.Capability.Bypass` (struct)
+- `POSIX.Kernel.File.Direct.Capability.Direct` (struct)
+- `POSIX.Kernel.File.Direct.Error` (enum)
+- `POSIX.Kernel.File.Direct.Error.Operation` (enum)
+- `POSIX.Kernel.File.Direct.Error.Operation.Cache` (enum)
+- `POSIX.Kernel.File.Direct.Error.Operation.Sector` (enum)
+- `POSIX.Kernel.File.Direct.Error.Syscall` (enum)
+- `POSIX.Kernel.File.Direct.Mode` (enum)
+- `POSIX.Kernel.File.Direct.Mode.Policy` (enum)
+- `POSIX.Kernel.File.Direct.Mode.Resolved` (enum)
+- `POSIX.Kernel.File.Direct.Requirements` (enum)
+- `POSIX.Kernel.File.Direct.Requirements.Alignment` (struct)
+- `POSIX.Kernel.File.Direct.Requirements.Alignment.Buffer` (struct)
+- `POSIX.Kernel.File.Direct.Requirements.Alignment.Length` (struct)
+- `POSIX.Kernel.File.Direct.Requirements.Alignment.Offset` (struct)
+- `POSIX.Kernel.File.Direct.Requirements.Reason` (enum)
+- `POSIX.Kernel.File.Handle` (struct)
+- `POSIX.Kernel.File.Handle.Error` (typealias)
+- `POSIX.Kernel.File.Handle.Operation` (typealias)
+- `POSIX.Kernel.File.Open.Configuration` (struct)
+
+### Kernel_Memory_Allocation
+
+- `Memory.Allocation.Count` (struct)
+- `Memory.Allocation.Count.Error` (enum)
+- `Memory.Allocation.Histogram` (struct)
+- `Memory.Allocation.Histogram.Bucket` (struct)
+- `Memory.Allocation.Leak` (enum)
+- `Memory.Allocation.Leak.Detector` (class)
+- `Memory.Allocation.Leak.Detector.Net` (struct)
+- `Memory.Allocation.Leak.Error` (enum)
+- `Memory.Allocation.Peak` (enum)
+- `Memory.Allocation.Peak.Tracker` (class)
+- `Memory.Allocation.Peak.Tracker.Peak` (struct)
+- `Memory.Allocation.Profiler` (class)
+- `Memory.Allocation.Profiler.Allocations` (struct)
+- `Memory.Allocation.Profiler.Bytes` (struct)
+- `Memory.Allocation.Statistics` (struct)
+- `Memory.Allocation.Statistics.Availability` (enum)
+- `Memory.Allocation.Statistics.Bytes` (struct)
+- `Memory.Allocation.Statistics.Delta` (struct)
+- `Memory.Allocation.Statistics.Instrumentation` (enum)
+- `Memory.Allocation.Statistics.Net` (struct)
+- `Memory.Allocation.Statistics.Scope` (enum)
+- `Memory.Allocation.Tracker` (enum)
+
+### Kernel_Memory_Map
+
+- `Memory.Allocation.Align` (enum)
+- `Memory.Error` (enum)
+- `Memory.Map.Completion` (enum)
+- `Memory.Map.Index` (typealias)
+- `Memory.Map.Offset` (typealias)
+- `Memory.Map.Page` (enum)
+- `Memory.Map.Page.Align` (enum)
+- `Memory.Map.Page.Lock` (enum)
+- `Memory.Map.Page.Lock.All` (enum)
+- `Memory.Map.Page.Lock.All.Options` (typealias)
+- `Memory.Map.Range` (enum)
+- `Memory.Shared.Mode` (struct)
+- `Memory.Shared.Mode.Create` (enum)
+
+### Kernel_Signal
+
+- `POSIX.Kernel.Signal.Termination` (enum)
+- `POSIX.Kernel.Signal.Termination.Error` (enum)
+
+### Kernel_System
+
+- `POSIX.Kernel.Name` (typealias)
+
+### Kernel_Terminal
+
+- `Terminal.Mode.Raw.Token` (struct)
+
+### Kernel_Test_Support
+
+- `POSIX.Kernel.Event.Test` (enum)
+- `POSIX.Kernel.Event.Test.Error` (struct)
+- `POSIX.Kernel.File.Test` (enum)
+- `POSIX.Kernel.File.Test.Error` (struct)
+- `POSIX.Kernel.File.Test.Failure` (enum)
+- `POSIX.Kernel.File.Test.Temporary` (struct)
+- `POSIX.Kernel.Temporary` (enum)
+- `POSIX.Kernel.Thread.Test` (enum)
+- `POSIX.Kernel.Thread.Test.Box` (class)
+- `POSIX.Kernel.Thread.Test.Harness` (class)
+- `POSIX.Kernel.Thread.Test.Timeout` (struct)
+- `Toolchain` (enum)
+
+### Kernel_Thread
+
+- `ISO.9945.Kernel.Thread.Handle.Join` (enum)
+- `ISO.9945.Kernel.Thread.Handle.Reference` (class)
+- `POSIX.Kernel.Thread.Affinity` (struct)
+- `POSIX.Kernel.Thread.Affinity.Error` (enum)
+- `POSIX.Kernel.Thread.Affinity.Failure` (enum)
+- `POSIX.Kernel.Thread.Affinity.Kind` (enum)
+- `POSIX.Kernel.Thread.Affinity.Support` (enum)
+- `POSIX.Kernel.Thread.Count` (typealias)
+- `POSIX.Kernel.Thread.ID` (typealias)
+- `POSIX.Kernel.Thread.Local` (class)
+- `POSIX.Kernel.Thread.Spawn` (struct)
+- `POSIX.Kernel.Thread.Spawn.Options` (struct)
+- `POSIX.Kernel.Thread.Spawn.Options.Stack` (typealias)
+- `POSIX.Kernel.Thread.Trap` (struct)
