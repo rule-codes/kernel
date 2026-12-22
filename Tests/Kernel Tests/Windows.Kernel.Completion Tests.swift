@@ -10,7 +10,7 @@
     extension `Windows.Kernel.Completion Tests` {
         @Suite(.serialized)
         struct `Port Tests` {
-            typealias Socket = Microsoft.Windows.`32`.Kernel.Socket
+            typealias Socket = Microsoft.Windows32.Kernel.Socket
             typealias Token = Windows.Kernel.Completion.Token
             typealias Result = Windows.Kernel.Completion.Event.Result
 

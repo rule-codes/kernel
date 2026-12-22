@@ -8,7 +8,7 @@
         ) throws(Error) {
             try unsafe oldPath.withUnsafePointer { oldPtr throws(Error) in
                 try unsafe newPath.withUnsafePointer { newPtr throws(Error) in
-                    try unsafe Microsoft.Windows.`32`.Kernel.File.Move.move(from: oldPtr, to: newPtr, options: [])
+                    try unsafe Microsoft.Windows32.Kernel.File.Move.move(from: oldPtr, to: newPtr, options: [])
                 }
             }
         }
