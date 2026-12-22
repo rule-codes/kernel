@@ -3,7 +3,7 @@
 
     extension POSIX.Kernel.Completion.Buffer {
 
-        public struct Registered: ~Copyable {
+        public struct Registered: ~Copyable, Sendable {
 
             @usableFromInline
             internal var pool: Memory.Allocator<Memory.Heap>.Pool
@@ -11,12 +11,12 @@
             public let size: Memory.Address.Count
 
             @usableFromInline
-            internal let end: () -> Void
+            internal let end: @Sendable (consuming Memory.Allocator<Memory.Heap>.Pool) -> Void
 
             package init(
                 pool: consuming Memory.Allocator<Memory.Heap>.Pool,
                 size: Memory.Address.Count,
-                end: @escaping () -> Void
+                end: @escaping @Sendable (consuming Memory.Allocator<Memory.Heap>.Pool) -> Void
             ) {
                 self.pool = pool
                 self.size = size
@@ -24,7 +24,7 @@
             }
 
             deinit {
-                end()
+                end(pool)
             }
         }
     }

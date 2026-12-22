@@ -1,6 +1,7 @@
 #if os(Linux)
 
     import Testing
+    import Synchronization
     import Kernel_Test_Support
     import Linux_Kernel
     @_spi(Syscall) @testable import Kernel
@@ -11,6 +12,24 @@
     extension `Kernel.Completion.Buffer.Registered Tests` {
         @Suite(.serialized, .enabled(if: Linux.Kernel.IO.Uring.isSupported))
         struct `IOUring Registered Buffer Tests` {
+
+            private final class Held: Sendable {
+                // SAFETY: a Mutex: the holder is shared and drops a noncopyable set once; neither an atomic nor single ownership can express that.
+                private let buffers: Mutex<POSIX.Kernel.Completion.Buffer.Registered?>
+
+                init(_ buffers: consuming POSIX.Kernel.Completion.Buffer.Registered) {
+                    self.buffers = Mutex(buffers)
+                }
+
+                @discardableResult
+                func release() -> Memory.Pool.Count? {
+                    buffers.withLock { buffers in
+                        let capacity = buffers?.capacity
+                        buffers = nil
+                        return capacity
+                    }
+                }
+            }
 
             private static func result(
                 of completion: borrowing POSIX.Kernel.Completion,
@@ -149,6 +168,41 @@
                 #expect(second.capacity == 4)
                 _ = consume second
                 completion.close()
+            }
+
+            @Test(.timeLimit(.minutes(1))) func `sets ended from two tasks at once end their registrations`() async throws {
+                let first = try POSIX.Kernel.Completion.iouring()
+                let second = try POSIX.Kernel.Completion.iouring()
+
+                for round in 0..<200 {
+                    let held = [
+                        Held(try first.register(slots: 2, size: 4096)),
+                        Held(try second.register(slots: 2, size: 4096)),
+                    ]
+                    try await withThrowingTaskGroup(of: Void.self) { group in
+                        for set in held {
+                            group.addTask { set.release() }
+                        }
+                        let token = POSIX.Kernel.Completion.Token(UInt64(round) + 1)
+                        try first.submit(.init(opcode: .noOperation, token: token))
+                        try second.submit(.init(opcode: .noOperation, token: token))
+                        let results = (try Self.result(of: first, token: token), try Self.result(of: second, token: token))
+                        #expect(results.0.value == 0, "round \(round)")
+                        #expect(results.1.value == 0, "round \(round)")
+                        try await group.waitForAll()
+                    }
+                }
+
+                first.close()
+                second.close()
+            }
+
+            @Test(.timeLimit(.minutes(1))) func `a set may end after its completion`() async throws {
+                let completion = try POSIX.Kernel.Completion.iouring()
+                let held = Held(try completion.register(slots: 2, size: 4096))
+                completion.close()
+                let capacity = await Task { held.release() }.value
+                #expect(capacity == 2)
             }
 
             @Test func `a set of no slots is refused`() throws {

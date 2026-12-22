@@ -36,7 +36,7 @@
                     Memory.Pool.Count
                 ) throws(POSIX.Kernel.Completion.Error) -> Void
 
-            package let _unregister: () -> Void
+            package let _unregister: @Sendable (consuming Memory.Allocator<Memory.Heap>.Pool) -> Void
 
             package let _provide:
                 (
@@ -62,7 +62,7 @@
                     @escaping (Memory.Address, Memory.Address.Count, Memory.Pool.Count) throws(POSIX.Kernel.Completion.Error) -> Void = { _, _, _ throws(POSIX.Kernel.Completion.Error) in
                         throw .unsupportedPlatform
                     },
-                unregister: @escaping () -> Void = {},
+                unregister: @escaping @Sendable (consuming Memory.Allocator<Memory.Heap>.Pool) -> Void = { _ in },
                 provide:
                     @escaping (Buffer.Group, Memory.Pool.Count, Memory.Address.Count) throws(POSIX.Kernel.Completion.Error) -> Buffer.Supply.Ring = { _, _, _ throws(POSIX.Kernel.Completion.Error) in
                         throw .unsupportedPlatform

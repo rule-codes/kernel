@@ -143,6 +143,11 @@
         let count: Memory.Pool.Count
     }
 
+    private final class Ended: Sendable {
+        // SAFETY: a lock, because a set ends on any task, in a deinit that cannot await, and the driver takes its memory on its own thread.
+        private let pool = Lock<Memory.Allocator<Memory.Heap>.Pool?>(nil)
+    }
+
     private struct Tally {
         var end: POSIX.Kernel.Completion.Wait.End = []
         var delivered: UInt = 0
@@ -171,6 +176,7 @@
         private var awaiting: [POSIX.Kernel.Completion.Token: Link] = [:]
 
         private var fixed: Fixed?
+        let ended = Ended()
 
         private var queued: UInt32 = 0
         private var unsubmitted: UInt32 = 0
@@ -219,6 +225,7 @@
             }
 
             if case .registered(let operation) = submission.opcode {
+                unregister()
                 guard let fixed, operation.slot < fixed.count else {
                     throw .invalidSlot
                 }
@@ -424,6 +431,7 @@
             stride: Memory.Address.Count,
             count: Memory.Pool.Count
         ) throws(POSIX.Kernel.Completion.Error) {
+            unregister()
             let layout = Fixed(base: base, stride: Int(bitPattern: stride), count: count)
             guard count <= Memory.Pool.Count(UInt(UInt16.max)) else {
                 throw .platform(.EINVAL)
@@ -445,13 +453,14 @@
             fixed = layout
         }
 
-        func unregister() {
-            guard fixed != nil else { return }
+        private func unregister() {
+            guard fixed != nil, let pool = ended.take() else { return }
             fixed = nil
             do throws(Linux.Kernel.IO.Uring.Error) {
                 try uring.unregisterBuffers()
             } catch {
             }
+            _ = consume pool
         }
     }
 
@@ -592,6 +601,7 @@
         }
 
         private func publish() -> UInt32 {
+            unregister()
             let flushed = uring.flush()
             unsubmitted += UInt32(flushed)
             let submissions = queued
@@ -821,7 +831,7 @@
                     (base: Memory.Address, stride: Memory.Address.Count, count: Memory.Pool.Count) throws(Error) in
                     try state.register(base: base, stride: stride, count: count)
                 },
-                unregister: { state.unregister() },
+                unregister: { [ended = state.ended] pool in ended.put(pool) },
                 provide: {
                     (group: Buffer.Group, count: Memory.Pool.Count, size: Memory.Address.Count) throws(Error) -> Buffer.Supply.Ring in
                     try state.provide(group: group, count: count, size: size)
@@ -877,6 +887,18 @@
             let index = Int(bitPattern: slot)
             // SAFETY: `slot` is below the registered count, so the buffer lies inside the region of `count * stride` bytes.
             return unsafe UnsafeMutableRawPointer(base).advanced(by: index * stride)
+        }
+    }
+
+    extension Ended {
+
+        func put(_ pool: consuming Memory.Allocator<Memory.Heap>.Pool) {
+            var incoming: Memory.Allocator<Memory.Heap>.Pool? = consume pool
+            self.pool.withLock { $0 = incoming.take() }
+        }
+
+        func take() -> Memory.Allocator<Memory.Heap>.Pool? {
+            pool.withLock { $0.take() }
         }
     }
 
