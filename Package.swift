@@ -52,6 +52,8 @@ let package = Package(
         .library(name: "Kernel Memory Map", targets: ["Kernel Memory Map"]),
         .library(name: "Kernel Memory Allocation", targets: ["Kernel Memory Allocation"]),
         .library(name: "Kernel Memory Allocation Benchmark", targets: ["Kernel Memory Allocation Benchmark"]),
+        .library(name: "Kernel Memory Object", targets: ["Kernel Memory Object"]),
+        .library(name: "Kernel Memory Object Benchmark", targets: ["Kernel Memory Object Benchmark"]),
 
         .library(
             name: "Kernel Test Support",
@@ -63,7 +65,10 @@ let package = Package(
         .trait(name: "Dependency", description: "Kernel Dependency: the key `date` of the dependency values, which reads the system's clock"),
         .trait(name: "RFC9562", description: "Kernel UUID: version 4 and version 7 UUIDs filled from the system's random source"),
         .trait(name: "Loader", description: "Kernel Loader: dynamic libraries, symbols and metadata sections on Darwin and Linux"),
-        .trait(name: "Benchmark", description: "Kernel Memory Allocation Benchmark: a benchmark probe of allocation calls, over Benchmark"),
+        .trait(
+            name: "Benchmark",
+            description: "Kernel Memory Allocation Benchmark and Kernel Memory Object Benchmark: benchmark probes of allocation calls and of retains, releases and object allocations, over Benchmark"
+        ),
         .trait(name: "Glob", description: "Kernel File: glob matching over the file system, which POSIX Kernel and Windows Kernel carry behind their own trait Glob"),
     ],
     dependencies: [
@@ -717,6 +722,39 @@ let package = Package(
                 .product(name: "ISO 9945 C Library", package: "iso-9945", condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])),
                 .target(name: "Kernel Memory Allocation Benchmark"),
                 .target(name: "Kernel Memory Allocation"),
+                .product(name: "Benchmark", package: "benchmark", condition: .when(traits: ["Benchmark"])),
+                .product(name: "Cardinal", package: "cardinal"),
+            ]
+        ),
+        .target(name: "Swift Runtime Shims"),
+        .target(
+            name: "Kernel Memory Object",
+            dependencies: [
+                .target(name: "Swift Runtime Shims"),
+                .product(name: "Memory", package: "memory"),
+                .product(name: "Cardinal", package: "cardinal"),
+            ]
+        ),
+        .testTarget(
+            name: "Kernel Memory Object Tests",
+            dependencies: [
+                .target(name: "Kernel Memory Object"),
+                .product(name: "Cardinal", package: "cardinal"),
+                .product(name: "ISO 9945 C Library", package: "iso-9945", condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])),
+            ]
+        ),
+        .target(
+            name: "Kernel Memory Object Benchmark",
+            dependencies: [
+                .target(name: "Kernel Memory Object"),
+                .product(name: "Benchmark", package: "benchmark", condition: .when(traits: ["Benchmark"])),
+            ]
+        ),
+        .testTarget(
+            name: "Kernel Memory Object Benchmark Tests",
+            dependencies: [
+                .target(name: "Kernel Memory Object Benchmark"),
+                .target(name: "Kernel Memory Object"),
                 .product(name: "Benchmark", package: "benchmark", condition: .when(traits: ["Benchmark"])),
                 .product(name: "Cardinal", package: "cardinal"),
             ]

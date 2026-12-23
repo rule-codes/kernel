@@ -10,19 +10,21 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 - `.package(url: "https://github.com/rule-codes/kernel", branch: "main")`
 - `.product(name: "Kernel UUID", package: "kernel")`
-- `.product(name: "Kernel Loader", package: "kernel")`
-- `.product(name: "Kernel Dependency", package: "kernel")`
+- `.product(name: "Kernel Loader", package: "kernel")`, which needs `traits: ["Loader"]` on the `.package` line
+- `.product(name: "Kernel Dependency", package: "kernel")`, which needs `traits: ["Dependency"]` on the `.package` line
 - `.product(name: "Kernel System", package: "kernel")`
 - `.product(name: "Kernel Thread", package: "kernel")`
 - `.product(name: "Kernel File", package: "kernel")`
 - `.product(name: "Kernel Event", package: "kernel")`
 - `.product(name: "Kernel Completion", package: "kernel")`
-- `.product(name: "Kernel Terminal", package: "kernel")`
+- `.product(name: "Kernel Terminal", package: "kernel")`, which needs `traits: ["Terminal"]` on the `.package` line
 - `.product(name: "Kernel Signal", package: "kernel")`
 - `.product(name: "Kernel", package: "kernel")`
 - `.product(name: "Kernel Memory Map", package: "kernel")`
 - `.product(name: "Kernel Memory Allocation", package: "kernel")`
-- `.product(name: "Kernel Memory Allocation Benchmark", package: "kernel")`
+- `.product(name: "Kernel Memory Allocation Benchmark", package: "kernel")`, which needs `traits: ["Benchmark"]` on the `.package` line
+- `.product(name: "Kernel Memory Object", package: "kernel")`
+- `.product(name: "Kernel Memory Object Benchmark", package: "kernel")`, which needs `traits: ["Benchmark"]` on the `.package` line
 - `.product(name: "Kernel Test Support", package: "kernel")`
 
 ## Products
@@ -41,6 +43,8 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Kernel Memory Map` (library)
 - `Kernel Memory Allocation` (library)
 - `Kernel Memory Allocation Benchmark` (library)
+- `Kernel Memory Object` (library)
+- `Kernel Memory Object Benchmark` (library)
 - `Kernel Test Support` (library)
 
 ## Traits
