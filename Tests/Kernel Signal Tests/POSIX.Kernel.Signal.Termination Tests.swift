@@ -26,6 +26,12 @@
             #expect(result.status == 0)
             #expect(result.output.contains("returned none"))
         }
+
+        @Test(arguments: ["each", "overlap", "coalesce", "restore", "cancel-waiting", "uncatchable"])
+        func `a child that sends itself signals sees its streams hold`(_ mode: String) throws {
+            let result = try Self.run(mode) { _ in }
+            #expect(result.status == 0, "\(result.output)")
+        }
     }
 
     extension `POSIX.Kernel.Signal.Termination Tests` {
