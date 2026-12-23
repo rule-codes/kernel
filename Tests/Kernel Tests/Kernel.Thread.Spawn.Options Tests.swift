@@ -31,33 +31,6 @@ extension Kernel.Thread.Spawn.Options {
 
 extension Kernel.Thread.Spawn.Options.Test {
 
-    static func name() -> Swift.String? {
-        #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
-            do throws(Apple.Darwin.Kernel.Thread.Name.Error) {
-                return try Apple.Darwin.Kernel.Thread.current {
-                    (thread: borrowing Apple.Darwin.Kernel.Thread.Current) throws(Apple.Darwin.Kernel.Thread.Name.Error) in
-                    try thread.name().rawValue
-                }
-            } catch {
-                return nil
-            }
-        #elseif os(Linux)
-            do throws(Linux.Kernel.Thread.Name.Error) {
-                return try Linux.Kernel.Thread.Name.current().description
-            } catch {
-                return nil
-            }
-        #elseif os(Windows)
-            do throws(Windows.Kernel.Thread.Error) {
-                return try Windows.Kernel.Thread.Description.get()
-            } catch {
-                return nil
-            }
-        #else
-            return nil
-        #endif
-    }
-
     static func stack() -> Int {
         #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
             return unsafe pthread_get_stacksize_np(pthread_self())
@@ -82,7 +55,7 @@ extension Kernel.Thread.Spawn.Options.Test {
         // SAFETY: a Mutex, not an actor: these fields change together in one step with no await inside; no atomic holds them.
         let result = Mutex<(name: Swift.String?, stack: Int)>((nil, 0))
         let handle = try Kernel.Thread.spawn(options) {
-            let observed = (name: name(), stack: stack())
+            let observed = (name: Kernel.Thread.Test.name(), stack: stack())
             result.withLock { $0 = observed }
         }
         try handle.join()
@@ -130,6 +103,59 @@ extension Kernel.Thread.Spawn.Options.Test.`Edge Case` {
         func `a spawned thread with a long name reads back its cut name`() throws {
             let observed = try Kernel.Thread.Spawn.Options.Test.spawn(.init(name: "executor-workeé1"))
             #expect(observed.name == "executor-worke")
+        }
+    #endif
+}
+
+extension Kernel.Thread.Spawn.Options.Test.Unit {
+
+    @Test
+    func `a trapped spawn applies its options`() throws {
+        let size = 4 << 20
+        let options = Kernel.Thread.Spawn.Options(name: "trapped", stack: .init(size: Cardinal(UInt(size))))
+        // SAFETY: a Mutex, not an actor: these fields change together in one step with no await inside; no atomic holds them.
+        let plain = Mutex<(name: Swift.String?, stack: Int)>((nil, 0))
+        // SAFETY: a Mutex, not an actor: these fields change together in one step with no await inside; no atomic holds them.
+        let valued = Mutex<(name: Swift.String?, value: Int)>((nil, 0))
+        let first = Kernel.Thread.trap(options) {
+            let observed = (name: Kernel.Thread.Test.name(), stack: Kernel.Thread.Spawn.Options.Test.stack())
+            plain.withLock { $0 = observed }
+        }
+        let second = Kernel.Thread.trap(options, 42) { value in
+            let observed = (name: Kernel.Thread.Test.name(), value: value)
+            valued.withLock { $0 = observed }
+        }
+        try first.join()
+        try second.join()
+        #expect(plain.withLock { $0.name } == "trapped")
+        #expect(plain.withLock { $0.stack } >= size)
+        #expect(valued.withLock { $0.name } == "trapped")
+        #expect(valued.withLock { $0.value } == 42)
+    }
+
+    @Test
+    func `numbered options add their position to the name and keep the rest`() {
+        let options = Kernel.Thread.Spawn.Options(name: "worker", stack: .init(size: 1_048_576))
+        #expect(options.numbered(3).name == "worker-3")
+        #expect(options.numbered(3).stack == options.stack)
+        #expect(Kernel.Thread.Spawn.Options().numbered(3).name == nil)
+    }
+}
+
+extension Kernel.Thread.Spawn.Options.Test.`Edge Case` {
+
+    @Test
+    func `a numbered name stops at a terminator and keeps its number`() {
+        #expect(Kernel.Thread.Spawn.Options(name: "ab\u{0}cd").numbered(1).name == "ab-1")
+    }
+
+    #if !os(Windows)
+        @Test
+        func `a long numbered name is cut at a character and keeps its number`() {
+            let limit = Kernel.Thread.Spawn.Label.limit
+            let long = Swift.String(repeating: "a", count: limit - 4) + "é" + Swift.String(repeating: "b", count: limit)
+            let name = Kernel.Thread.Spawn.Options(name: long).numbered(12).name
+            #expect(name == Swift.String(repeating: "a", count: limit - 4) + "-12")
         }
     #endif
 }

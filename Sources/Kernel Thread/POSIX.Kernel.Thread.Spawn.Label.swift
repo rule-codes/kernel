@@ -6,7 +6,7 @@
             let name: Darwin.Kernel.Thread.Name
 
             init(_ text: Swift.String) {
-                let cut = Options.cut(text, to: Darwin.Kernel.Thread.Name.limit)
+                let cut = Options.cut(text, to: Self.limit)
                 do throws(Darwin.Kernel.Thread.Name.Error) {
                     name = try Darwin.Kernel.Thread.Name(cut)
                 } catch {
@@ -17,6 +17,8 @@
     }
 
     extension POSIX.Kernel.Thread.Spawn.Label {
+
+        static var limit: Int { Darwin.Kernel.Thread.Name.limit }
 
         func apply() {
             let name = name
@@ -39,7 +41,7 @@
             let name: Linux.Kernel.Thread.Name
 
             init(_ text: Swift.String) {
-                let cut = Options.cut(text, to: Linux.Kernel.Thread.Name.capacity)
+                let cut = Options.cut(text, to: Self.limit)
                 do throws(Linux.Kernel.Thread.Name.Error) {
                     name = try Linux.Kernel.Thread.Name(cut)
                 } catch {
@@ -50,6 +52,8 @@
     }
 
     extension POSIX.Kernel.Thread.Spawn.Label {
+
+        static var limit: Int { Linux.Kernel.Thread.Name.capacity }
 
         func apply() {
             do throws(Linux.Kernel.Thread.Name.Error) {
@@ -68,6 +72,8 @@
     }
 
     extension POSIX.Kernel.Thread.Spawn.Label {
+
+        static var limit: Int { .max }
 
         func apply() {}
     }

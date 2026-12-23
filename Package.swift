@@ -356,6 +356,7 @@ let package = Package(
                 .target(name: "Kernel"),
                 .target(name: "Kernel System"),
                 .product(name: "Error", package: "error"),
+                .product(name: "Ordinal", package: "ordinal"),
                 .product(
                     name: "POSIX Kernel Thread",
                     package: "posix",
