@@ -97,6 +97,10 @@
             #expect(!frame.module.isEmpty)
             #expect(frame.symbol != frame.function)
             #expect(frame.offset > .zero)
+            #if os(Linux)
+                #expect(frame.file?.hasSuffix("Memory.Allocation.Trace Tests.swift") == true)
+                #expect(frame.line != nil)
+            #endif
         }
 
         @Test

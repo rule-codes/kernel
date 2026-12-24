@@ -39,7 +39,18 @@ extension Memory.Allocation.Trace {
             return Platform.unrecorded {
                 var frames: [UInt: Frame] = [:]
                 for (address, frame) in Platform.frames(recorded.calls.lazy.flatMap(\.addresses)) {
-                    frames[address] = Frame(module: frame.module, symbol: frame.symbol, offset: frame.offset)
+                    #if os(Linux)
+                        let (file, line) = (frame.file, frame.line)
+                    #else
+                        let (file, line): (String?, Cardinal?) = (nil, nil)
+                    #endif
+                    frames[address] = Frame(
+                        module: frame.module,
+                        symbol: frame.symbol,
+                        offset: frame.offset,
+                        file: file,
+                        line: line
+                    )
                 }
                 return Self(calls: recorded.calls.map { ($0.addresses, $0.bytes) }, frames: frames, lost: recorded.lost)
             }
