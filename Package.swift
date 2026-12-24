@@ -682,6 +682,7 @@ let package = Package(
         .target(
             name: "Kernel Memory Allocation",
             dependencies: [
+                .target(name: "Swift Runtime Shims", condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])),
                 .product(name: "Memory", package: "memory"),
                 .product(name: "Memory Allocation", package: "memory"),
                 .product(name: "Cardinal", package: "cardinal"),
