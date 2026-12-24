@@ -3,6 +3,7 @@
     import Cardinal
     import Dispatch
     import Kernel_Memory_Allocation
+    import Path
     import Testing
 
     @inline(never)
@@ -114,7 +115,7 @@
             #expect(frame.symbol != frame.function)
             #expect(frame.offset > .zero)
             #if os(Linux)
-                #expect(frame.file?.hasSuffix("Memory.Allocation.Trace Tests.swift") == true)
+                #expect(frame.file?.string.hasSuffix("Memory.Allocation.Trace Tests.swift") == true)
                 #expect(frame.line != nil)
             #endif
         }

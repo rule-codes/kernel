@@ -1,4 +1,5 @@
 public import Cardinal
+internal import Path
 
 #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
     internal import Apple_Darwin
@@ -42,7 +43,7 @@ extension Memory.Allocation.Trace {
                     #if os(Linux)
                         let (file, line) = (frame.file, frame.line)
                     #else
-                        let (file, line): (String?, Cardinal?) = (nil, nil)
+                        let (file, line): (Path?, Cardinal?) = (nil, nil)
                     #endif
                     frames[address] = Frame(
                         module: frame.module,

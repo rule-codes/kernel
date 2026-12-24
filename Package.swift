@@ -702,12 +702,14 @@ let package = Package(
                     package: "linux-kernel",
                     condition: .when(platforms: [.linux])
                 ),
+                .product(name: "Path", package: "path"),
             ]
         ),
         .testTarget(
             name: "Kernel Memory Allocation Tests",
             dependencies: [
-                .target(name: "Kernel Memory Allocation")
+                .target(name: "Kernel Memory Allocation"),
+                .product(name: "Path", package: "path"),
             ]
         ),
         .target(

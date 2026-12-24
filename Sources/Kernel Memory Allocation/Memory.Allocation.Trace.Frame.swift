@@ -1,4 +1,5 @@
 public import Cardinal
+public import Path
 
 #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS) || os(Linux)
     internal import Swift_Runtime_Shims
@@ -16,11 +17,11 @@ extension Memory.Allocation.Trace {
 
         public let offset: Cardinal
 
-        public let file: String?
+        public let file: Path?
 
         public let line: Cardinal?
 
-        public init(module: String, symbol: String?, offset: Cardinal, file: String? = nil, line: Cardinal? = nil) {
+        public init(module: String, symbol: String?, offset: Cardinal, file: Path? = nil, line: Cardinal? = nil) {
             self.module = module
             self.symbol = symbol
             self.function = symbol.map(Self.demangled)
