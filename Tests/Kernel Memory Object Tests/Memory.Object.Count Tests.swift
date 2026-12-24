@@ -60,7 +60,12 @@ extension `Memory.Object.Count Tests` {
         return total
     }
 
-    private func start() -> pthread_t {
+    @safe
+    private struct Running {
+        let identifier: pthread_t
+    }
+
+    private func start() -> Running {
         #if canImport(Darwin)
             var thread: pthread_t?
         #else
@@ -82,17 +87,17 @@ extension `Memory.Object.Count Tests` {
         precondition(created == 0)
         #if canImport(Darwin)
             guard let thread = unsafe thread else { preconditionFailure("a created thread has an identifier") }
-            return unsafe thread
+            return unsafe Running(identifier: thread)
         #else
-            return thread
+            return Running(identifier: thread)
         #endif
     }
 
-    private func join(_ thread: pthread_t) {
+    private func join(_ thread: Running) {
         #if canImport(Darwin)
-            unsafe pthread_join(thread, nil)
+            unsafe pthread_join(thread.identifier, nil)
         #else
-            pthread_join(thread, nil)
+            pthread_join(thread.identifier, nil)
         #endif
     }
 
