@@ -16,7 +16,11 @@
 
     @inline(never)
     private func tracedFiveTimes() {
-        for _ in 0..<5 { allocate(40) }
+        var done = 0
+        while done < 5 {
+            allocate(40)
+            done += 1
+        }
         _ = keep(5)
     }
 
@@ -28,19 +32,31 @@
 
     @inline(never)
     private func tracedFirstCaller() {
-        for _ in 0..<2 { tracedShared() }
+        var done = 0
+        while done < 2 {
+            tracedShared()
+            done += 1
+        }
         _ = keep(2)
     }
 
     @inline(never)
     private func tracedSecondCaller() {
-        for _ in 0..<3 { tracedShared() }
+        var done = 0
+        while done < 3 {
+            tracedShared()
+            done += 1
+        }
         _ = keep(3)
     }
 
     @inline(never)
     private func tracedOnAThread() {
-        for _ in 0..<7 { allocate(72) }
+        var done = 0
+        while done < 7 {
+            allocate(72)
+            done += 1
+        }
         _ = keep(7)
     }
 
@@ -66,21 +82,12 @@
         stacks(of: name, in: trace).reduce(.zero) { $0 + $1.calls }
     }
 
-    private func shown(_ name: String, in trace: Memory.Allocation.Trace) -> String {
-        stacks(of: name, in: trace)
-            .map { stack in
-                let frames = stack.frames.prefix(6).map { "\($0.description)+\(UInt($0.offset))" }
-                return "\(UInt(stack.calls)) calls, \(UInt(stack.bytes)) bytes: \(frames.joined(separator: " < "))"
-            }
-            .joined(separator: " | ")
-    }
-
     @Suite(.serialized)
     struct `Memory.Allocation.Trace Tests` {
         @Test
         func `a function that allocates five times is named with five calls and their bytes`() throws {
             let trace = try Memory.Allocation.Trace.record { tracedFiveTimes() }
-            #expect(calls(of: "tracedFiveTimes", in: trace) == Cardinal(5), "\(shown("tracedFiveTimes", in: trace))")
+            #expect(calls(of: "tracedFiveTimes", in: trace) == Cardinal(5))
             #expect(stacks(of: "tracedFiveTimes", in: trace).reduce(.zero) { $0 + $1.bytes } == Cardinal(200))
             #expect(trace.lost == .zero)
         }
@@ -92,8 +99,8 @@
                 tracedSecondCaller()
             }
             #expect(calls(of: "tracedShared", in: trace) == Cardinal(5))
-            #expect(calls(of: "tracedFirstCaller", in: trace) == Cardinal(2), "\(shown("tracedFirstCaller", in: trace))")
-            #expect(calls(of: "tracedSecondCaller", in: trace) == Cardinal(3), "\(shown("tracedSecondCaller", in: trace))")
+            #expect(calls(of: "tracedFirstCaller", in: trace) == Cardinal(2))
+            #expect(calls(of: "tracedSecondCaller", in: trace) == Cardinal(3))
         }
 
         @Test
