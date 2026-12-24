@@ -66,12 +66,21 @@
         stacks(of: name, in: trace).reduce(.zero) { $0 + $1.calls }
     }
 
+    private func shown(_ name: String, in trace: Memory.Allocation.Trace) -> String {
+        stacks(of: name, in: trace)
+            .map { stack in
+                let frames = stack.frames.prefix(6).map { "\($0.description)+\(UInt($0.offset))" }
+                return "\(UInt(stack.calls)) calls, \(UInt(stack.bytes)) bytes: \(frames.joined(separator: " < "))"
+            }
+            .joined(separator: " | ")
+    }
+
     @Suite(.serialized)
     struct `Memory.Allocation.Trace Tests` {
         @Test
         func `a function that allocates five times is named with five calls and their bytes`() throws {
             let trace = try Memory.Allocation.Trace.record { tracedFiveTimes() }
-            #expect(calls(of: "tracedFiveTimes", in: trace) == Cardinal(5))
+            #expect(calls(of: "tracedFiveTimes", in: trace) == Cardinal(5), "\(shown("tracedFiveTimes", in: trace))")
             #expect(stacks(of: "tracedFiveTimes", in: trace).reduce(.zero) { $0 + $1.bytes } == Cardinal(200))
             #expect(trace.lost == .zero)
         }
@@ -83,8 +92,8 @@
                 tracedSecondCaller()
             }
             #expect(calls(of: "tracedShared", in: trace) == Cardinal(5))
-            #expect(calls(of: "tracedFirstCaller", in: trace) == Cardinal(2))
-            #expect(calls(of: "tracedSecondCaller", in: trace) == Cardinal(3))
+            #expect(calls(of: "tracedFirstCaller", in: trace) == Cardinal(2), "\(shown("tracedFirstCaller", in: trace))")
+            #expect(calls(of: "tracedSecondCaller", in: trace) == Cardinal(3), "\(shown("tracedSecondCaller", in: trace))")
         }
 
         @Test
