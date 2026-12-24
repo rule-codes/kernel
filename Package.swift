@@ -72,7 +72,6 @@ let package = Package(
         .trait(name: "Glob", description: "Kernel File: glob matching over the file system, which POSIX Kernel and Windows Kernel carry behind their own trait Glob"),
     ],
     dependencies: [
-        .package(url: "https://github.com/rule-codes/ietf-rfc-4122", branch: "main"),
         .package(url: "https://github.com/rule-codes/ordinal", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-9562", branch: "main"),
         .package(url: "https://github.com/rule-codes/loader", branch: "main"),
@@ -765,7 +764,6 @@ let package = Package(
             dependencies: [
                 .target(name: "Kernel"),
                 .product(name: "Random", package: "random", condition: .when(traits: ["RFC9562"])),
-                .product(name: "IETF RFC 4122", package: "ietf-rfc-4122", condition: .when(traits: ["RFC9562"])),
                 .product(name: "IETF RFC 9562", package: "ietf-rfc-9562", condition: .when(traits: ["RFC9562"])),
             ]
         ),
