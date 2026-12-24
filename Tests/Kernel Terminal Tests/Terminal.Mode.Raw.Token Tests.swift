@@ -21,9 +21,13 @@
         }
 
         @Test(.timeLimit(.minutes(1))) func `a failed restore says so and stays to be restored`() throws {
-            let terminal = unsafe open("/dev/ptmx", O_RDWR | O_NOCTTY)
-            try #require(terminal >= 0)
-            defer { _ = close(terminal) }
+            var primary: Int32 = -1
+            var terminal: Int32 = -1
+            try #require(unsafe openpty(&primary, &terminal, nil, nil, nil) == 0)
+            defer {
+                _ = close(terminal)
+                _ = close(primary)
+            }
 
             let attributes = try ISO.`9945`.Kernel.Termios.Attributes.get(fd: terminal)
             var token = Terminal.Mode.Raw.Token(stream: .stdin, previous: attributes)
