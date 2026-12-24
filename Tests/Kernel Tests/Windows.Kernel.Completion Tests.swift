@@ -70,7 +70,7 @@
                 completion.close()
             }
 
-            @Test func `a write and a read of a file complete through the port`() throws {
+            @Test func `a write, a read and a read at the end of a file complete through the port`() throws {
                 let pathString = Windows.Kernel.Temporary.path(prefix: "kernel-completion")
                 try Path.scope(pathString) { path in
                     let file = try Windows.Kernel.File.Open.open(
@@ -123,6 +123,22 @@
                         #expect(done[Token(2)]?.value == 4)
                     }
                     #expect(Array(read.prefix(4)) == message)
+
+                    try read.withUnsafeMutableBytes { into in
+                        try completion.submit(
+                            .init(
+                                opcode: .read(
+                                    address: unsafe Memory.Address(into.baseAddress!),
+                                    length: 8,
+                                    offset: 4
+                                ),
+                                token: Token(3)
+                            ),
+                            target: file
+                        )
+                        let done = try Self.collect(completion, count: 1)
+                        #expect(done[Token(3)] == Result(rawValue: 0))
+                    }
 
                     completion.close()
                 }
