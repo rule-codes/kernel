@@ -7,7 +7,7 @@ public import Path
 
 extension Memory.Allocation.Trace {
 
-    public struct Frame: Sendable, Equatable {
+    public struct Frame: Sendable, Hashable {
 
         public let module: String
 

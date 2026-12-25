@@ -171,5 +171,18 @@ private let userDirectories = """
             let path = Kernel.Temporary.path(prefix: "folder-user-dirs")
             #expect(system.contents(path) == nil)
         }
+
+        @Test func `the system reading gives the whole text of a file and nothing of a folder`() throws {
+            let text = Swift.String(repeating: "XDG_DESKTOP_DIR=\"$HOME/Desk\"\n", count: 300)
+            let file = try POSIX.Kernel.File.Test.temporary(content: text, prefix: "folder-user-dirs")
+            defer { POSIX.Kernel.File.Test.delete(file) }
+            #expect(Kernel.Folder.Reading.system.contents(file.path) == text)
+            #expect(Kernel.Folder.Reading.system.contents(Kernel.Temporary.directory) == nil)
+        }
+
+        @Test(arguments: [Kernel.Folder.Known.profile, .roaming, .local, .documents, .downloads, .desktop])
+        func `the system reading has no known folders outside Windows`(folder: Kernel.Folder.Known) {
+            #expect(Kernel.Folder.Reading.system.known(folder) == nil)
+        }
     #endif
 }

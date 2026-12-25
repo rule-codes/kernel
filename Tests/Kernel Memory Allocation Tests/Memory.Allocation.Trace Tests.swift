@@ -132,6 +132,23 @@
         }
 
         @Test
+        func `the folded form adds up the calls of stacks that read alike`() {
+            func stack(_ function: String, offset: Cardinal, calls: Cardinal) -> Memory.Allocation.Trace.Stack {
+                Memory.Allocation.Trace.Stack(
+                    frames: [Memory.Allocation.Trace.Frame(module: function, symbol: function, offset: offset)],
+                    calls: calls,
+                    bytes: .zero
+                )
+            }
+            let trace = Memory.Allocation.Trace(stacks: [
+                stack("first", offset: .one, calls: Cardinal(2)),
+                stack("second", offset: .one, calls: Cardinal(3)),
+                stack("first", offset: Cardinal(2), calls: Cardinal(5)),
+            ])
+            #expect(trace.folded == "first 7\nsecond 3\n")
+        }
+
+        @Test
         func `a recording inside a recording has its own calls, and the outer one has them too`() throws {
             var inner = Memory.Allocation.Trace()
             var failure: Memory.Allocation.Trace.Error?

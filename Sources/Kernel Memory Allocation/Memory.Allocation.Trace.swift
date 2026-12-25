@@ -10,7 +10,7 @@ internal import Path
 
 extension Memory.Allocation {
 
-    public struct Trace: Sendable, Equatable {
+    public struct Trace: Sendable, Hashable {
 
         public let stacks: [Stack]
 
@@ -87,15 +87,19 @@ extension Memory.Allocation.Trace {
 extension Memory.Allocation.Trace {
 
     public var folded: String {
-        var lines: [String] = []
-        var calls: [String: Cardinal] = [:]
+        var lines: [(frames: String, calls: Cardinal)] = []
+        var positions: [String: Int] = [:]
         for stack in stacks {
             let line = stack.frames.reversed()
                 .map { $0.description.split(separator: ";").joined(separator: ":") }
                 .joined(separator: ";")
-            if calls[line] == nil { lines.append(line) }
-            calls[line, default: .zero] += stack.calls
+            if let position = positions[line] {
+                lines[position].calls += stack.calls
+            } else {
+                positions[line] = lines.count
+                lines.append((line, stack.calls))
+            }
         }
-        return lines.map { "\($0) \(UInt(calls[$0, default: .zero]))\n" }.joined()
+        return lines.map { "\($0.frames) \(UInt($0.calls))\n" }.joined()
     }
 }

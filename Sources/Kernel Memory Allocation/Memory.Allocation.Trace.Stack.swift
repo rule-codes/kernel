@@ -2,7 +2,7 @@ public import Cardinal
 
 extension Memory.Allocation.Trace {
 
-    public struct Stack: Sendable, Equatable {
+    public struct Stack: Sendable, Hashable {
 
         public let frames: [Frame]
 

@@ -709,6 +709,7 @@ let package = Package(
             name: "Kernel Memory Allocation Tests",
             dependencies: [
                 .target(name: "Kernel Memory Allocation"),
+                .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Path", package: "path"),
             ]
         ),

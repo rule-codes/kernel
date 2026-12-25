@@ -1,5 +1,4 @@
 public import Kernel
-internal import String
 
 #if canImport(Darwin)
     import Darwin
@@ -19,19 +18,10 @@ extension Kernel {
 extension Kernel.Temporary {
 
     public static var directory: Swift.String {
+        if let path = Kernel.Folder.temporary.path { return path.string }
         #if os(Windows)
-
-            if let temp = Windows.Kernel.Environment.get("TEMP") {
-                return unsafe temp.withUnsafePointer { unsafe Swift.String(decodingCString: $0, as: UTF16.self) }
-            }
-            if let tmp = Windows.Kernel.Environment.get("TMP") {
-                return unsafe tmp.withUnsafePointer { unsafe Swift.String(decodingCString: $0, as: UTF16.self) }
-            }
             return "C:\\Temp"
         #else
-            if let tmpdir = unsafe Kernel.Environment.get("TMPDIR") {
-                return unsafe tmpdir.withUnsafePointer { unsafe Swift.String(cString: $0) }
-            }
             return "/tmp"
         #endif
     }

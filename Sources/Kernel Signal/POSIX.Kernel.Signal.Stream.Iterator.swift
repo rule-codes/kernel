@@ -3,7 +3,7 @@
 
     extension POSIX.Kernel.Signal.Stream {
 
-        public struct Iterator {
+        public struct Iterator: Sendable {
 
             internal let subscription: Subscription
         }
