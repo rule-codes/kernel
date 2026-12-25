@@ -148,7 +148,7 @@
                         Darwin.Kernel.Event.Queue.Event(
                             id: POSIX.Kernel.Event.ID.descriptor(fd._rawValue).retag(),
                             filter: .vnode,
-                            flags: flags,
+                            flags: flags.contains(.add) ? flags | .clear : flags,
                             fflags: notes,
                             data: id.map { UInt64($0) }.retag(Darwin.Kernel.Event.Queue.Event.self)
                         )
@@ -200,6 +200,7 @@
                     switch trigger {
                     case .oneShot: .add | .clear | .dispatch
                     case .edge: .add | .clear
+                    case .level: .add
                     }
                 }
 
@@ -425,8 +426,17 @@
                 var events = Linux.Kernel.Event.Poll.Events(
                     interest: Linux.Kernel.Event.Interest(interest)
                 )
-                events.insert(.et)
-                if trigger == .oneShot { events.insert(.oneshot) }
+                switch trigger {
+                case .oneShot:
+                    events.insert(.et)
+                    events.insert(.oneshot)
+
+                case .edge:
+                    events.insert(.et)
+
+                case .level:
+                    break
+                }
                 return events
             }
 

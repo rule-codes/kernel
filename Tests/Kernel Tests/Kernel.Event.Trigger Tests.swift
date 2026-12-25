@@ -50,7 +50,7 @@
 
     extension POSIX.Kernel.Event.Trigger.Test.Integration {
 
-        @Test(arguments: [POSIX.Kernel.Event.Trigger.oneShot, .edge])
+        @Test(arguments: [POSIX.Kernel.Event.Trigger.oneShot, .edge, .level])
         func `a descriptor that is ready when it is registered is reported at once`(
             trigger: POSIX.Kernel.Event.Trigger
         ) throws {
@@ -81,6 +81,45 @@
 
             let second = try POSIX.Kernel.Event.Trigger.Test.poll(source, for: id, within: 50)
             #expect(second == nil)
+
+            source.close()
+        }
+
+        @Test
+        func `a level registration is reported for as long as data is left`() throws {
+            let sockets = try POSIX.Kernel.Event.Trigger.Test.Sockets()
+            let source = try POSIX.Kernel.Event.Source.platform()
+
+            let watched = try POSIX.Kernel.Descriptor.Duplicate.duplicate(sockets.near)
+            let id = try source.register(descriptor: watched, interest: .read, trigger: .level)
+            POSIX.Kernel.Event.Test.write(sockets.far)
+
+            for _ in 0..<3 {
+                let ready = try POSIX.Kernel.Event.Trigger.Test.poll(source, for: id, within: 2000)
+                #expect(ready == .read)
+            }
+
+            POSIX.Kernel.Event.Test.drain(sockets.near)
+            let quiet = try POSIX.Kernel.Event.Trigger.Test.poll(source, for: id, within: 50)
+            #expect(quiet == nil)
+
+            source.close()
+        }
+
+        @Test
+        func `a modified level registration is still reported again`() throws {
+            let sockets = try POSIX.Kernel.Event.Trigger.Test.Sockets()
+            let source = try POSIX.Kernel.Event.Source.platform()
+
+            let watched = try POSIX.Kernel.Descriptor.Duplicate.duplicate(sockets.near)
+            let id = try source.register(descriptor: watched, interest: .write, trigger: .level)
+            try source.modify(id: id, interest: .read)
+            POSIX.Kernel.Event.Test.write(sockets.far)
+
+            for _ in 0..<2 {
+                let ready = try POSIX.Kernel.Event.Trigger.Test.poll(source, for: id, within: 2000)
+                #expect(ready == .read)
+            }
 
             source.close()
         }

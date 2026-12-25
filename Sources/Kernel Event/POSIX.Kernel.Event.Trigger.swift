@@ -6,6 +6,8 @@
             case oneShot
 
             case edge
+
+            case level
         }
     }
 #endif
