@@ -10,12 +10,7 @@
 
     extension POSIX.Kernel.Completion.Error {
         fileprivate init(_ uringError: Linux.Kernel.IO.Uring.Error) {
-            switch uringError {
-            case .setup(let code): self = .platform(code)
-            case .enter(let code): self = .platform(code)
-            case .register(let code): self = .platform(code)
-            case .interrupted: self = .platform(.EINTR)
-            }
+            self = .platform(uringError.code)
         }
 
         init(_ eventfdError: Linux.Kernel.Event.Descriptor.Error) {
