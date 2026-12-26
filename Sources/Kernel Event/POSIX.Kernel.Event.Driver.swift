@@ -114,16 +114,17 @@
 
         package func _attach(
             _ descriptor: borrowing POSIX.Kernel.Descriptor,
-            _ interest: POSIX.Kernel.Event.Interest
+            _ interest: POSIX.Kernel.Event.Interest,
+            _ trigger: POSIX.Kernel.Event.Trigger = .edge
         ) throws(Error) -> POSIX.Kernel.Event.ID {
             state.nextID = state.nextID.map { $0 &+ 1 }
             let id = state.nextID
 
-            try state.add(descriptor, id, interest, .edge)
+            try state.add(descriptor, id, interest, trigger)
 
             state.registry.insert(
                 key: id,
-                value: Registration(descriptor: .invalid, interest: interest, trigger: .edge, isLent: true)
+                value: Registration(descriptor: .invalid, interest: interest, trigger: trigger, isLent: true)
             )
 
             return id
@@ -139,8 +140,34 @@
             guard var entry = state.registry.remove(forKey: id) else {
                 throw Error.notRegistered
             }
+            guard !entry.isLent else {
+                state.registry.insert(key: id, value: consume entry)
+                throw Error.invalidDescriptor
+            }
             do throws(Error) {
                 try state.modify(entry.descriptor, id, entry.interest, newInterest, entry.trigger)
+            } catch {
+                state.registry.insert(key: id, value: consume entry)
+                throw error
+            }
+            entry.interest = newInterest
+            state.registry.insert(key: id, value: consume entry)
+        }
+
+        package func _modify(
+            _ id: POSIX.Kernel.Event.ID,
+            _ newInterest: POSIX.Kernel.Event.Interest,
+            lent descriptor: borrowing POSIX.Kernel.Descriptor
+        ) throws(Error) {
+            guard var entry = state.registry.remove(forKey: id) else {
+                throw Error.notRegistered
+            }
+            guard entry.isLent else {
+                state.registry.insert(key: id, value: consume entry)
+                throw Error.invalidDescriptor
+            }
+            do throws(Error) {
+                try state.modify(descriptor, id, entry.interest, newInterest, entry.trigger)
             } catch {
                 state.registry.insert(key: id, value: consume entry)
                 throw error
@@ -207,7 +234,10 @@
                 if event.interest == .timer { continue }
                 _ = state.registry.modify(forKey: event.id) { (entry: inout Registration) in
                     guard entry.trigger == .oneShot else { return }
-                    let residual = entry.armedInterest.subtracting(event.interest)
+                    var reported = event.interest
+                    if reported.contains(.read) { reported.insert(.readable) }
+                    if event.flags.contains(.hangup(.read)) { reported.insert(.hangup) }
+                    let residual = entry.armedInterest.subtracting(reported)
                     entry.armedInterest = residual
                     guard !residual.isEmpty else { return }
                     do throws(Error) {

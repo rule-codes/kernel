@@ -6,9 +6,17 @@
 
             public let wakeup: POSIX.Kernel.Wakeup.Channel
 
-            public init(driver: consuming POSIX.Kernel.Event.Driver, wakeup: POSIX.Kernel.Wakeup.Channel) {
+            @_spi(Syscall)
+            public let rawDescriptor: Swift.Int32
+
+            public init(
+                driver: consuming POSIX.Kernel.Event.Driver,
+                wakeup: POSIX.Kernel.Wakeup.Channel,
+                rawDescriptor: Swift.Int32 = -1
+            ) {
                 self.driver = driver
                 self.wakeup = wakeup
+                self.rawDescriptor = rawDescriptor
             }
         }
     }
@@ -24,9 +32,19 @@
 
         public func register(
             lent descriptor: borrowing POSIX.Kernel.Descriptor,
-            interest: POSIX.Kernel.Event.Interest
+            interest: POSIX.Kernel.Event.Interest,
+            trigger: POSIX.Kernel.Event.Trigger = .edge
         ) throws(POSIX.Kernel.Event.Driver.Error) -> POSIX.Kernel.Event.ID {
-            try driver._attach(descriptor, interest)
+            guard trigger != .oneShot else { throw .invalidDescriptor }
+            return try driver._attach(descriptor, interest, trigger)
+        }
+
+        public func modify(
+            id: POSIX.Kernel.Event.ID,
+            interest: POSIX.Kernel.Event.Interest,
+            lent descriptor: borrowing POSIX.Kernel.Descriptor
+        ) throws(POSIX.Kernel.Event.Driver.Error) {
+            try driver._modify(id, interest, lent: descriptor)
         }
 
         public func deregister(
@@ -122,7 +140,7 @@
             ) -> [Darwin.Kernel.Event.Queue.Event] {
                 var events: [Darwin.Kernel.Event.Queue.Event] = []
 
-                if interest.contains(.read) {
+                if interest.contains(.read) || interest.contains(.readable) {
                     events.append(
                         Darwin.Kernel.Event.Queue.Event(
                             id: POSIX.Kernel.Event.ID.descriptor(fd._rawValue).retag(),
@@ -156,6 +174,12 @@
                 }
 
                 return events
+            }
+
+            static func filtered(_ interest: POSIX.Kernel.Event.Interest) -> POSIX.Kernel.Event.Interest {
+                var filtered = interest.subtracting([.readable, .hangup])
+                if interest.contains(.readable) { filtered.insert(.read) }
+                return filtered
             }
         }
 
@@ -230,8 +254,10 @@
                             trigger: POSIX.Kernel.Event.Trigger
                         ) throws(POSIX.Kernel.Event.Driver.Error) in
 
-                        var toRemove = old.subtracting(new).subtracting(.vnode)
-                        var toAdd = new.subtracting(old).subtracting(.vnode)
+                        let oldFilters = filtered(old)
+                        let newFilters = filtered(new)
+                        var toRemove = oldFilters.subtracting(newFilters).subtracting(.vnode)
+                        var toAdd = newFilters.subtracting(oldFilters).subtracting(.vnode)
                         if old.intersection(.vnode) != new.intersection(.vnode) {
                             if new.isDisjoint(with: .vnode) {
                                 toRemove.formUnion(old.intersection(.vnode))
@@ -335,6 +361,9 @@
                                 } else if raw.filter == .write {
                                     flags.insert(.hangup(.write))
                                 }
+                                if raw.filter == .read || raw.filter == .write, raw.fflags != .none {
+                                    flags.insert(.error)
+                                }
                             }
                             if raw.flags.contains(.error) { flags.insert(.error) }
 
@@ -359,7 +388,7 @@
                     )
                 )
 
-                return POSIX.Kernel.Event.Source(driver: driver, wakeup: wakeup)
+                return POSIX.Kernel.Event.Source(driver: driver, wakeup: wakeup, rawDescriptor: state.kq.rawDescriptor)
             }
 
             static func timer(
@@ -413,6 +442,7 @@
 
         import Cardinal
         @_spi(Syscall) import Linux_Kernel
+        @_spi(Syscall) import POSIX_Kernel_Descriptor
         import Dictionary
 
         private typealias RawEvent = Linux.Kernel.Event.Poll.Event
@@ -426,6 +456,8 @@
                 var events = Linux.Kernel.Event.Poll.Events(
                     interest: Linux.Kernel.Event.Interest(interest)
                 )
+                if interest.contains(.readable) { events.insert(.in) }
+                if interest.contains(.hangup) { events.insert(.rdhup) }
                 switch trigger {
                 case .oneShot:
                     events.insert(.et)
@@ -691,7 +723,11 @@
                     )
                 )
 
-                return POSIX.Kernel.Event.Source(driver: driver, wakeup: wakeup)
+                return POSIX.Kernel.Event.Source(
+                    driver: driver,
+                    wakeup: wakeup,
+                    rawDescriptor: state.epoll.descriptor._rawValue
+                )
             }
         }
 

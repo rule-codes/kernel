@@ -160,7 +160,7 @@
                 until deadline: Clock.Continuous.Deadline?
             ) throws(POSIX.Kernel.Event.Driver.Error) -> POSIX.Kernel.Event.Wait.Outcome {
                 let event = Linux.Kernel.Event.Poll.Event(
-                    events: Linux.Kernel.Event.Poll.Events(interest: Linux.Kernel.Event.Interest(interest)),
+                    events: POSIX.Kernel.Event.Source.events(interest, trigger: .level),
                     data: Self.token
                 )
                 do throws(Linux.Kernel.Event.Poll.Error) {

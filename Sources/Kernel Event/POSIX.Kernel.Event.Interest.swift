@@ -19,6 +19,10 @@
         public static let priority = Self(rawValue: 1 << 2)
 
         public static let timer = Self(rawValue: 1 << 8)
+
+        public static let readable = Self(rawValue: 1 << 9)
+
+        public static let hangup = Self(rawValue: 1 << 10)
     }
 
     extension POSIX.Kernel.Event.Interest: CustomStringConvertible {
@@ -40,6 +44,8 @@
             name("write", if: .write)
             name("priority", if: .priority)
             name("timer", if: .timer)
+            name("readable", if: .readable)
+            name("hangup", if: .hangup)
             #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
                 name("change", if: .change)
                 name("attributes", if: .attributes)

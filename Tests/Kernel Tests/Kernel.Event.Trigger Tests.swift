@@ -3,6 +3,8 @@
     import Kernel_Test_Support
     import Testing
 
+    import ISO_9945_C_Library
+
     @_spi(Syscall) @testable import Kernel
     @_spi(Syscall) @testable import Kernel_Event
 
@@ -179,6 +181,63 @@
 
             source.close()
         }
+
+        @Test
+        func `a lent level registration is reported for as long as data is left and can be modified`() throws {
+            let sockets = try POSIX.Kernel.Event.Trigger.Test.Sockets()
+            let source = try POSIX.Kernel.Event.Source.platform()
+
+            let id = try source.register(lent: sockets.near, interest: [], trigger: .level)
+            try source.modify(id: id, interest: .readable, lent: sockets.near)
+            POSIX.Kernel.Event.Test.write(sockets.far)
+            for _ in 0..<3 {
+                let ready = try POSIX.Kernel.Event.Trigger.Test.poll(source, for: id, within: 2000)
+                #expect(ready == .read)
+            }
+
+            try source.modify(id: id, interest: [], lent: sockets.near)
+            let quiet = try POSIX.Kernel.Event.Trigger.Test.poll(source, for: id, within: 50)
+            #expect(quiet == nil)
+
+            #expect(throws: POSIX.Kernel.Event.Driver.Error.invalidDescriptor) {
+                try source.modify(id: id, interest: .read)
+            }
+            try source.deregister(id: id, lent: sockets.near)
+            source.close()
+        }
+
+        @Test
+        func `a lent registration cannot be one shot`() throws {
+            let sockets = try POSIX.Kernel.Event.Trigger.Test.Sockets()
+            let source = try POSIX.Kernel.Event.Source.platform()
+
+            #expect(throws: POSIX.Kernel.Event.Driver.Error.invalidDescriptor) {
+                _ = try source.register(lent: sockets.near, interest: .read, trigger: .oneShot)
+            }
+            source.close()
+        }
+
+        #if os(Linux)
+            @Test(arguments: [POSIX.Kernel.Event.Interest.readable, [.readable, .hangup], .hangup])
+            func `the peer's stop is told only where it is asked for`(
+                interest: POSIX.Kernel.Event.Interest
+            ) throws {
+                let sockets = try POSIX.Kernel.Event.Trigger.Test.Sockets()
+                let source = try POSIX.Kernel.Event.Source.platform()
+                let id = try source.register(lent: sockets.near, interest: interest, trigger: .level)
+                #expect(shutdown(sockets.far._rawValue, Int32(SHUT_WR)) == 0)
+
+                let deadline = Clock.Continuous.Deadline.after(.milliseconds(2000), from: Clock.Continuous.now)
+                var events = [POSIX.Kernel.Event](repeating: .empty, count: 8)
+                let count = try POSIX.Kernel.Event.Test.poll(source, until: deadline, into: &events)
+                #expect(Int(clamping: count) == 1)
+                #expect(events[0].interest.contains(.read) == interest.contains(.readable))
+                #expect(events[0].flags.contains(.hangup(.read)) == interest.contains(.hangup))
+
+                try source.deregister(id: id, lent: sockets.near)
+                source.close()
+            }
+        #endif
     }
 
 #endif
