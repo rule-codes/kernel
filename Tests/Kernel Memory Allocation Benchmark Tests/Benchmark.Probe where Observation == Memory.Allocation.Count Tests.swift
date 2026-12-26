@@ -32,17 +32,19 @@
     }
 
     extension `Benchmark.Probe+Allocations Tests`.Test.Unit {
-        @Test
-        func `each measurement counts the allocation calls of its batch`() throws {
-            let plan = try Benchmark.Plan(warmup: 1, measurements: 3, batch: 4)
-            let idle = try `Benchmark.Probe+Allocations Tests`.calls(plan) { count in count = Cardinal(count.rawValue &+ 1) }
-            let allocating = try `Benchmark.Probe+Allocations Tests`.calls(plan) { count in
-                let pointer = unsafe malloc(16)
-                count = Cardinal(count.rawValue &+ UInt(bitPattern: pointer))
-                unsafe free(pointer)
+        @Test(.timeLimit(.minutes(1)))
+        func `each measurement counts the allocation calls of its batch`() async {
+            await #expect(processExitsWith: .success) {
+                let plan = try Benchmark.Plan(warmup: 1, measurements: 3, batch: 4)
+                let idle = try `Benchmark.Probe+Allocations Tests`.calls(plan) { count in count = Cardinal(count.rawValue &+ 1) }
+                let allocating = try `Benchmark.Probe+Allocations Tests`.calls(plan) { count in
+                    let pointer = unsafe malloc(16)
+                    count = Cardinal(count.rawValue &+ UInt(bitPattern: pointer))
+                    unsafe free(pointer)
+                }
+                #expect(allocating == idle.map { $0 + 4 })
+                #expect(Set(idle).count == 1)
             }
-            #expect(zip(allocating, idle).map { $0 - $1 } == [4, 4, 4])
-            #expect(Set(idle).count == 1)
         }
     }
 #endif
