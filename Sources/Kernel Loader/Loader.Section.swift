@@ -12,7 +12,7 @@
         @inlinable
         public static func all(_ name: Name) -> some Swift.Sequence<Bounds> {
             #if canImport(Darwin)
-                return unsafe Array(Darwin.Loader.Section.all(name))
+                return unsafe Array(Apple.Darwin.Loader.Section.all(name))
             #elseif os(Linux) || os(FreeBSD) || os(OpenBSD) || os(Android)
                 return Linux.Loader.Section.all(name)
             #else
