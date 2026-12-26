@@ -503,6 +503,7 @@ let package = Package(
                 .target(name: "Kernel"),
                 .product(name: "Error", package: "error", condition: .when(traits: ["Terminal"])),
                 .product(name: "Terminal", package: "terminal", condition: .when(traits: ["Terminal"])),
+                .product(name: "Terminal Error", package: "terminal", condition: .when(traits: ["Terminal"])),
                 .product(
                     name: "POSIX Kernel Terminal",
                     package: "posix",
