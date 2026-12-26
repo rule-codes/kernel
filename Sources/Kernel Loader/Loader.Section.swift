@@ -2,9 +2,8 @@
     public import Loader
 
     #if canImport(Darwin)
-        public import Darwin_Kernel
+        public import Apple_Darwin_Loader
     #elseif os(Linux) || os(FreeBSD) || os(OpenBSD) || os(Android)
-        public import Linux_Kernel
         public import Linux_Kernel_Loader
     #endif
 

@@ -190,7 +190,7 @@ let package = Package(
             traits: ["Kernel", "System", "Clock", "File", "IO", "MemoryMap", "StandardLibraryExtensions"]
         ),
         .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
-        .package(url: "https://github.com/rule-codes/apple-darwin", branch: "main"),
+        .package(url: "https://github.com/rule-codes/apple-darwin", branch: "main", traits: [.trait(name: "Loader", condition: .when(traits: ["Loader"]))]),
         .package(url: "https://github.com/rule-codes/difference", branch: "main"),
         .package(url: "https://github.com/rule-codes/benchmark", branch: "main"),
     ],
@@ -624,11 +624,10 @@ let package = Package(
                     condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux], traits: ["Loader"])
                 ),
                 .product(
-                    name: "Darwin Kernel",
-                    package: "darwin",
+                    name: "Apple Darwin Loader",
+                    package: "apple-darwin",
                     condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS], traits: ["Loader"])
                 ),
-                .product(name: "Linux Kernel", package: "linux-kernel", condition: .when(platforms: [.linux], traits: ["Loader"])),
                 .product(name: "Linux Kernel Loader", package: "linux-kernel", condition: .when(platforms: [.linux], traits: ["Loader"])),
             ]
         ),

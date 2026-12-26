@@ -1,13 +1,13 @@
 #if Loader
     @_exported public import Loader
 
-    #if canImport(Darwin)
-        @_exported public import Darwin_Kernel
-    #elseif os(Linux) || os(FreeBSD) || os(OpenBSD) || os(Android)
+    #if canImport(Darwin) || os(Linux) || os(FreeBSD) || os(OpenBSD) || os(Android)
         @_exported public import POSIX_Loader
-        @_exported public import Linux_Kernel
-        @_exported public import Linux_Kernel_Loader
-    #elseif os(Windows)
+    #endif
 
+    #if canImport(Darwin)
+        @_exported public import Apple_Darwin_Loader
+    #elseif os(Linux) || os(FreeBSD) || os(OpenBSD) || os(Android)
+        @_exported public import Linux_Kernel_Loader
     #endif
 #endif
