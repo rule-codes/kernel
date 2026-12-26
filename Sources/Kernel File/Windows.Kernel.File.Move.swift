@@ -1,4 +1,5 @@
 #if os(Windows)
+    public import String
 
     extension Windows.Kernel.File.Move {
 
