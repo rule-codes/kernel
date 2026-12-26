@@ -1,7 +1,9 @@
 #if Loader
     #if os(Windows)
 
-        import Loader
+        public import Loader
+        public import Microsoft_Windows_32_Loader
+
         extension Loader.Symbol {
 
             @inlinable
@@ -10,9 +12,7 @@
                 name: UnsafePointer<CChar>,
                 in scope: Scope
             ) throws(Loader.Error) -> UnsafeRawPointer {
-                throw .symbol(
-                    Loader.Message(ascii: "Loader.Symbol.lookup is not supported on Windows")
-                )
+                try unsafe Microsoft.Windows32.Loader.Symbol.lookup(name: Swift.String(cString: name), in: scope)
             }
         }
     #endif

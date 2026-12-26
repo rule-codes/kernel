@@ -64,7 +64,7 @@ let package = Package(
         .trait(name: "Terminal", description: "Kernel Terminal and the dependencies only it needs"),
         .trait(name: "Dependency", description: "Kernel Dependency: the key `date` of the dependency values, which reads the system's clock"),
         .trait(name: "RFC9562", description: "Kernel UUID: version 4 and version 7 UUIDs filled from the system's random source"),
-        .trait(name: "Loader", description: "Kernel Loader: dynamic libraries, symbols and metadata sections on Darwin and Linux"),
+        .trait(name: "Loader", description: "Kernel Loader: dynamic libraries, symbols and metadata sections on Darwin and Linux, and symbols on Windows"),
         .trait(
             name: "Benchmark",
             description: "Kernel Memory Allocation Benchmark and Kernel Memory Object Benchmark: benchmark probes of allocation calls and of retains, releases and object allocations, over Benchmark"
@@ -187,7 +187,10 @@ let package = Package(
         .package(
             url: "https://github.com/rule-codes/microsoft-windows-32",
             branch: "main",
-            traits: ["Kernel", "System", "Clock", "File", "IO", "MemoryMap", "StandardLibraryExtensions"]
+            traits: [
+                "Kernel", "System", "Clock", "File", "IO", "MemoryMap", "StandardLibraryExtensions",
+                .trait(name: "Loader", condition: .when(traits: ["Loader"])),
+            ]
         ),
         .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
         .package(url: "https://github.com/rule-codes/apple-darwin", branch: "main", traits: [.trait(name: "Loader", condition: .when(traits: ["Loader"]))]),
@@ -629,6 +632,11 @@ let package = Package(
                     condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS], traits: ["Loader"])
                 ),
                 .product(name: "Linux Kernel Loader", package: "linux-kernel", condition: .when(platforms: [.linux], traits: ["Loader"])),
+                .product(
+                    name: "Microsoft Windows 32 Loader",
+                    package: "microsoft-windows-32",
+                    condition: .when(platforms: [.windows], traits: ["Loader"])
+                ),
             ]
         ),
         .testTarget(
