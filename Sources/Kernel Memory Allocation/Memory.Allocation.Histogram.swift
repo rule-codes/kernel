@@ -12,8 +12,8 @@ extension Memory.Allocation {
             }
             let low = Int128(min)
             let span = Int128(max) &- low &+ 1
-            let total = Swift.min(Int128(Int(clamping: bucketCount)), span)
-            let size = span / total
+            let total = Swift.max(1, Swift.min(Int128(Int(clamping: bucketCount)), span))
+            let size = Swift.max(1, span / total)
             var result: [Bucket] = []
             result.reserveCapacity(Int(clamping: total))
             var start = low
@@ -24,7 +24,7 @@ extension Memory.Allocation {
             }
             for value in values {
                 let position = (Int128(value) &- low) / size
-                result[Int(clamping: Swift.min(position, total &- 1))].count += 1
+                result[Int(clamping: Swift.min(position, total &- 1))].count &+= 1
             }
             self.buckets = result
         }

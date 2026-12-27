@@ -26,15 +26,19 @@
 
     extension Loader {
 
+        private static func word(at address: UnsafeRawPointer) -> UInt32 {
+            unsafe address.loadUnaligned(as: UInt32.self)
+        }
+
         private static func relative(_ field: UnsafeRawPointer, mask: Int32 = 0) -> UnsafeRawPointer? {
-            let offset = unsafe field.loadUnaligned(as: Int32.self) & ~mask
+            let offset = unsafe Int32(bitPattern: word(at: field)) & ~mask
             guard offset != 0 else { return nil }
             return unsafe field + Int(offset)
         }
 
         private static func descriptor(record: UnsafeRawPointer) -> UnsafeRawPointer? {
             guard let target = unsafe relative(record, mask: 3) else { return nil }
-            switch unsafe record.loadUnaligned(as: Int32.self) & 3 {
+            switch unsafe word(at: record) & 3 {
             case 0: return unsafe target
             case 1: return unsafe swt_loadTypeDescriptor(indirectSlot: target)
             default: return nil
@@ -44,7 +48,7 @@
         private static func type(record: UnsafeRawPointer, nameContaining needle: [UInt8]) -> Any.Type? {
             guard let descriptor = unsafe descriptor(record: record) else { return nil }
 
-            let flags = unsafe descriptor.loadUnaligned(as: UInt32.self)
+            let flags = unsafe word(at: descriptor)
             guard flags & 0x80 == 0 else { return nil }
 
             guard let name = unsafe relative(descriptor + 8),
@@ -53,7 +57,7 @@
 
             let field = unsafe descriptor + 12
             #if arch(wasm32)
-                let raw = UInt(unsafe field.loadUnaligned(as: UInt32.self))
+                let raw = UInt(unsafe word(at: field))
                 guard let access = unsafe UnsafeRawPointer(bitPattern: raw) else { return nil }
             #else
                 guard let access = unsafe relative(field) else { return nil }

@@ -212,7 +212,7 @@
                     }
                     throw .left(Self.Error(from: error, operation: .write))
                 }
-                if n == 0 {
+                if n <= 0 {
 
                     throw .left(
                         Self.Error(

@@ -729,6 +729,29 @@ extension Memory.Map.Test.`Edge Case` {
         }
     }
 
+    @Test
+    func `a map whose length no buffer can have hands out no bytes`() throws {
+        let region = try Memory.Map.Anonymous.map(length: 4096)
+        let map = Memory.Map(
+            region: region,
+            offset: 0,
+            length: Memory.Address.Count(UInt.max),
+            access: [.read, .write],
+            sharing: .private,
+            safety: .unchecked,
+            lockToken: nil,
+            unmap: { region in
+                #if os(Windows)
+                    do { try Memory.Map.Anonymous.unmap(addr: region.base, length: region.length) } catch {}
+                #else
+                    do { try Memory.Map.unmap(region) } catch {}
+                #endif
+            }
+        )
+        #expect(unsafe map.withUnsafeBytes { $0.count } == 0)
+        #expect(unsafe map.withUnsafeMutableBytes { $0.count } == 0)
+    }
+
     @Test(arguments: [0, -1, Int64.min, Int64.max] as [Int64])
     func `a length no mapping can have is refused`(_ length: Int64) {
         #expect(throws: Self.refused) { _ = try Memory.Map.anonymous(length: Kernel.File.Size(length)) }

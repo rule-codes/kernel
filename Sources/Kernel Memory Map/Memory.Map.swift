@@ -442,10 +442,10 @@ extension Memory.Map {
     public func withUnsafeBytes<T, E: Swift.Error>(
         _ body: (UnsafeRawBufferPointer) throws(E) -> T
     ) throws(E) -> T {
-        guard let base = unsafe baseAddress else {
+        guard let base = unsafe baseAddress, let count = Int(exactly: UInt(_length.underlying)) else {
             return try unsafe body(UnsafeRawBufferPointer(start: nil, count: 0))
         }
-        return try unsafe body(UnsafeRawBufferPointer(start: base, count: Int(bitPattern: _length.underlying)))
+        return try unsafe body(UnsafeRawBufferPointer(start: base, count: count))
     }
 
     @unsafe
@@ -453,10 +453,10 @@ extension Memory.Map {
         _ body: (UnsafeMutableRawBufferPointer) throws(E) -> T
     ) throws(E) -> T {
         precondition(access.allows.write, "Mapping does not allow writes")
-        guard let base = unsafe _mutableBaseAddress else {
+        guard let base = unsafe _mutableBaseAddress, let count = Int(exactly: UInt(_length.underlying)) else {
             return try unsafe body(UnsafeMutableRawBufferPointer(start: nil, count: 0))
         }
-        return try unsafe body(UnsafeMutableRawBufferPointer(start: base, count: Int(bitPattern: _length.underlying)))
+        return try unsafe body(UnsafeMutableRawBufferPointer(start: base, count: count))
     }
 }
 

@@ -280,7 +280,7 @@
                     case .failure(let error):
                         throw .platform(code: error.code, operation: .copy)
                     }
-                    if count == 0 {
+                    if count <= 0 {
                         return
                     }
                     let written = buffer.withUnsafeBytes { bytes in
