@@ -546,7 +546,7 @@
                 }
 
                 do throws(Linux.Kernel.Event.Poll.Error) {
-                    _ = try epoll.wakeup(eventfd: waker.descriptor)
+                    try epoll.add(fd: waker.descriptor.descriptor, event: .init(events: [.in, .et]))
                 } catch {
                     throw POSIX.Kernel.Event.Driver.Error(error)
                 }
