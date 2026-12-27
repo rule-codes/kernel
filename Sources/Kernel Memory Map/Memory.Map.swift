@@ -167,9 +167,13 @@ extension Memory.Map {
 
             let requestedOffset = range.offset
             let alignedOffset = Self.allocationAligned(requestedOffset)
-            let delta = Kernel.File.Size(requestedOffset - alignedOffset)
+            guard let delta = Kernel.File.Size(requestedOffset - alignedOffset) else {
+                throw .size
+            }
             let totalLength = userLen + delta
-            let mappingLen = try totalLength.alignedUp(to: Memory.Map.Page.alignment)
+            guard let mappingLen = try totalLength.alignedUp(to: Memory.Map.Page.alignment) else {
+                throw .size
+            }
 
             let mappingLenCount = Memory.Address.Count(UInt(mappingLen.underlying))
 
