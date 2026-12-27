@@ -72,7 +72,6 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `POSIX.Kernel.Folder` (enum)
 - `POSIX.Kernel.Descriptor` (typealias)
 - `POSIX.Kernel.Socket.Descriptor` (typealias)
-- `Random.System` (struct)
 
 ### Kernel_Completion
 

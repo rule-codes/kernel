@@ -180,7 +180,6 @@ let package = Package(
             branch: "main",
             traits: [
                 "Socket",
-                "Random",
                 .trait(name: "Glob", condition: .when(traits: ["Glob"])),
             ]
         ),
@@ -586,7 +585,6 @@ let package = Package(
                 .target(name: "Kernel Completion"),
                 .target(name: "Kernel Test Support"),
                 .product(name: "Tagged", package: "tagged"),
-                .product(name: "Standard Library Extensions", package: "standard-library-extensions"),
                 .product(name: "CPU", package: "cpu"),
                 .product(name: "Ordinal", package: "ordinal"),
                 .product(name: "Memory", package: "memory"),

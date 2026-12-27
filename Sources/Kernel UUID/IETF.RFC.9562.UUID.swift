@@ -1,22 +1,24 @@
 #if RFC9562
     public import IETF_RFC_9562
-    public import Random
+    internal import Random
 
     extension IETF.RFC.`9562`.UUID {
 
-        public static func v4() throws(Random.Error) -> Self {
-            try unsafe v4(fillRandom: { (buffer: UnsafeMutableRawBufferPointer) throws(Random.Error) in
+        public static func v4() -> Self {
+            unsafe v4(fillRandom: { (buffer: UnsafeMutableRawBufferPointer) in
                 var bytes = unsafe buffer.mutableBytes
-                try Random.fill(&bytes)
+                var source = Random.System()
+                source.fill(&bytes)
             })
         }
 
-        public static func v7(at timestamp: IETF.RFC.`9562`.Timestamp) throws(Random.Error) -> Self {
-            try unsafe v7(
+        public static func v7(at timestamp: IETF.RFC.`9562`.Timestamp) -> Self {
+            unsafe v7(
                 timestamp: timestamp,
-                fillRandom: { (buffer: UnsafeMutableRawBufferPointer) throws(Random.Error) in
+                fillRandom: { (buffer: UnsafeMutableRawBufferPointer) in
                     var bytes = unsafe buffer.mutableBytes
-                    try Random.fill(&bytes)
+                    var source = Random.System()
+                    source.fill(&bytes)
                 }
             )
         }

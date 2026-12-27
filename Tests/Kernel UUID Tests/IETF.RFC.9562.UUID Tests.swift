@@ -13,22 +13,22 @@
     extension IETF.RFC.`9562`.UUID.Test.Unit {
         @Test
         func `v4() returns a UUID with version 4 bits set`() throws {
-            let uuid = try IETF.RFC.`9562`.UUID.v4()
+            let uuid = IETF.RFC.`9562`.UUID.v4()
 
             #expect((uuid.bytes.6 & 0xF0) == 0x40)
         }
 
         @Test
         func `v4() returns a UUID with RFC 4122 variant bits set`() throws {
-            let uuid = try IETF.RFC.`9562`.UUID.v4()
+            let uuid = IETF.RFC.`9562`.UUID.v4()
 
             #expect((uuid.bytes.8 & 0xC0) == 0x80)
         }
 
         @Test
         func `v4() returns different UUIDs on successive calls`() throws {
-            let first = try IETF.RFC.`9562`.UUID.v4()
-            let second = try IETF.RFC.`9562`.UUID.v4()
+            let first = IETF.RFC.`9562`.UUID.v4()
+            let second = IETF.RFC.`9562`.UUID.v4()
 
             #expect(first != second)
         }
@@ -50,8 +50,8 @@
         @Test
         func `v7(at:) returns different UUIDs for one time`() throws {
             let timestamp = try IETF.RFC.`9562`.Timestamp(unixMilliseconds: 0)
-            let first = try IETF.RFC.`9562`.UUID.v7(at: timestamp)
-            let second = try IETF.RFC.`9562`.UUID.v7(at: timestamp)
+            let first = IETF.RFC.`9562`.UUID.v7(at: timestamp)
+            let second = IETF.RFC.`9562`.UUID.v7(at: timestamp)
             #expect(first != second)
         }
 
@@ -97,7 +97,7 @@
 
         @Test
         func `v4() and v7() produce distinguishable versions`() throws {
-            let four = try IETF.RFC.`9562`.UUID.v4()
+            let four = IETF.RFC.`9562`.UUID.v4()
             let seven = try IETF.RFC.`9562`.UUID.v7(at: IETF.RFC.`9562`.Timestamp(unixMilliseconds: 0))
             #expect((four.bytes.6 & 0xF0) != (seven.bytes.6 & 0xF0))
         }
