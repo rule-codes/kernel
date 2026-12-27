@@ -10,16 +10,20 @@
             var result: [Any.Type] = []
 
             for bounds in Self.Section.all(.swift.types) {
-                unsafe result.append(contentsOf: types(in: bounds.buffer, nameContaining: needle))
+                unsafe append(typesIn: bounds.buffer, nameContaining: needle, to: &result)
             }
 
             return result
         }
 
-        static func types(in records: UnsafeRawBufferPointer, nameContaining needle: [UInt8]) -> [Any.Type] {
-            guard let baseAddress = records.baseAddress else { return [] }
-            return (0..<(records.count / 4)).compactMap { index in
-                unsafe Self.type(record: baseAddress + index * 4, nameContaining: needle)
+        static func append(
+            typesIn records: UnsafeRawBufferPointer,
+            nameContaining needle: [UInt8],
+            to result: inout [Any.Type]
+        ) {
+            guard let baseAddress = records.baseAddress else { return }
+            for index in 0..<(records.count / 4) {
+                if let type = unsafe type(record: baseAddress + index * 4, nameContaining: needle) { result.append(type) }
             }
         }
     }

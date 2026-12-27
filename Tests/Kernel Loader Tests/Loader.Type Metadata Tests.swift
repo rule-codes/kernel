@@ -43,7 +43,13 @@
             for (index, word) in words { memory[index] = word }
             return memory.withUnsafeMutableBytes { bytes in
                 unsafe bytes[32..<37].copyBytes(from: Array("Probe".utf8))
-                return unsafe Loader.types(in: UnsafeRawBufferPointer(rebasing: bytes[..<4]), nameContaining: Array(name.utf8)).count
+                var types: [Any.Type] = []
+                unsafe Loader.append(
+                    typesIn: UnsafeRawBufferPointer(rebasing: bytes[..<4]),
+                    nameContaining: Array(name.utf8),
+                    to: &types
+                )
+                return types.count
             }
         }
 
@@ -76,7 +82,9 @@
         }
 
         @Test func `a section without memory holds no types`() {
-            #expect(unsafe Loader.types(in: UnsafeRawBufferPointer(start: nil, count: 0), nameContaining: []).isEmpty)
+            var types: [Any.Type] = []
+            unsafe Loader.append(typesIn: UnsafeRawBufferPointer(start: nil, count: 0), nameContaining: [], to: &types)
+            #expect(types.isEmpty)
         }
     }
 #endif
