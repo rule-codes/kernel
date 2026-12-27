@@ -40,6 +40,27 @@ extension Memory.Test.`Edge Case` {
         #expect(one.buckets.map(\.count) == [4])
     }
 
+    @Test(arguments: [Int.max, Int.max - 1, 1_000, 7, 1, 0])
+    func `histogram buckets touch, are equally wide but the last, and count what lies in them`(_ bound: Int) {
+        let span = Int128(bound) * 2 + 2
+        let spread = (1...200).map { Int(Int128(UInt($0) &* 0x9E37_79B9_7F4A_7C15) % span - Int128(bound) - 1) }
+        let values = spread + [-bound - 1, bound]
+        for wanted in [1, 2, 3, 10, 64] {
+            let buckets = Memory.Allocation.Histogram(values: values, buckets: Cardinal(UInt(wanted))).buckets
+            let total = Swift.min(Int128(wanted), span)
+            #expect(Int128(buckets.count) == total)
+            #expect(buckets.first?.range.lowerBound == -bound - 1)
+            #expect(buckets.last?.range.upperBound == bound)
+            for (bucket, following) in zip(buckets, buckets.dropFirst()) {
+                #expect(Int128(bucket.range.upperBound) - Int128(bucket.range.lowerBound) + 1 == span / total)
+                #expect(following.range.lowerBound == bucket.range.upperBound + 1)
+            }
+            for bucket in buckets {
+                #expect(bucket.count == values.count { bucket.range.contains($0) })
+            }
+        }
+    }
+
     @Test func `histogram of no values or no buckets is empty`() {
         #expect(Memory.Allocation.Histogram(values: [], buckets: 3 as Cardinal).buckets.isEmpty)
         #expect(Memory.Allocation.Histogram(values: [1], buckets: .zero).buckets.isEmpty)

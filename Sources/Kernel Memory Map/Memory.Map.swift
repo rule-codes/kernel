@@ -405,28 +405,17 @@ extension Memory.Map {
     @inlinable
     public subscript(index: Index) -> Byte {
         get throws(Memory.Error) {
-            guard index < endIndex, let base = unsafe baseAddress else { throw refusal(of: index) }
+            guard index < endIndex else { throw .map(.invalid(.offset)) }
+            guard let base = unsafe baseAddress else { throw .unmapped }
             return Byte(unsafe base.load(fromByteOffset: Int(bitPattern: index.underlying), as: UInt8.self))
         }
     }
 
     @inlinable
     public func store(_ byte: Byte, at index: Index) throws(Memory.Error) {
-        guard stored(byte, at: index) else { throw refusal(of: index, storing: true) }
-    }
-
-    @usableFromInline
-    func stored(_ byte: Byte, at index: Index) -> Bool {
-        guard index < endIndex, let base = unsafe _mutableBaseAddress else { return false }
+        guard let base = unsafe _mutableBaseAddress else { throw isWritable ? .unmapped : .access }
+        guard index < endIndex else { throw .map(.invalid(.offset)) }
         unsafe base.storeBytes(of: byte.underlying, toByteOffset: Int(bitPattern: index.underlying), as: UInt8.self)
-        return true
-    }
-
-    @usableFromInline
-    @inline(never)
-    func refusal(of index: Index, storing: Bool = false) -> Memory.Error {
-        guard !storing || access.allows.write else { return .access }
-        return index < endIndex ? .unmapped : .map(.invalid(.offset))
     }
 
     @unsafe
@@ -523,7 +512,11 @@ extension Memory.Map {
         return unsafe base + Int(bitPattern: offset.underlying)
     }
 
+    @usableFromInline
+    var isWritable: Bool { access.allows.write }
+
     @unsafe
+    @usableFromInline
     var _mutableBaseAddress: UnsafeMutableRawPointer? {
         guard access.allows.write, let base = unsafe mappingBaseAddress?.pointer else { return nil }
         // SAFETY: mmap returns a raw pointer (FFI); the offset is the distance from the aligned start to the
