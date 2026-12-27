@@ -203,7 +203,7 @@
     extension UringState {
 
         private func hasRoom(for count: UInt32) -> Bool {
-            let used = UInt64(unsubmitted) + UInt64(UInt32(uring.pending))
+            let used = UInt64(unsubmitted) + UInt64(UInt(uring.pending))
             return used + UInt64(count) + UInt64(Reserved.slots) <= UInt64(sqCapacity)
         }
 
@@ -599,7 +599,7 @@
         private func publish() -> UInt32 {
             release()
             let flushed = uring.flush()
-            unsubmitted &+= UInt32(flushed)
+            unsubmitted &+= UInt32(clamping: UInt(flushed))
             let submissions = queued
             queued = 0
             return submissions
@@ -613,7 +613,7 @@
                     minComplete: waiting ? .init(_unchecked: Cardinal.one) : .zero,
                     flags: waiting ? .getEvents : []
                 )
-                let taken = UInt32(submitted)
+                let taken = UInt32(clamping: UInt(submitted))
                 unsubmitted = unsubmitted > taken ? unsubmitted - taken : 0
                 if unsubmitted == 0 { linkTimesUsed = 0 }
             } catch {
@@ -801,7 +801,7 @@
             let state = UringState(
                 uring: consume ring,
                 cqCapacity: params.cqEntries,
-                sqCapacity: UInt32(params.sqEntries),
+                sqCapacity: UInt32(clamping: UInt(params.sqEntries)),
                 wakeupSource: wakeupSource
             )
 
