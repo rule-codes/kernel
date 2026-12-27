@@ -10,7 +10,11 @@ extension Memory.Map.Page {
     @inlinable
     public static var alignment: Memory.Alignment {
         get throws(Memory.Error) {
-            Memory.Page.size.alignment
+            do throws(Memory.Alignment.Error) {
+                return try Memory.Page.size.alignment
+            } catch {
+                throw .map(.invalid(.alignment))
+            }
         }
     }
 }

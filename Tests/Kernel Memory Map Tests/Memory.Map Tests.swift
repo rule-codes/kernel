@@ -560,7 +560,7 @@ extension Memory.Map.Test.`Edge Case` {
             let content = Swift.String(repeating: "X", count: 131072)
             let tempFile = try Kernel.File.Test.temporary(content: content)
 
-            let offsetBytes: Int = Memory.Allocation.granularity.underlying.magnitude()
+            let offsetBytes: Int = try Memory.Allocation.granularity.underlying.magnitude()
             let map = try Memory.Map(
                 fileDescriptor: tempFile.descriptor,
                 range: .bytes(offset: Kernel.File.Offset(offsetBytes), length: 4096),

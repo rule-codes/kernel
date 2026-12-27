@@ -11,8 +11,9 @@ extension Memory.Map.Page.Lock {
         address: Memory.Address,
         size: Memory.Address.Count
     ) throws(Memory.Error) {
+        guard let pointer = unsafe address.pointer else { throw .unmapped }
         do throws(Memory.Lock.Error) {
-            try unsafe Memory.Lock.lock(address: address.pointer, length: size)
+            try unsafe Memory.Lock.lock(address: pointer, length: size)
         } catch {
             throw Memory.Error(from: error)
         }
@@ -22,8 +23,9 @@ extension Memory.Map.Page.Lock {
         address: Memory.Address,
         size: Memory.Address.Count
     ) throws(Memory.Error) {
+        guard let pointer = unsafe address.pointer else { throw .unmapped }
         do throws(Memory.Lock.Error) {
-            try unsafe Memory.Lock.unlock(address: address.pointer, length: size)
+            try unsafe Memory.Lock.unlock(address: pointer, length: size)
         } catch {
             throw Memory.Error(from: error)
         }

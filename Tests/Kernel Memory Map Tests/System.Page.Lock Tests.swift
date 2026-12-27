@@ -13,6 +13,13 @@ extension Memory.Map.Page.Lock {
 
 extension Memory.Map.Page.Lock.Test.Unit {
 
+    @Test
+    func `the null address is no mapping to lock or unlock`() {
+        let null = Memory.Address(_unchecked: Ordinal(0))
+        #expect(throws: Memory.Error.unmapped) { try Memory.Map.Page.Lock.lock(address: null, size: 1) }
+        #expect(throws: Memory.Error.unmapped) { try Memory.Map.Page.Lock.unlock(address: null, size: 1) }
+    }
+
     #if os(macOS) || os(Linux)
         @Test
         func `lock and unlock memory map`() throws {

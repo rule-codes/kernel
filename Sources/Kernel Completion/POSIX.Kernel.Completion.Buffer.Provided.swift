@@ -32,7 +32,7 @@
             borrowing get {
                 // SAFETY: the kernel chose `index` from this supply, so the buffer lies inside the supply's memory,
                 // which the ring keeps alive while this value holds it.
-                let start = unsafe UnsafeRawPointer(ring.base)
+                let start = unsafe UnsafeRawPointer(unchecked: ring.base)
                     .advanced(by: Int(index.underlying) * Int(ring.length))
                     .assumingMemoryBound(to: Byte.self)
                 let span = unsafe Swift.Span<Byte>(_unsafeStart: start, count: Int(length))

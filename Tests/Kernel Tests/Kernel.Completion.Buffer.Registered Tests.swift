@@ -61,8 +61,8 @@
                 let first = try buffers.allocate()
                 let second = try buffers.allocate()
                 #expect(first != second)
-                #expect(page.alignment.isAligned(UInt(bitPattern: unsafe buffers.pointer(at: first))))
-                #expect(page.alignment.isAligned(UInt(bitPattern: unsafe buffers.pointer(at: second))))
+                #expect(try page.alignment.isAligned(UInt(bitPattern: unsafe buffers.pointer(at: first))))
+                #expect(try page.alignment.isAligned(UInt(bitPattern: unsafe buffers.pointer(at: second))))
                 let count = try buffers.span(at: first).count
                 #expect(count == Int(bitPattern: buffers.size))
 

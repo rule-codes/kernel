@@ -87,7 +87,12 @@
             slots count: Memory.Pool.Count,
             size: Memory.Address.Count
         ) throws(Error) -> Buffer.Registered {
-            let page = Memory.Page.size.alignment
+            let page: Memory.Alignment
+            do throws(Memory.Alignment.Error) {
+                page = try Memory.Page.size.alignment
+            } catch {
+                throw .platform(.EINVAL)
+            }
             guard Int(bitPattern: size) >= 0, Int(bitPattern: count) >= 0 else {
                 throw .platform(.EINVAL)
             }

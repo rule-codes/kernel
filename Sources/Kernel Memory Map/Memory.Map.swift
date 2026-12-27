@@ -546,8 +546,8 @@ extension Memory.Map {
     var mappingBaseAddress: Memory.Address? { _region?.base }
 
     private static func allocationAligned(_ offset: Kernel.File.Offset) -> Kernel.File.Offset {
-        let magnitude: Int64 = Memory.Allocation.alignment.magnitude()
-        return Kernel.File.Offset(offset.underlying & ~(magnitude - 1))
+        let mask: Int64 = Memory.Allocation.alignment.mask()
+        return Kernel.File.Offset(offset.underlying & ~mask)
     }
 
     @unsafe
@@ -555,7 +555,7 @@ extension Memory.Map {
         guard let base = mappingBaseAddress else { return nil }
         // SAFETY: mmap returns a raw pointer (FFI); the offset is the distance from the aligned start to the
         // requested start, which lies inside the mapping.
-        return unsafe base.pointer.advanced(by: Int(bitPattern: _offset.underlying))
+        return unsafe UnsafeRawPointer(unchecked: base).advanced(by: Int(bitPattern: _offset.underlying))
     }
 
     @unsafe
@@ -563,7 +563,7 @@ extension Memory.Map {
         guard access.allows.write, let base = mappingBaseAddress else { return nil }
         // SAFETY: mmap returns a raw pointer (FFI); the offset is the distance from the aligned start to the
         // requested start, which lies inside the mapping.
-        return unsafe UnsafeMutableRawPointer(base).advanced(by: Int(bitPattern: _offset.underlying))
+        return unsafe UnsafeMutableRawPointer(unchecked: base).advanced(by: Int(bitPattern: _offset.underlying))
     }
 
     public var endIndex: Index {
