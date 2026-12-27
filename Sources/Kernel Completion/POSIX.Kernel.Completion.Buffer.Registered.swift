@@ -60,7 +60,8 @@
 
         @inlinable
         @_lifetime(borrow self)
-        public borrowing func span(at slot: Slot) -> Swift.Span<Byte> {
+        public borrowing func span(at slot: Slot) throws(POSIX.Kernel.Completion.Error) -> Swift.Span<Byte> {
+            guard slot < capacity else { throw .invalidSlot }
             let span = unsafe Swift.Span<Byte>(
                 _unsafeStart: pool.pointer(at: slot).assumingMemoryBound(to: Byte.self),
                 count: Int(bitPattern: size)
@@ -70,7 +71,8 @@
 
         @inlinable
         @_lifetime(&self)
-        public mutating func mutableSpan(at slot: Slot) -> Span<Byte>.Mutable {
+        public mutating func mutableSpan(at slot: Slot) throws(POSIX.Kernel.Completion.Error) -> Span<Byte>.Mutable {
+            guard slot < capacity else { throw .invalidSlot }
             let span = unsafe Span<Byte>.Mutable(
                 _unsafeStart: pool.pointer(at: slot).assumingMemoryBound(to: Byte.self),
                 count: Int(bitPattern: size)
@@ -86,6 +88,9 @@
             size: Memory.Address.Count
         ) throws(Error) -> Buffer.Registered {
             let page = Memory.Page.size.alignment
+            guard Int(bitPattern: size) >= 0, Int(bitPattern: count) >= 0 else {
+                throw .platform(.EINVAL)
+            }
             let stride = page.align(up: UInt(bitPattern: Int(bitPattern: size)))
             let (bytes, overflow) = stride.multipliedReportingOverflow(by: UInt(bitPattern: Int(bitPattern: count)))
             guard !overflow, bytes > 0, bytes <= UInt(Int.max) else {

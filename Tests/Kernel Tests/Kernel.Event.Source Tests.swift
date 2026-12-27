@@ -32,6 +32,14 @@ import Testing
             _ = source
         }
 
+        @Test(.timeLimit(.minutes(1))) func `kqueue factory refuses a maximum the system call cannot take`() {
+            for maximum in [UInt(Int32.max) + 1, .max] {
+                #expect(throws: Kernel.Event.Driver.Error.platform(.EINVAL)) {
+                    _ = try Kernel.Event.Source.kqueue(maximum: Kernel.Event.Count(maximum))
+                }
+            }
+        }
+
         @Test(.timeLimit(.minutes(1))) func `kqueue factory accepts a custom maximum`() throws {
             let source = try Kernel.Event.Source.kqueue(maximum: Kernel.Event.Count(UInt(clamping: 64)))
             _ = source
@@ -148,6 +156,14 @@ import Testing
         @Test(.timeLimit(.minutes(1))) func `epoll factory creates valid source`() throws {
             let source = try Kernel.Event.Source.epoll()
             _ = source
+        }
+
+        @Test(.timeLimit(.minutes(1))) func `epoll factory refuses a maximum the system call cannot take`() {
+            for maximum in [UInt(Int32.max) + 1, .max] {
+                #expect(throws: Kernel.Event.Driver.Error.platform(.EINVAL)) {
+                    _ = try Kernel.Event.Source.epoll(maximum: Kernel.Event.Count(maximum))
+                }
+            }
         }
 
         @Test(.timeLimit(.minutes(1))) func `epoll factory accepts a custom maximum`() throws {

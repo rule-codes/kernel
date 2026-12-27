@@ -23,7 +23,7 @@
 
         public var failure: Error::Error? {
             guard !isSuccess else { return nil }
-            return Error::Error(code: .posix(-rawValue))
+            return Error::Error(code: .posix(0 &- rawValue))
         }
     }
 #endif

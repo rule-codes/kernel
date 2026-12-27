@@ -546,6 +546,7 @@ let package = Package(
         .target(
             name: "Kernel Test Support",
             dependencies: [
+                .product(name: "ISO 9945 C Library", package: "iso-9945", condition: .when(platforms: [.linux])),
                 .target(name: "Kernel"),
                 .target(name: "Kernel Event"),
                 .target(name: "Kernel File"),

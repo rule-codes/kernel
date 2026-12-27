@@ -118,6 +118,76 @@
                 completion.close()
             }
 
+            @Test func `a token of the driver's own range is refused`() throws {
+                let completion = try POSIX.Kernel.Completion.iouring()
+                #expect(throws: POSIX.Kernel.Completion.Error.platform(.EINVAL)) {
+                    try completion.submit(.init(opcode: .noOperation, token: .init(1 << 63)))
+                }
+                try completion.submit(.init(opcode: .noOperation, token: .init(1 << 63 - 1)))
+                let flushed = try completion.flush()
+                #expect(flushed == 1)
+                completion.close()
+            }
+
+            @Test func `a length the ring cannot hold is refused and queues nothing`() throws {
+                let completion = try POSIX.Kernel.Completion.iouring()
+                let length = Memory.Address.Count(UInt(UInt32.max) + 1)
+                let opcodes: [POSIX.Kernel.Completion.Submission.Opcode] = [
+                    .read(address: 4096, length: length, offset: nil),
+                    .write(address: 4096, length: length, offset: nil),
+                    .send(address: 4096, length: length),
+                    .receive(address: 4096, length: length),
+                ]
+                for opcode in opcodes {
+                    #expect(throws: POSIX.Kernel.Completion.Error.platform(.EINVAL)) {
+                        try completion.submit(.init(opcode: opcode, token: .init(1)))
+                    }
+                }
+                let flushed = try completion.flush()
+                #expect(flushed == .zero)
+                completion.close()
+            }
+
+            @Test func `the null address is refused and queues nothing`() throws {
+                let completion = try POSIX.Kernel.Completion.iouring()
+                let opcodes: [POSIX.Kernel.Completion.Submission.Opcode] = [
+                    .read(address: 0, length: 1, offset: nil),
+                    .write(address: 0, length: 1, offset: nil),
+                    .send(address: 0, length: 1),
+                    .receive(address: 0, length: 1),
+                    .connect(address: 0, length: 1),
+                ]
+                for opcode in opcodes {
+                    #expect(throws: POSIX.Kernel.Completion.Error.platform(.EFAULT)) {
+                        try completion.submit(.init(opcode: opcode, token: .init(1)))
+                    }
+                }
+                let flushed = try completion.flush()
+                #expect(flushed == .zero)
+                completion.close()
+            }
+
+            @Test func `a ring of no entries or of too many is refused`() throws {
+                let counts: [UInt] = [0, UInt(UInt32.max), UInt(UInt32.max) + 1]
+                for count in counts {
+                    #expect(throws: POSIX.Kernel.Completion.Error.platform(.EINVAL)) {
+                        _ = try POSIX.Kernel.Completion.iouring(entries: .init(_unchecked: Cardinal(count)))
+                    }
+                }
+            }
+
+            @Test(.timeLimit(.minutes(1))) func `a ring asked for one entry takes a submission and waits for it`() throws {
+                let completion = try POSIX.Kernel.Completion.iouring(entries: .init(_unchecked: Cardinal.one))
+                try completion.submit(.init(opcode: .noOperation, token: .init(7)))
+                var token: POSIX.Kernel.Completion.Token?
+                let deadline = Clock.Continuous.Deadline.after(.seconds(30), from: Clock.Continuous.now)
+                while token == nil {
+                    _ = try completion.wait(until: deadline) { event in token = event.token }
+                }
+                #expect(token == .init(7))
+                completion.close()
+            }
+
             @Test func `close tears down without error`() throws {
                 let completion = try POSIX.Kernel.Completion.iouring()
                 completion.close()

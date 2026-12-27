@@ -110,6 +110,13 @@
 #if !os(Windows)
     extension POSIX.Kernel.Event.Source {
 
+        static func capacity(_ count: POSIX.Kernel.Event.Count) throws(POSIX.Kernel.Event.Driver.Error) -> UInt32 {
+            guard let capacity = Int32(exactly: UInt(bitPattern: Int(bitPattern: count))) else {
+                throw .platform(.EINVAL)
+            }
+            return UInt32(bitPattern: capacity)
+        }
+
         public static func platform() throws(POSIX.Kernel.Event.Driver.Error) -> POSIX.Kernel.Event.Source {
             #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
                 try .kqueue()
@@ -188,7 +195,7 @@
             public static func kqueue(
                 maximum count: POSIX.Kernel.Event.Count = 256
             ) throws(POSIX.Kernel.Event.Driver.Error) -> POSIX.Kernel.Event.Source {
-                let maxEvents = Int(clamping: count)
+                let maxEvents = Int(try capacity(count))
 
                 final class State {
                     let kq: Darwin.Kernel.Event.Queue
@@ -447,6 +454,25 @@
 
         private typealias RawEvent = Linux.Kernel.Event.Poll.Event
 
+        private final class Epoll {
+            let epoll: Linux.Kernel.Event.Poll
+
+            var rawEvents: [RawEvent]
+
+            var timers = Dictionary::Dictionary<POSIX.Kernel.Event.ID, Linux.Kernel.Timer.Descriptor>()
+
+            init(
+                epoll: consuming Linux.Kernel.Event.Poll,
+                maxEvents: UInt32
+            ) {
+                self.epoll = epoll
+                self.rawEvents = [RawEvent](
+                    repeating: RawEvent(events: .init(rawValue: 0)),
+                    count: Int(maxEvents)
+                )
+            }
+        }
+
         extension POSIX.Kernel.Event.Source {
 
             static func events(
@@ -472,6 +498,18 @@
                 return events
             }
 
+            private static func report(_ events: ArraySlice<RawEvent>, into output: inout [POSIX.Kernel.Event]) -> Int {
+                var slots = output.indices.makeIterator()
+                var count = 0
+                for raw in events {
+                    guard let id = POSIX.Kernel.Event.ID(pollData: raw.data), let slot = slots.next() else { continue }
+                    let (interest, flags) = normalize(raw.events)
+                    output[slot] = POSIX.Kernel.Event(id: id, interest: interest, flags: flags)
+                    count += 1
+                }
+                return count
+            }
+
             static func normalize(
                 _ events: Linux.Kernel.Event.Poll.Events
             ) -> (POSIX.Kernel.Event.Interest, POSIX.Kernel.Event.Options) {
@@ -492,45 +530,7 @@
             public static func epoll(
                 maximum count: POSIX.Kernel.Event.Count = 256
             ) throws(POSIX.Kernel.Event.Driver.Error) -> POSIX.Kernel.Event.Source {
-                let maxEvents = Int(clamping: count)
-
-                final class State {
-                    let epoll: Linux.Kernel.Event.Poll
-
-                    // SAFETY: only `close` writes it after init, and `Source.close()` consumes the source,
-                    // so no `poll` or `wakeup` can run at the same time.
-                    nonisolated(unsafe) var eventfd: Linux.Kernel.Event.Descriptor?
-                    var rawEvents: [RawEvent]
-
-                    var timers = Dictionary::Dictionary<POSIX.Kernel.Event.ID, Linux.Kernel.Timer.Descriptor>()
-
-                    init(
-                        epoll: consuming Linux.Kernel.Event.Poll,
-                        eventfd: consuming Linux.Kernel.Event.Descriptor,
-                        maxEvents: Int
-                    ) {
-                        self.epoll = epoll
-                        unsafe self.eventfd = consume eventfd
-                        self.rawEvents = [RawEvent](
-                            repeating: RawEvent(events: .init(rawValue: 0)),
-                            count: maxEvents
-                        )
-                    }
-
-                    func timer(
-                        _ id: POSIX.Kernel.Event.ID,
-                        _ body: (borrowing Linux.Kernel.Timer.Descriptor) throws(Linux.Kernel.Timer.Descriptor.Error) -> Void
-                    ) throws(POSIX.Kernel.Event.Driver.Error) {
-                        guard let timer = timers.remove(forKey: id) else { throw .notRegistered }
-                        do throws(Linux.Kernel.Timer.Descriptor.Error) {
-                            try body(timer)
-                        } catch {
-                            timers.insert(key: id, value: timer)
-                            throw POSIX.Kernel.Event.Driver.Error(error)
-                        }
-                        timers.insert(key: id, value: timer)
-                    }
-                }
+                let maxEvents = try capacity(count)
 
                 var epoll: Linux.Kernel.Event.Poll
                 do throws(Linux.Kernel.Event.Poll.Error) {
@@ -539,24 +539,21 @@
                     throw POSIX.Kernel.Event.Driver.Error(error)
                 }
 
-                var eventfd: Linux.Kernel.Event.Descriptor
+                let waker: POSIX.Kernel.Wakeup.Source
                 do throws(Linux.Kernel.Event.Descriptor.Error) {
-                    eventfd = try Linux.Kernel.Event.Descriptor.create(flags: .cloexec | .nonblock)
+                    waker = POSIX.Kernel.Wakeup.Source(descriptor: try .create(flags: .cloexec | .nonblock))
                 } catch {
                     throw POSIX.Kernel.Event.Driver.Error(error)
                 }
 
-                let wakeup: POSIX.Kernel.Wakeup.Channel
                 do throws(Linux.Kernel.Event.Poll.Error) {
-                    let signal = try epoll.wakeup(eventfd: eventfd)
-                    wakeup = POSIX.Kernel.Wakeup.Channel(signal: signal)
+                    _ = try epoll.wakeup(eventfd: waker.descriptor)
                 } catch {
                     throw POSIX.Kernel.Event.Driver.Error(error)
                 }
 
-                let state = State(
+                let state = Epoll(
                     epoll: consume epoll,
-                    eventfd: consume eventfd,
                     maxEvents: maxEvents
                 )
 
@@ -644,45 +641,20 @@
                         let requestCount = min(state.rawEvents.count, output.count)
                         guard requestCount > 0 else { return 0 }
 
-                        let count: Int
                         do throws(Linux.Kernel.Event.Poll.Error) {
-                            if requestCount == state.rawEvents.count {
-                                count = Int(
-                                    bitPattern: try state.epoll.poll(
-                                        events: &state.rawEvents,
-                                        timeout: timeout
-                                    )
-                                )
-                            } else {
-                                var scratch = Array(state.rawEvents[0..<requestCount])
-                                count = Int(bitPattern: try state.epoll.poll(events: &scratch, timeout: timeout))
-                                state.rawEvents.replaceSubrange(0..<requestCount, with: scratch)
+                            guard requestCount == state.rawEvents.count else {
+                                var scratch = Array(state.rawEvents.prefix(requestCount))
+                                let count = try state.epoll.poll(events: &scratch, timeout: timeout)
+                                return report(scratch.prefix(max(0, Int(bitPattern: count))), into: &output)
                             }
+                            let count = try state.epoll.poll(events: &state.rawEvents, timeout: timeout)
+                            return report(state.rawEvents.prefix(max(0, Int(bitPattern: count))), into: &output)
                         } catch {
                             if case .interrupted = error { return 0 }
                             throw POSIX.Kernel.Event.Driver.Error(error)
                         }
-
-                        guard count > 0 else { return 0 }
-
-                        var writeIdx = 0
-                        for raw in state.rawEvents.prefix(count) {
-                            guard let id = POSIX.Kernel.Event.ID(pollData: raw.data) else { continue }
-                            let (interest, flags) = normalize(raw.events)
-                            guard writeIdx < output.count else { break }
-                            output[writeIdx] = POSIX.Kernel.Event(
-                                id: id,
-                                interest: interest,
-                                flags: flags
-                            )
-                            writeIdx += 1
-                        }
-                        return writeIdx
                     },
-                    close: {
-                        unsafe state.eventfd = nil
-
-                    },
+                    close: {},
                     timer: POSIX.Kernel.Event.Driver.Timer(
                         add: { id throws(POSIX.Kernel.Event.Driver.Error) in
                             let timer: Linux.Kernel.Timer.Descriptor
@@ -725,9 +697,26 @@
 
                 return POSIX.Kernel.Event.Source(
                     driver: driver,
-                    wakeup: wakeup,
+                    wakeup: waker.channel,
                     rawDescriptor: state.epoll.descriptor._rawValue
                 )
+            }
+        }
+
+        extension Epoll {
+
+            func timer(
+                _ id: POSIX.Kernel.Event.ID,
+                _ body: (borrowing Linux.Kernel.Timer.Descriptor) throws(Linux.Kernel.Timer.Descriptor.Error) -> Void
+            ) throws(POSIX.Kernel.Event.Driver.Error) {
+                guard let timer = timers.remove(forKey: id) else { throw .notRegistered }
+                do throws(Linux.Kernel.Timer.Descriptor.Error) {
+                    try body(timer)
+                } catch {
+                    timers.insert(key: id, value: timer)
+                    throw POSIX.Kernel.Event.Driver.Error(error)
+                }
+                timers.insert(key: id, value: timer)
             }
         }
 

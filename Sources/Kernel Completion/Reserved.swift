@@ -23,13 +23,21 @@
 
     extension Linux.Kernel.IO.Uring.Length {
 
-        fileprivate init(_ count: Memory.Address.Count) {
-            let raw = count.underlying.rawValue
-            precondition(
-                raw <= UInt(UInt32.max),
-                "io_uring length exceeds UInt32 range: \(raw)"
-            )
-            self.init(UInt32(raw))
+        fileprivate init(_ count: Memory.Address.Count) throws(POSIX.Kernel.Completion.Error) {
+            guard let length = UInt32(exactly: UInt(bitPattern: Int(bitPattern: count))) else {
+                throw .platform(.EINVAL)
+            }
+            self.init(length)
+        }
+    }
+
+    extension Swift::UnsafeMutableRawPointer {
+
+        fileprivate init(checking address: Memory.Address) throws(POSIX.Kernel.Completion.Error) {
+            guard let pointer = unsafe Self(bitPattern: address.bitPattern) else {
+                throw .platform(.EFAULT)
+            }
+            unsafe self = pointer
         }
     }
 
@@ -119,28 +127,24 @@
     private enum Reserved {
     }
 
-    private final class WakeupSource: Sendable {
-        let descriptor: Linux.Kernel.Event.Descriptor
-
-        init(descriptor: consuming Linux.Kernel.Event.Descriptor) {
-            self.descriptor = descriptor
-        }
-    }
-
     private struct Link {
         var fired: Bool?
         var held: POSIX.Kernel.Completion.Event?
     }
 
+    @safe
     private struct Fixed {
-        let base: Memory.Address
-        let stride: Int
+        let base: UnsafeMutableRawPointer
+        let stride: UInt32
         let count: Memory.Pool.Count
     }
 
     private final class Ended: Sendable {
         // SAFETY: a lock, because a set ends on any task, in a deinit that cannot await, and the driver takes its memory on its own thread.
         private let pool = Lock<Memory.Allocator<Memory.Heap>.Pool?>(nil)
+        // SAFETY: a lock, because a supply ends on any task, in a deinit that cannot await, and the driver unregisters it on its own thread.
+        private let supplies = Lock<[Provision]>([])
+        private let isWaiting = Atomic<Bool>(false)
     }
 
     private struct Tally {
@@ -156,7 +160,7 @@
         private var uring: Linux.Kernel.IO.Uring
         private let cqCapacity: Linux.Kernel.IO.Uring.Completion.Count
         private let sqCapacity: UInt32
-        private let wakeupSource: WakeupSource
+        private let wakeupSource: POSIX.Kernel.Wakeup.Source
 
         private let deadlineTime: UnsafeMutablePointer<Linux.Kernel.Time.Specification>
         private let linkTimes: UnsafeMutablePointer<Linux.Kernel.Time.Specification>
@@ -181,7 +185,7 @@
             uring: consuming Linux.Kernel.IO.Uring,
             cqCapacity: Linux.Kernel.IO.Uring.Completion.Count,
             sqCapacity: UInt32,
-            wakeupSource: WakeupSource
+            wakeupSource: POSIX.Kernel.Wakeup.Source
         ) {
             self.uring = consume uring
             self.cqCapacity = cqCapacity
@@ -199,18 +203,17 @@
     extension UringState {
 
         private func hasRoom(for count: UInt32) -> Bool {
-            let used = unsubmitted + UInt32(uring.pending)
-            return used + count + Reserved.slots <= sqCapacity
+            let used = UInt64(unsubmitted) + UInt64(UInt32(uring.pending))
+            return used + UInt64(count) + UInt64(Reserved.slots) <= UInt64(sqCapacity)
         }
 
         func enqueue(
             _ submission: POSIX.Kernel.Completion.Submission,
             target: borrowing POSIX.Kernel.Descriptor
         ) throws(POSIX.Kernel.Completion.Error) {
-            precondition(
-                submission.token.underlying < Reserved.floor,
-                "A completion token with its highest bit set is the driver's own"
-            )
+            guard submission.token.underlying < Reserved.floor else {
+                throw .platform(.EINVAL)
+            }
             guard !submission.flags.contains(.multishot) || submission.isSeries else {
                 throw .platform(.EINVAL)
             }
@@ -218,15 +221,8 @@
                 throw .submissionQueueFull
             }
 
-            if case .registered(let operation) = submission.opcode {
-                unregister()
-                guard let fixed, operation.slot < fixed.count else {
-                    throw .invalidSlot
-                }
-                Self.prepare(into: &uring, operation, of: submission, in: fixed, target: target)
-            } else {
-                Self.prepare(into: &uring, submission, target: target)
-            }
+            if case .registered = submission.opcode { release() }
+            try Self.prepare(into: &uring, submission, in: fixed, target: target)
 
             if submission.flags.contains(.drain) {
                 uring.next.entry.flags.insert(.ioDrain)
@@ -250,7 +246,7 @@
             unsafe time.pointee = Linux.Kernel.Time.Specification(timeout)
 
             linkCounter &+= 1
-            let id = Reserved.floor | (linkCounter & (Reserved.floor >> 1 - 1))
+            let id = Reserved.floor | (linkCounter & Reserved.counted)
             links[id] = submission.token
             awaiting[submission.token] = Link()
 
@@ -268,8 +264,9 @@
         private static func prepare(
             into uring: inout Linux.Kernel.IO.Uring,
             _ submission: POSIX.Kernel.Completion.Submission,
+            in fixed: Fixed?,
             target: borrowing POSIX.Kernel.Descriptor
-        ) {
+        ) throws(POSIX.Kernel.Completion.Error) {
             let data = Linux.Kernel.IO.Uring.Operation.Data(submission.token)
             let uringTarget = Linux.Kernel.IO.Uring.Target(descriptor: target)
 
@@ -278,25 +275,28 @@
                 uring.next.entry.nop(data: data)
 
             case .read(let address, let length, let offset):
-                unsafe uring.next.entry.read(
+                try unsafe uring.next.entry.read(
                     target: uringTarget,
-                    buffer: unsafe UnsafeMutableRawPointer(address),
+                    buffer: UnsafeMutableRawPointer(checking: address),
                     length: .init(length),
                     offset: .init(offset),
                     data: data
                 )
 
             case .write(let address, let length, let offset):
-                unsafe uring.next.entry.write(
+                try unsafe uring.next.entry.write(
                     target: uringTarget,
-                    buffer: unsafe UnsafeRawPointer(address),
+                    buffer: UnsafeRawPointer(UnsafeMutableRawPointer(checking: address)),
                     length: .init(length),
                     offset: .init(offset),
                     data: data
                 )
 
-            case .registered:
-                preconditionFailure("A submission on a registered slot is prepared with its set")
+            case .registered(let operation):
+                guard let fixed, operation.slot < fixed.count else {
+                    throw .invalidSlot
+                }
+                try prepare(into: &uring, operation, of: submission, in: fixed, target: target)
 
             case .close:
                 uring.next.entry.close(target: uringTarget, data: data)
@@ -325,9 +325,9 @@
                 )
 
             case .send(let address, let length):
-                unsafe uring.next.entry.send(
+                try unsafe uring.next.entry.send(
                     target: uringTarget,
-                    buffer: unsafe UnsafeRawPointer(address),
+                    buffer: UnsafeRawPointer(UnsafeMutableRawPointer(checking: address)),
                     length: .init(length),
                     data: data,
                     flags: []
@@ -338,7 +338,7 @@
 
             case .receive(_, let length) where !submission.flags.isDisjoint(with: [.multishot, .bufferSelect]):
                 let delivery = Linux.Kernel.IO.Uring.Delivery(submission.flags)
-                uring.next.entry.recv(
+                try uring.next.entry.recv(
                     target: uringTarget,
                     length: delivery == .multishot ? Linux.Kernel.IO.Uring.Length(UInt32(0)) : .init(length),
                     bufferGroup: .init(submission.bufferGroup),
@@ -348,19 +348,19 @@
                 )
 
             case .receive(let address, let length):
-                unsafe uring.next.entry.recv(
+                try unsafe uring.next.entry.recv(
                     target: uringTarget,
-                    buffer: unsafe UnsafeMutableRawPointer(address),
+                    buffer: UnsafeMutableRawPointer(checking: address),
                     length: .init(length),
                     data: data,
                     flags: []
                 )
 
             case .connect(let address, let length):
-                unsafe uring.next.entry.connect(
+                try unsafe uring.next.entry.connect(
                     target: uringTarget,
                     address: UnsafePointer<POSIX.Kernel.Socket.Address.Storage>(
-                        unsafe UnsafeMutableRawPointer(address).assumingMemoryBound(
+                        UnsafeMutableRawPointer(checking: address).assumingMemoryBound(
                             to: POSIX.Kernel.Socket.Address.Storage.self
                         )
                     ),
@@ -392,14 +392,15 @@
             of submission: POSIX.Kernel.Completion.Submission,
             in fixed: Fixed,
             target: borrowing POSIX.Kernel.Descriptor
-        ) {
+        ) throws(POSIX.Kernel.Completion.Error) {
             let data = Linux.Kernel.IO.Uring.Operation.Data(submission.token)
             let uringTarget = Linux.Kernel.IO.Uring.Target(descriptor: target)
-            let index = Linux.Kernel.IO.Uring.Buffer.Index(UInt16(truncatingIfNeeded: Int(bitPattern: operation.slot)))
+            let slot = UInt16(truncatingIfNeeded: Int(bitPattern: operation.slot))
+            let index = Linux.Kernel.IO.Uring.Buffer.Index(slot)
 
             switch operation {
-            case .read(let slot, let length, let offset):
-                unsafe uring.next.entry.read(
+            case .read(_, let length, let offset):
+                try unsafe uring.next.entry.read(
                     target: uringTarget,
                     buffer: fixed.pointer(at: slot),
                     length: .init(length),
@@ -408,8 +409,8 @@
                     data: data
                 )
 
-            case .write(let slot, let length, let offset):
-                unsafe uring.next.entry.write(
+            case .write(_, let length, let offset):
+                try unsafe uring.next.entry.write(
                     target: uringTarget,
                     buffer: UnsafeRawPointer(fixed.pointer(at: slot)),
                     length: .init(length),
@@ -425,16 +426,19 @@
             stride: Memory.Address.Count,
             count: Memory.Pool.Count
         ) throws(POSIX.Kernel.Completion.Error) {
-            unregister()
-            let layout = Fixed(base: base, stride: Int(bitPattern: stride), count: count)
-            guard count <= Memory.Pool.Count(UInt(UInt16.max)) else {
+            release()
+            guard
+                let slots = UInt16(exactly: Int(bitPattern: count)),
+                let length = UInt32(exactly: Int(bitPattern: stride))
+            else {
                 throw .platform(.EINVAL)
             }
-            let segments = unsafe (0..<Int(bitPattern: count)).map { index in
+            let layout = try unsafe Fixed(base: UnsafeMutableRawPointer(checking: base), stride: length, count: count)
+            let segments = unsafe (0..<slots).map { index in
                 // SAFETY: `index` is below `count`, so the segment lies inside the region of `count * stride` bytes.
                 unsafe ISO.`9945`.Kernel.IO.Vector.Segment(
-                    base: UnsafeMutableRawPointer(base).advanced(by: index * layout.stride),
-                    length: Cardinal(UInt(bitPattern: layout.stride))
+                    base: layout.pointer(at: index),
+                    length: Cardinal(UInt(layout.stride))
                 )
             }
             do throws(Linux.Kernel.IO.Uring.Error) {
@@ -447,7 +451,13 @@
             fixed = layout
         }
 
-        private func unregister() {
+        private func release() {
+            for provision in ended.provisions() {
+                do throws(Linux.Kernel.IO.Uring.Error) {
+                    try uring.unregister(group: provision.group)
+                } catch {
+                }
+            }
             guard fixed != nil, let pool = ended.take() else { return }
             fixed = nil
             do throws(Linux.Kernel.IO.Uring.Error) {
@@ -459,25 +469,24 @@
     }
 
     @safe
-    // SAFETY: `base` and `size` never change after setup, and the ring is behind its lock.
-    private final class Provision: @unchecked Sendable {
-        // SAFETY: a lock, because buffers are given back from any task and the ring's tail may be written by one at a time.
-        private let ring: Lock<Linux.Kernel.IO.Uring.Buffer.Ring>
+    private struct Slots: ~Copyable {
+        var ring: Linux.Kernel.IO.Uring.Buffer.Ring
         let base: UnsafeMutableRawPointer
-        let size: Int
-
-        init(
-            ring: consuming sending Linux.Kernel.IO.Uring.Buffer.Ring,
-            base: UnsafeMutableRawPointer,
-            size: Int
-        ) {
-            self.ring = Lock(ring)
-            unsafe self.base = base
-            self.size = size
-        }
+        let size: UInt32
 
         deinit {
             unsafe base.deallocate()
+        }
+    }
+
+    private final class Provision: Sendable {
+        let group: Linux.Kernel.IO.Uring.Buffer.Group
+        // SAFETY: a lock, because buffers are given back from any task and the ring's tail may be written by one at a time.
+        private let slots: Lock<Slots>
+
+        init(group: Linux.Kernel.IO.Uring.Buffer.Group, slots: consuming sending Slots) {
+            self.group = group
+            self.slots = Lock(slots)
         }
     }
 
@@ -488,18 +497,15 @@
             count: Memory.Pool.Count,
             size: Memory.Address.Count
         ) throws(POSIX.Kernel.Completion.Error) -> POSIX.Kernel.Completion.Buffer.Supply.Ring {
-            let entries = Int(bitPattern: count)
-            let length = Int(bitPattern: size)
+            release()
             guard
-                entries <= Int(UInt16.max),
-                let ringCount = Linux.Kernel.IO.Uring.Buffer.Ring.Count(UInt16(truncatingIfNeeded: entries)),
-                length > 0,
-                length <= Int(UInt32.max)
+                let entries = UInt16(exactly: Int(bitPattern: count)),
+                let ringCount = Linux.Kernel.IO.Uring.Buffer.Ring.Count(entries),
+                let length = UInt32(exactly: Int(bitPattern: size)),
+                length > 0
             else {
                 throw .platform(.EINVAL)
             }
-            let (bytes, overflow) = entries.multipliedReportingOverflow(by: length)
-            guard !overflow else { throw .platform(.EINVAL) }
 
             let ring: Linux.Kernel.IO.Uring.Buffer.Ring
             do throws(Linux.Kernel.IO.Uring.Error) {
@@ -508,41 +514,35 @@
                 throw POSIX.Kernel.Completion.Error(error)
             }
             let alignment = Int(bitPattern: Memory.Page.size)
-            let base = UnsafeMutableRawPointer.allocate(byteCount: bytes, alignment: alignment)
-            let provision = unsafe Provision(ring: ring, base: base, size: length)
-            provision.fill(UInt16(truncatingIfNeeded: entries))
+            let base = UnsafeMutableRawPointer.allocate(byteCount: Int(entries) * Int(length), alignment: alignment)
+            let address = unsafe Memory.Address(base)
+            let provision = unsafe Provision(
+                group: Linux.Kernel.IO.Uring.Buffer.Group(group),
+                slots: Slots(ring: ring, base: base, size: length)
+            )
+            provision.fill(entries)
 
-            let uringGroup = Linux.Kernel.IO.Uring.Buffer.Group(group)
             do throws(Linux.Kernel.IO.Uring.Error) {
-                try provision.register(with: uring, group: uringGroup)
+                try provision.register(with: uring)
             } catch {
                 throw POSIX.Kernel.Completion.Error(error)
             }
 
             var exhausted: Int32 = 0
             if let code = Error::Error.Code.ENOBUFS.posix {
-                exhausted = -code
+                exhausted = 0 &- code
             }
 
-            return unsafe POSIX.Kernel.Completion.Buffer.Supply.Ring(
-                base: Memory.Address(base),
-                size: size,
+            return POSIX.Kernel.Completion.Buffer.Supply.Ring(
+                base: address,
+                length: length,
                 count: count,
                 exhausted: POSIX.Kernel.Completion.Event.Result(rawValue: exhausted),
                 recycle: { index in
                     provision.recycle(index.underlying)
                 },
-                end: { [weak self] in
-                    self?.unprovide(uringGroup)
-                }
+                end: { [ended] in ended.put(provision) }
             )
-        }
-
-        private func unprovide(_ group: Linux.Kernel.IO.Uring.Buffer.Group) {
-            do throws(Linux.Kernel.IO.Uring.Error) {
-                try uring.unregister(group: group)
-            } catch {
-            }
         }
     }
 
@@ -600,9 +600,9 @@
         }
 
         private func publish() -> UInt32 {
-            unregister()
+            release()
             let flushed = uring.flush()
-            unsubmitted += UInt32(flushed)
+            unsubmitted &+= UInt32(flushed)
             let submissions = queued
             queued = 0
             return submissions
@@ -616,7 +616,8 @@
                     minComplete: waiting ? .init(_unchecked: Cardinal.one) : .zero,
                     flags: waiting ? .getEvents : []
                 )
-                unsubmitted -= min(unsubmitted, UInt32(submitted))
+                let taken = UInt32(submitted)
+                unsubmitted = unsubmitted > taken ? unsubmitted - taken : 0
                 if unsubmitted == 0 { linkTimesUsed = 0 }
             } catch {
                 if case .interrupted = error, waiting { return }
@@ -663,14 +664,15 @@
             }
 
             if tally.failedUpdates > 0 {
-                staleFires += tally.failedUpdates
+                staleFires &+= tally.failedUpdates
                 armed = nil
             }
-            let stale = min(staleFires, tally.fires)
-            staleFires -= stale
-            if tally.fires > stale {
+            if tally.fires > staleFires {
+                staleFires = 0
                 armed = nil
                 tally.end.insert(.deadline)
+            } else {
+                staleFires &-= tally.fires
             }
             if tally.delivered > 0 {
                 tally.end.insert(.completions)
@@ -720,21 +722,9 @@
                 return
             }
 
-            let rawResult: Int32
-            if let failure {
-                guard let posix = failure.posix else {
-                    preconditionFailure("A failed completion carries a POSIX error code")
-                }
-                rawResult = -posix
-            } else {
-                guard let transferred = cqe.bytes.transferred else {
-                    preconditionFailure("A successful completion carries a transferred byte count")
-                }
-                rawResult = Int32(transferred)
-            }
             let event = POSIX.Kernel.Completion.Event(
                 token: cqe.data.retag(POSIX.Kernel.Completion.self),
-                result: POSIX.Kernel.Completion.Event.Result(rawValue: rawResult),
+                result: POSIX.Kernel.Completion.Event.Result(rawValue: cqe.result),
                 buffer: cqe.buffer.index.map(POSIX.Kernel.Completion.Buffer.Provided.Index.init),
                 flags: POSIX.Kernel.Completion.Event.Options(cqe.flags)
             )
@@ -785,9 +775,12 @@
         public static func iouring(
             entries: Linux.Kernel.IO.Uring.Submission.Count = .init(_unchecked: Cardinal(256))
         ) throws(Error) -> POSIX.Kernel.Completion {
+            guard entries > .zero, UInt32(exactly: UInt(bitPattern: Int(bitPattern: entries))) != nil else {
+                throw .platform(.EINVAL)
+            }
 
             var params = Linux.Kernel.IO.Uring.Params()
-            let ring = try createRing(entries: entries, params: &params)
+            let ring = try createRing(entries: max(entries, Reserved.least), params: &params)
 
             let eventfd: Linux.Kernel.Event.Descriptor
             do throws(Linux.Kernel.Event.Descriptor.Error) {
@@ -796,13 +789,12 @@
                 throw Error(error)
             }
 
-            let wakeupSource: WakeupSource
+            let wakeupSource: POSIX.Kernel.Wakeup.Source
             do throws(Linux.Kernel.Event.Descriptor.Error) {
-                wakeupSource = WakeupSource(descriptor: try .create(flags: .cloexec))
+                wakeupSource = POSIX.Kernel.Wakeup.Source(descriptor: try .create(flags: .cloexec))
             } catch {
                 throw Error(error)
             }
-            let wakeup = POSIX.Kernel.Wakeup.Channel(signal: { wakeupSource.descriptor.signal() })
             do throws(Linux.Kernel.IO.Uring.Error) {
                 try ring.register(eventfd: eventfd.descriptor)
             } catch {
@@ -849,7 +841,7 @@
 
             return POSIX.Kernel.Completion(
                 driver: consume driver,
-                wakeup: wakeup,
+                wakeup: wakeupSource.channel,
                 notification: Notification(descriptor: POSIX.Kernel.Descriptor(consume eventfd)),
                 capabilities: Capabilities(
                     multishot: true,
@@ -881,15 +873,18 @@
 
         static let update = Linux.Kernel.IO.Uring.Operation.Data(_unchecked: UInt64.max - 2)
 
+        static let counted = UInt64.max >> 2
+
         static let slots: UInt32 = 2
+
+        static let least = Linux.Kernel.IO.Uring.Submission.Count(_unchecked: Cardinal(4))
     }
 
     extension Fixed {
 
-        func pointer(at slot: POSIX.Kernel.Completion.Buffer.Registered.Slot) -> UnsafeMutableRawPointer {
-            let index = Int(bitPattern: slot)
+        func pointer(at slot: UInt16) -> UnsafeMutableRawPointer {
             // SAFETY: `slot` is below the registered count, so the buffer lies inside the region of `count * stride` bytes.
-            return unsafe UnsafeMutableRawPointer(base).advanced(by: index * stride)
+            return unsafe base.advanced(by: Int(slot) * Int(stride))
         }
     }
 
@@ -903,42 +898,57 @@
         func take() -> Memory.Allocator<Memory.Heap>.Pool? {
             pool.withLock { $0.take() }
         }
+
+        func put(_ provision: Provision) {
+            supplies.withLock { $0.append(provision) }
+            isWaiting.store(true, ordering: .releasing)
+        }
+
+        func provisions() -> [Provision] {
+            guard isWaiting.load(ordering: .acquiring) else { return [] }
+            isWaiting.store(false, ordering: .relaxed)
+            return supplies.withLock { supplies in
+                let ended = supplies
+                supplies = []
+                return ended
+            }
+        }
     }
 
     extension Provision {
 
         func fill(_ count: UInt16) {
-            ring.withLock { ring in
+            slots.withLock { slots in
                 for index in 0..<count {
-                    offer(index, to: &ring)
+                    slots.offer(index)
                 }
-                ring.advance()
+                slots.ring.advance()
             }
         }
 
         func recycle(_ index: UInt16) {
-            ring.withLock { ring in
-                offer(index, to: &ring)
-                ring.advance()
+            slots.withLock { slots in
+                slots.offer(index)
+                slots.ring.advance()
             }
         }
 
-        func register(
-            with uring: borrowing Linux.Kernel.IO.Uring,
-            group: Linux.Kernel.IO.Uring.Buffer.Group
-        ) throws(Linux.Kernel.IO.Uring.Error) {
+        func register(with uring: borrowing Linux.Kernel.IO.Uring) throws(Linux.Kernel.IO.Uring.Error) {
             // SAFETY: the kernel reads the ring only through the registration; no other task reaches it while the lock is held.
-            try unsafe ring.unchecked { ring throws(Linux.Kernel.IO.Uring.Error) in
-                try uring.register(ring, group: group)
+            try unsafe slots.unchecked { slots throws(Linux.Kernel.IO.Uring.Error) in
+                try uring.register(slots.ring, group: group)
             }
         }
+    }
 
-        private func offer(_ index: UInt16, to ring: inout Linux.Kernel.IO.Uring.Buffer.Ring) {
-            let offset = Int(index) * size
+    extension Slots {
+
+        mutating func offer(_ index: UInt16) {
+            let offset = Int(index) * Int(size)
             // SAFETY: `index` is below the supply's count, so the buffer lies inside the allocation of `count * size` bytes.
             unsafe ring.add(
                 address: base.advanced(by: offset),
-                length: Linux.Kernel.IO.Uring.Length(UInt32(size)),
+                length: Linux.Kernel.IO.Uring.Length(size),
                 index: Linux.Kernel.IO.Uring.Buffer.Index(index)
             )
         }

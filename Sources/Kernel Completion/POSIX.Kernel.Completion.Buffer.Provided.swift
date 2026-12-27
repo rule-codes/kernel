@@ -10,7 +10,7 @@
 
             public let index: Index
 
-            public let count: Int
+            internal let length: UInt32
 
             deinit {
                 ring.recycle(index)
@@ -25,15 +25,17 @@
 
     extension POSIX.Kernel.Completion.Buffer.Provided {
 
+        public var count: Int { Int(length) }
+
         public var span: Swift.Span<Byte> {
             @_lifetime(borrow self)
             borrowing get {
                 // SAFETY: the kernel chose `index` from this supply, so the buffer lies inside the supply's memory,
                 // which the ring keeps alive while this value holds it.
                 let start = unsafe UnsafeRawPointer(ring.base)
-                    .advanced(by: Int(index.underlying) * Int(bitPattern: ring.size))
+                    .advanced(by: Int(index.underlying) * Int(ring.length))
                     .assumingMemoryBound(to: Byte.self)
-                let span = unsafe Swift.Span<Byte>(_unsafeStart: start, count: count)
+                let span = unsafe Swift.Span<Byte>(_unsafeStart: start, count: Int(length))
                 return unsafe _overrideLifetime(span, borrowing: self)
             }
         }

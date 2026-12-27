@@ -11,6 +11,16 @@ import Testing
         }
     }
 
+    extension Kernel.Event.Wait.Test {
+        final class Held {
+            let pipe: Kernel.Pipe.Descriptors
+
+            init() throws {
+                self.pipe = try Kernel.Event.Test.pipe()
+            }
+        }
+    }
+
     extension Kernel.Event.Wait.Test.Integration {
         @Test(.timeLimit(.minutes(1))) func `a readable descriptor answers ready`() throws {
             let pipe = try Kernel.Event.Test.pipe()
@@ -64,6 +74,22 @@ import Testing
 
             let short = Clock.Continuous.Deadline.after(.milliseconds(50), from: Clock.Continuous.now)
             #expect(try wait.wait(for: .read, on: pipe.read, until: short) == .expired)
+        }
+
+        @Test(.timeLimit(.minutes(1))) func `a wakeup kept after its wait ended reaches no later descriptor`() throws {
+            func ended() throws -> Kernel.Wakeup.Channel {
+                let wait = try Kernel.Event.Wait()
+                return wait.wakeup
+            }
+            let wakeup = try ended()
+            let pipes = try (0..<8).map { _ in try Kernel.Event.Wait.Test.Held() }
+            wakeup.wake()
+
+            let wait = try Kernel.Event.Wait()
+            for held in pipes {
+                let now = Clock.Continuous.Deadline.at(Clock.Continuous.now)
+                #expect(try wait.wait(for: .read, on: held.pipe.read, until: now) == .expired)
+            }
         }
 
         @Test(.timeLimit(.minutes(1))) func `the descriptor can be waited on again after a wait`() throws {

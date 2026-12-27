@@ -100,13 +100,9 @@
 
             try state.add(descriptor, id, interest, trigger)
 
-            var box: POSIX.Kernel.Descriptor? = consume descriptor
-            guard let owned = box.take() else {
-                preconditionFailure("The descriptor box was just filled")
-            }
             state.registry.insert(
                 key: id,
-                value: Registration(descriptor: owned, interest: interest, trigger: trigger)
+                value: Registration(descriptor: descriptor, interest: interest, trigger: trigger)
             )
 
             return id
@@ -214,7 +210,8 @@
             _ deadline: Clock.Continuous.Deadline?,
             _ buffer: inout [POSIX.Kernel.Event]
         ) throws(Error) -> Int {
-            let rawCount = try state.poll(deadline, &buffer)
+            let reported = try state.poll(deadline, &buffer)
+            let rawCount = min(reported, buffer.count)
             guard rawCount > 0 else { return 0 }
 
             var write = 0

@@ -63,7 +63,7 @@
                 #expect(first != second)
                 #expect(page.alignment.isAligned(UInt(bitPattern: unsafe buffers.pointer(at: first))))
                 #expect(page.alignment.isAligned(UInt(bitPattern: unsafe buffers.pointer(at: second))))
-                let count = buffers.span(at: first).count
+                let count = try buffers.span(at: first).count
                 #expect(count == Int(bitPattern: buffers.size))
 
                 try buffers.deallocate(at: first)
@@ -86,7 +86,7 @@
                 let message: [Byte] = Array("registered".utf8).map { Byte($0) }
 
                 do {
-                    var storage = buffers.mutableSpan(at: outgoing)
+                    var storage = try buffers.mutableSpan(at: outgoing)
                     for index in message.indices {
                         storage[index] = message[index]
                     }
@@ -114,7 +114,7 @@
 
                 var received: [Byte] = []
                 do {
-                    let span = buffers.span(at: incoming)
+                    let span = try buffers.span(at: incoming)
                     for index in message.indices {
                         received.append(span[index])
                     }
@@ -203,6 +203,29 @@
                 completion.close()
                 let capacity = await Task { held.release() }.value
                 #expect(capacity == 2)
+            }
+
+            @Test func `a slot past the set has no bytes`() throws {
+                let completion = try POSIX.Kernel.Completion.iouring()
+                var buffers = try completion.register(slots: 2, size: 4096)
+                let last = try buffers.span(at: 1).count
+                #expect(last == 4096)
+                var refused: [POSIX.Kernel.Completion.Error] = []
+                do throws(POSIX.Kernel.Completion.Error) { _ = try buffers.span(at: 2) } catch { refused.append(error) }
+                do throws(POSIX.Kernel.Completion.Error) { _ = try buffers.mutableSpan(at: 2) } catch { refused.append(error) }
+                #expect(refused == [.invalidSlot, .invalidSlot])
+                _ = consume buffers
+                completion.close()
+            }
+
+            @Test func `a set larger than memory is refused`() throws {
+                let completion = try POSIX.Kernel.Completion.iouring()
+                for size in [UInt.max, UInt(Int.max) + 1, UInt(Int.max)] {
+                    #expect(throws: POSIX.Kernel.Completion.Error.platform(.EINVAL)) {
+                        _ = try completion.register(slots: 2, size: .init(size))
+                    }
+                }
+                completion.close()
             }
 
             @Test func `a set of no slots is refused`() throws {

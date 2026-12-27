@@ -83,6 +83,12 @@
         }
 
         @Test
+        func `the lowest result names a failure and does not trap`() {
+            #expect(POSIX.Kernel.Completion.Event.Result(rawValue: .min).failure?.code == .posix(.min))
+            #expect(POSIX.Kernel.Completion.Event.Result(rawValue: .min + 1).failure?.code == .posix(.max))
+        }
+
+        @Test
         func `minus one is failure`() {
             let result = POSIX.Kernel.Completion.Event.Result(rawValue: -1)
             let isSuccess = result.isSuccess

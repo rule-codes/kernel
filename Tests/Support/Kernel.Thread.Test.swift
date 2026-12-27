@@ -1,4 +1,5 @@
 public import Kernel
+import Synchronization
 
 extension Kernel.Thread {
 
@@ -8,28 +9,29 @@ extension Kernel.Thread {
             public init() {}
         }
 
-        public final class Harness<State> {
+        public final class Harness<State: Sendable>: Sendable {
             // SAFETY: operating system threads block on this pair, which an actor cannot do; an atomic cannot put a thread to sleep.
             private let mutex: Kernel.Thread.Mutex
             // SAFETY: operating system threads block on this pair, which an actor cannot do; an atomic cannot put a thread to sleep.
             private let condition: Kernel.Thread.Condition
-            private var state: State
+            // SAFETY: a lock, because the threads that block on the pair read and write the state; an atomic cannot hold any value.
+            private let state: Synchronization::Mutex<State>
 
             public init(_ initial: State) {
                 self.mutex = Kernel.Thread.Mutex()
                 self.condition = Kernel.Thread.Condition()
-                self.state = initial
+                self.state = Synchronization::Mutex(initial)
             }
 
-            public func withLock<R>(_ body: (inout State) -> R) -> R {
+            public func withLock<R: Sendable>(_ body: (inout State) -> R) -> R {
                 mutex.lock()
                 defer { mutex.unlock() }
-                return body(&state)
+                return state.withLock { state in body(&state) }
             }
 
             public func update(_ body: (inout State) -> Void) {
                 mutex.lock()
-                body(&state)
+                state.withLock { state in body(&state) }
                 condition.broadcast()
                 mutex.unlock()
             }
@@ -47,9 +49,7 @@ extension Kernel.Thread {
                 mutex.lock()
                 defer { mutex.unlock() }
 
-                if predicate(state) { return }
-
-                while !predicate(state) {
+                while !state.withLock({ state in predicate(state) }) {
                     let signaled = condition.wait(mutex: mutex, timeout: timeout)
                     if !signaled { throw Timeout() }
                 }
@@ -57,6 +57,3 @@ extension Kernel.Thread {
         }
     }
 }
-
-// SAFETY: the mutex owns `state`; every read and write holds it, and the condition waits on it.
-extension Kernel.Thread.Test.Harness: @unchecked Sendable where State: Sendable {}

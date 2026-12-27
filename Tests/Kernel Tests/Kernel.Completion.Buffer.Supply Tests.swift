@@ -197,6 +197,77 @@
                 completion.close()
             }
 
+            private final class Ending: Sendable {
+                // SAFETY: a Mutex: the holder is shared and drops a noncopyable supply once; neither an atomic nor single ownership can express that.
+                private let supply: Mutex<POSIX.Kernel.Completion.Buffer.Supply?>
+
+                init(_ supply: consuming POSIX.Kernel.Completion.Buffer.Supply) {
+                    self.supply = Mutex(supply)
+                }
+
+                func release() {
+                    supply.withLock { $0 = nil }
+                }
+            }
+
+            @Test func `a group is provided again after its supply ended`() throws {
+                let completion = try POSIX.Kernel.Completion.iouring()
+                let first = try completion.provide(group: .init(11), count: 2, size: 64)
+                #expect(throws: POSIX.Kernel.Completion.Error.platform(.EEXIST)) {
+                    _ = try completion.provide(group: .init(11), count: 2, size: 64)
+                }
+                _ = consume first
+
+                let second = try completion.provide(group: .init(11), count: 4, size: 64)
+                let count = second.count
+                #expect(count == 4)
+                _ = consume second
+                completion.close()
+            }
+
+            @Test(.timeLimit(.minutes(1))) func `a supply ended from another task leaves the ring usable`() async throws {
+                let completion = try POSIX.Kernel.Completion.iouring()
+                for round in 0..<200 {
+                    let ending = Ending(try completion.provide(group: .init(12), count: 2, size: 64))
+                    let token = POSIX.Kernel.Completion.Token(UInt64(round) + 1)
+                    try await withThrowingTaskGroup(of: Void.self) { group in
+                        group.addTask { ending.release() }
+                        try completion.submit(.init(opcode: .noOperation, token: token))
+                        var result: Int32?
+                        while result == nil {
+                            _ = try completion.wait { event in
+                                if event.token == token { result = event.result.value }
+                            }
+                        }
+                        #expect(result == 0, "round \(round)")
+                        try await group.waitForAll()
+                    }
+                }
+                completion.close()
+            }
+
+            @Test(.timeLimit(.minutes(1))) func `a supply may end after its completion`() async throws {
+                let completion = try POSIX.Kernel.Completion.iouring()
+                let ending = Ending(try completion.provide(group: .init(13), count: 2, size: 64))
+                completion.close()
+                await Task { ending.release() }.value
+            }
+
+            @Test func `an event that reaches past its buffer is refused`() throws {
+                let completion = try POSIX.Kernel.Completion.iouring()
+                let supply = try completion.provide(group: .init(14), count: 2, size: 64)
+                let past: [(result: Int32, index: UInt16)] = [(65, 0), (1, 2)]
+                for event in past {
+                    #expect(throws: POSIX.Kernel.Completion.Error.invalidSlot) {
+                        _ = try supply.take(
+                            .init(token: .init(1), result: .init(rawValue: event.result), buffer: .init(event.index))
+                        )
+                    }
+                }
+                _ = consume supply
+                completion.close()
+            }
+
             @Test func `a count that is not a power of two is refused`() throws {
                 let completion = try POSIX.Kernel.Completion.iouring()
                 #expect(throws: POSIX.Kernel.Completion.Error.platform(.EINVAL)) {

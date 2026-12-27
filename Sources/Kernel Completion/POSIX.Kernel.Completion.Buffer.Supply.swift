@@ -23,7 +23,7 @@
 
     extension POSIX.Kernel.Completion.Buffer.Supply {
 
-        public var size: Memory.Address.Count { ring.size }
+        public var size: Memory.Address.Count { Memory.Address.Count(UInt(ring.length)) }
 
         public var count: Memory.Pool.Count { ring.count }
 
@@ -36,13 +36,16 @@
             guard let index = event.buffer, let received = event.result.value else {
                 return nil
             }
-            guard Int(index.underlying) < Int(bitPattern: ring.count) else {
+            guard
+                Int(index.underlying) < Int(bitPattern: ring.count),
+                UInt32(bitPattern: received) <= ring.length
+            else {
                 throw .invalidSlot
             }
             return POSIX.Kernel.Completion.Buffer.Provided(
                 ring: ring,
                 index: index,
-                count: Int(received)
+                length: UInt32(bitPattern: received)
             )
         }
     }

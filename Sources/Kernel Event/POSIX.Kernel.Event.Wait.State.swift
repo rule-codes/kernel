@@ -111,11 +111,8 @@
 
                 let epoll: Linux.Kernel.Event.Poll
 
-                var eventfd: Linux.Kernel.Event.Descriptor
-
-                init(epoll: consuming Linux.Kernel.Event.Poll, eventfd: consuming Linux.Kernel.Event.Descriptor) {
+                init(epoll: consuming Linux.Kernel.Event.Poll) {
                     self.epoll = epoll
-                    self.eventfd = eventfd
                 }
             }
         }
@@ -134,23 +131,22 @@
                     throw POSIX.Kernel.Event.Driver.Error(error)
                 }
 
-                let eventfd: Linux.Kernel.Event.Descriptor
+                let waker: POSIX.Kernel.Wakeup.Source
                 do throws(Linux.Kernel.Event.Descriptor.Error) {
-                    eventfd = try Linux.Kernel.Event.Descriptor.create(flags: .cloexec | .nonblock)
+                    waker = POSIX.Kernel.Wakeup.Source(descriptor: try .create(flags: .cloexec | .nonblock))
                 } catch {
                     throw POSIX.Kernel.Event.Driver.Error(error)
                 }
 
-                let signal: @Sendable () -> Void
                 do throws(Linux.Kernel.Event.Poll.Error) {
-                    signal = try epoll.wakeup(eventfd: eventfd)
+                    _ = try epoll.wakeup(eventfd: waker.descriptor)
                 } catch {
                     throw POSIX.Kernel.Event.Driver.Error(error)
                 }
 
                 return (
-                    POSIX.Kernel.Event.Wait.State(epoll: epoll, eventfd: eventfd),
-                    POSIX.Kernel.Wakeup.Channel(signal: signal)
+                    POSIX.Kernel.Event.Wait.State(epoll: epoll),
+                    waker.channel
                 )
             }
 
@@ -187,7 +183,7 @@
                     var woken = false
                     var ready: POSIX.Kernel.Event.Interest = []
                     var flags: POSIX.Kernel.Event.Options = []
-                    for raw in events.prefix(count) {
+                    for raw in events.prefix(max(0, count)) {
                         if raw.data == Self.token {
                             let (interest, options) = POSIX.Kernel.Event.Source.normalize(raw.events)
                             ready.formUnion(interest)
@@ -197,14 +193,7 @@
                         }
                     }
 
-                    if woken {
-                        do throws(Linux.Kernel.Event.Descriptor.Error) {
-                            _ = try eventfd.read()
-                        } catch {
-                            guard case .wouldBlock = error else { throw POSIX.Kernel.Event.Driver.Error(error) }
-                        }
-                        return .woken
-                    }
+                    if woken { return .woken }
                     if !ready.isEmpty || !flags.isEmpty { return .ready(ready, flags) }
                     if let deadline, deadline.remaining(at: Clock.Continuous.now) == .zero { return .expired }
                 }

@@ -113,6 +113,33 @@
         }
 
         @Test
+        func `poll reads no further than its buffer when a driver reports more`() throws {
+            var registeredID = POSIX.Kernel.Event.ID(_unchecked: 0)
+            var reported = 0
+            let driver = POSIX.Kernel.Event.Driver(
+                add: { _, id, _, _ in registeredID = id },
+                modify: { _, _, _, _, _ in },
+                remove: { _, _, _ in },
+                arm: { _, _, _ in },
+                poll: { _, output in
+                    for index in output.indices { output[index] = POSIX.Kernel.Event(id: registeredID, interest: .read) }
+                    return reported
+                },
+                close: {}
+            )
+            _ = try driver._register(POSIX.Kernel.Descriptor.invalid, .read, .edge)
+
+            var buffer = [POSIX.Kernel.Event](repeating: .empty, count: 2)
+            var counts: [Int] = []
+            for report in [3, 2, 1, 0, -1] {
+                reported = report
+                counts.append(try driver._poll(nil, &buffer))
+            }
+            #expect(counts == [2, 2, 1, 0, 0])
+            driver._close()
+        }
+
+        @Test
         func `poll does not re-arm when all interests are delivered`() throws {
             var armCallCount = 0
             var registeredID = POSIX.Kernel.Event.ID(_unchecked: 0)
@@ -321,6 +348,222 @@
             #expect(removed == [pipe.read._rawValue])
 
             driver._close()
+        }
+    }
+
+    extension POSIX.Kernel.Event.Driver.Test.Unit {
+
+        static func refusing(
+            _ refused: Swift.Set<Swift.String>,
+            poll: @escaping (inout [POSIX.Kernel.Event]) -> Int = { _ in 0 }
+        ) -> POSIX.Kernel.Event.Driver {
+            func check(_ name: Swift.String) throws(POSIX.Kernel.Event.Driver.Error) {
+                if refused.contains(name) { throw .platform(.EPERM) }
+            }
+            return POSIX.Kernel.Event.Driver(
+                add: { _, _, _, _ throws(POSIX.Kernel.Event.Driver.Error) in try check("add") },
+                modify: { _, _, _, _, _ throws(POSIX.Kernel.Event.Driver.Error) in try check("modify") },
+                remove: { _, _, _ throws(POSIX.Kernel.Event.Driver.Error) in try check("remove") },
+                arm: { _, _, _ throws(POSIX.Kernel.Event.Driver.Error) in try check("arm") },
+                poll: { _, output throws(POSIX.Kernel.Event.Driver.Error) in poll(&output) },
+                close: {},
+                timer: POSIX.Kernel.Event.Driver.Timer(
+                    add: { _ throws(POSIX.Kernel.Event.Driver.Error) in try check("timer add") },
+                    arm: { _, _ throws(POSIX.Kernel.Event.Driver.Error) in try check("timer arm") },
+                    disarm: { _ throws(POSIX.Kernel.Event.Driver.Error) in try check("timer disarm") },
+                    remove: { _ throws(POSIX.Kernel.Event.Driver.Error) in try check("timer remove") }
+                )
+            )
+        }
+
+        @Test
+        func `an id that was never given is not registered, and ending it does nothing`() throws {
+            let driver = Self.refusing(["modify", "remove", "arm", "timer remove"])
+            let id = POSIX.Kernel.Event.ID(_unchecked: 99)
+            #expect(throws: POSIX.Kernel.Event.Driver.Error.notRegistered) { try driver._modify(id, .read) }
+            #expect(throws: POSIX.Kernel.Event.Driver.Error.notRegistered) {
+                try driver._modify(id, .read, lent: POSIX.Kernel.Descriptor.invalid)
+            }
+            #expect(throws: POSIX.Kernel.Event.Driver.Error.notRegistered) { try driver._arm(id, .read) }
+            #expect(throws: POSIX.Kernel.Event.Driver.Error.notRegistered) { try driver._schedule(id, nil) }
+            try driver._deregister(id)
+            try driver._detach(id, POSIX.Kernel.Descriptor.invalid)
+            driver._close()
+        }
+
+        @Test
+        func `a registration the driver refuses is not kept`() throws {
+            let driver = Self.refusing(["add", "timer add"])
+            #expect(throws: POSIX.Kernel.Event.Driver.Error.platform(.EPERM)) {
+                _ = try driver._register(POSIX.Kernel.Descriptor.invalid, .read, .edge)
+            }
+            #expect(throws: POSIX.Kernel.Event.Driver.Error.platform(.EPERM)) {
+                _ = try driver._attach(POSIX.Kernel.Descriptor.invalid, .read)
+            }
+            #expect(throws: POSIX.Kernel.Event.Driver.Error.platform(.EPERM)) { _ = try driver._timer() }
+            for id in 1...3 {
+                #expect(throws: POSIX.Kernel.Event.Driver.Error.notRegistered) {
+                    try driver._modify(.init(_unchecked: UInt(id)), .read)
+                }
+            }
+            driver._close()
+        }
+
+        @Test
+        func `a registration survives a change the driver refuses`() throws {
+            let driver = Self.refusing(["modify", "arm"])
+            let owned = try driver._register(POSIX.Kernel.Descriptor.invalid, .read, .oneShot)
+            let lent = try driver._attach(POSIX.Kernel.Descriptor.invalid, .read)
+            for _ in 0..<2 {
+                #expect(throws: POSIX.Kernel.Event.Driver.Error.platform(.EPERM)) { try driver._modify(owned, .write) }
+                #expect(throws: POSIX.Kernel.Event.Driver.Error.platform(.EPERM)) { try driver._arm(owned, .write) }
+                #expect(throws: POSIX.Kernel.Event.Driver.Error.platform(.EPERM)) {
+                    try driver._modify(lent, .write, lent: POSIX.Kernel.Descriptor.invalid)
+                }
+            }
+            driver._close()
+        }
+
+        @Test
+        func `an owned registration is not changed as a lent one, nor a lent one as an owned one`() throws {
+            let driver = Self.refusing([])
+            let owned = try driver._register(POSIX.Kernel.Descriptor.invalid, .read, .edge)
+            let lent = try driver._attach(POSIX.Kernel.Descriptor.invalid, .read)
+            #expect(throws: POSIX.Kernel.Event.Driver.Error.invalidDescriptor) {
+                try driver._modify(owned, .write, lent: POSIX.Kernel.Descriptor.invalid)
+            }
+            #expect(throws: POSIX.Kernel.Event.Driver.Error.invalidDescriptor) { try driver._modify(lent, .write) }
+            #expect(throws: POSIX.Kernel.Event.Driver.Error.invalidDescriptor) { try driver._deregister(lent) }
+            try driver._modify(owned, .write)
+            try driver._modify(lent, .write, lent: POSIX.Kernel.Descriptor.invalid)
+            driver._close()
+        }
+
+        @Test
+        func `an ended registration is removed once, with the interest it had last`() throws {
+            var removed: [POSIX.Kernel.Event.Interest] = []
+            let driver = POSIX.Kernel.Event.Driver(
+                add: { _, _, _, _ in },
+                modify: { _, _, _, _, _ in },
+                remove: { _, _, interest in removed.append(interest) },
+                arm: { _, _, _ in },
+                poll: { _, _ in 0 },
+                close: {}
+            )
+            let owned = try driver._register(POSIX.Kernel.Descriptor.invalid, .read, .edge)
+            let lent = try driver._attach(POSIX.Kernel.Descriptor.invalid, .read)
+            try driver._modify(owned, [.read, .write])
+            try driver._modify(lent, .write, lent: POSIX.Kernel.Descriptor.invalid)
+            for _ in 0..<2 {
+                try driver._deregister(owned)
+                try driver._detach(lent, POSIX.Kernel.Descriptor.invalid)
+            }
+            #expect(removed == [[.read, .write], .write])
+            driver._close()
+        }
+
+        @Test
+        func `events of ended registrations are left out and the others keep their order`() throws {
+            var reports: [POSIX.Kernel.Event] = []
+            let driver = Self.refusing([]) { output in
+                for (index, event) in reports.enumerated() { output[index] = event }
+                return reports.count
+            }
+            let ids = try (0..<4).map { _ in try driver._register(POSIX.Kernel.Descriptor.invalid, .read, .edge) }
+            try driver._deregister(ids[0])
+            try driver._deregister(ids[2])
+            reports = ids.map { POSIX.Kernel.Event(id: $0, interest: .read) }
+
+            var buffer = [POSIX.Kernel.Event](repeating: .empty, count: 6)
+            let count = try driver._poll(nil, &buffer)
+            #expect(count == 2)
+            #expect(buffer.prefix(count).map(\.id) == [ids[1], ids[3]])
+            driver._close()
+        }
+
+        @Test
+        func `a hangup of the reader ends an armed interest in hangup`() throws {
+            var arms: [POSIX.Kernel.Event.Interest] = []
+            var report = POSIX.Kernel.Event.empty
+            let driver = POSIX.Kernel.Event.Driver(
+                add: { _, _, _, _ in },
+                modify: { _, _, _, _, _ in },
+                remove: { _, _, _ in },
+                arm: { _, _, interest in arms.append(interest) },
+                poll: { _, output in
+                    output[0] = report
+                    return 1
+                },
+                close: {}
+            )
+            let id = try driver._register(POSIX.Kernel.Descriptor.invalid, [.read, .write], .oneShot)
+            var buffer = [POSIX.Kernel.Event](repeating: .empty, count: 1)
+
+            try driver._arm(id, [.read, .readable, .hangup, .write])
+            arms = []
+            report = POSIX.Kernel.Event(id: id, interest: .read, flags: .hangup(.read))
+            _ = try driver._poll(nil, &buffer)
+            #expect(arms == [.write])
+
+            try driver._arm(id, [.read, .hangup])
+            arms = []
+            report = POSIX.Kernel.Event(id: id, interest: .read)
+            _ = try driver._poll(nil, &buffer)
+            #expect(arms == [[.hangup, .write]])
+            driver._close()
+        }
+
+        @Test
+        func `an event is reported although its descriptor cannot be armed again`() throws {
+            var refuses = false
+            let id = POSIX.Kernel.Event.ID(_unchecked: 1)
+            let driver = POSIX.Kernel.Event.Driver(
+                add: { _, _, _, _ in },
+                modify: { _, _, _, _, _ in },
+                remove: { _, _, _ in },
+                arm: { _, _, _ throws(POSIX.Kernel.Event.Driver.Error) in if refuses { throw .platform(.EPERM) } },
+                poll: { _, output in
+                    output[0] = POSIX.Kernel.Event(id: id, interest: .read)
+                    return 1
+                },
+                close: {}
+            )
+            #expect(try driver._register(POSIX.Kernel.Descriptor.invalid, [.read, .write], .oneShot) == id)
+            try driver._arm(id, [.read, .write])
+            refuses = true
+            var buffer = [POSIX.Kernel.Event](repeating: .empty, count: 1)
+            #expect(try driver._poll(nil, &buffer) == 1)
+            #expect(buffer == [POSIX.Kernel.Event(id: id, interest: .read)])
+            driver._close()
+        }
+
+        @Test
+        func `closing ends every timer and closes once, also when a timer cannot be removed`() throws {
+            var removed = 0
+            var closed = 0
+            let driver = POSIX.Kernel.Event.Driver(
+                add: { _, _, _, _ in },
+                modify: { _, _, _, _, _ in },
+                remove: { _, _, _ in },
+                arm: { _, _, _ in },
+                poll: { _, _ in 0 },
+                close: { closed += 1 },
+                timer: POSIX.Kernel.Event.Driver.Timer(
+                    add: { _ in },
+                    arm: { _, _ in },
+                    disarm: { _ in },
+                    remove: { _ throws(POSIX.Kernel.Event.Driver.Error) in
+                        removed += 1
+                        throw .platform(.EBADF)
+                    }
+                )
+            )
+            let first = try driver._timer()
+            _ = try driver._timer()
+            driver._close()
+            #expect(removed == 2)
+            #expect(closed == 1)
+            #expect(throws: POSIX.Kernel.Event.Driver.Error.notRegistered) { try driver._schedule(first, nil) }
         }
     }
 
