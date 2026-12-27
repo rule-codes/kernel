@@ -1,7 +1,10 @@
+import Either
+import Error
 import Kernel
-import Kernel_File
 import Kernel_Test_Support
 import Testing
+
+@testable import Kernel_File
 
 extension Kernel.File.Handle {
     enum Test {
@@ -73,6 +76,86 @@ extension Kernel.File.Handle.Test.Unit {
 
                 try handle.close()
             }
+        }
+    }
+
+#endif
+#if !os(Windows)
+
+    extension Kernel.File.Handle.Test.Unit {
+
+        typealias Failure = Either<Kernel.File.Handle.Error, ISO.`9945`.Kernel.Interrupt>
+        typealias Written = Result<Cardinal, Kernel.IO.Write.Error>
+
+        static func write(_ count: Int, by outcomes: [Written]) -> (sizes: [Int], failure: Failure?) {
+            var sizes: [Int] = []
+            let bytes = [UInt8](repeating: 1, count: count)
+            let failure = bytes.withUnsafeBytes { buffer -> Failure? in
+                do throws(Failure) {
+                    try unsafe Kernel.File.Handle.write(all: buffer) { rest throws(Kernel.IO.Write.Error) in
+                        let outcome = outcomes[sizes.count]
+                        sizes.append(rest.count)
+                        return try outcome.get()
+                    }
+                    return nil
+                } catch {
+                    return error
+                }
+            }
+            return (sizes, failure)
+        }
+
+        @Test
+        func `a write goes on until every byte is written`() {
+            #expect(Self.write(10, by: [.success(4), .success(6)]) == ([10, 6], nil))
+            #expect(Self.write(0, by: []) == ([], nil))
+        }
+
+        @Test
+        func `an interrupted write says so only while nothing is written`() {
+            let interrupted = Written.failure(.platform(Error::Error(code: .EINTR)))
+            #expect(Self.write(10, by: [interrupted]) == ([10], .right(.occurred)))
+            #expect(Self.write(10, by: [.success(4), interrupted, .success(6)]) == ([10, 6, 6], nil))
+        }
+
+        @Test
+        func `a write that takes nothing or fails ends the call`() {
+            let failed = Kernel.IO.Write.Error.platform(Error::Error(code: .EIO))
+            let reported = Failure.left(Kernel.File.Handle.Error(from: failed, operation: .write))
+            #expect(Self.write(10, by: [.success(4), .success(0)]) == ([10, 6], reported))
+            #expect(Self.write(10, by: [.failure(failed)]) == ([10], reported))
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `an interrupted read and write are told apart from failed ones`() {
+            #expect(Kernel.File.Handle.failure(Kernel.IO.Read.Error.platform(Error::Error(code: .EINTR))) == .right(.occurred))
+            #expect(Kernel.File.Handle.failure(Kernel.IO.Write.Error.platform(Error::Error(code: .EINTR))) == .right(.occurred))
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `a handle that is only written refuses a read and the other way round`() throws {
+            let file = try Kernel.File.Test.temporary(content: "text")
+            try Path.scope(file.path) { path in
+                let writer = try Kernel.File.open(path, configuration: .init(mode: .write))
+                let reader = try Kernel.File.open(path, configuration: .init(mode: .read))
+                var bytes = [Byte](repeating: Byte(UInt8(0)), count: 4)
+                let text = bytes
+                #expect(throws: Failure.self) { _ = try bytes.withUnsafeMutableBytes { try unsafe writer.read(into: $0) } }
+                #expect(throws: Failure.self) { _ = try bytes.withUnsafeMutableBytes { try unsafe writer.pread(into: $0, at: 0) } }
+                #expect(throws: Failure.self) {
+                    var span = bytes.mutableSpan
+                    _ = try writer.read(into: &span)
+                }
+                #expect(throws: Failure.self) {
+                    var span = bytes.mutableSpan
+                    _ = try writer.pread(into: &span, at: 0)
+                }
+                #expect(throws: Failure.self) { _ = try text.withUnsafeBytes { try unsafe reader.write(from: $0) } }
+                #expect(throws: Failure.self) { _ = try text.withUnsafeBytes { try unsafe reader.pwrite(from: $0, at: 0) } }
+                #expect(throws: Failure.self) { _ = try reader.write(from: text.span) }
+                #expect(throws: Failure.self) { _ = try reader.pwrite(from: text.span, at: 0) }
+            }
+            Kernel.File.Test.delete(file)
         }
     }
 

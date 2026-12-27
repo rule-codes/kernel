@@ -160,6 +160,32 @@
         }
         expect(try handling(of: .user1) == "default", "a refused stream took handling")
 
+    case "refused":
+        do throws(Stream.Error) {
+            _ = try Stream([.user1, Number(rawValue: 1_000)])
+            expect(false, "a signal that does not exist was accepted")
+        } catch {
+            guard case .action = error else {
+                expect(false, "wrong error \(error)")
+                break
+            }
+        }
+        expect(try handling(of: .user1) == "default", "a refused stream took handling")
+
+    case "no-descriptor":
+        var limit = rlimit(rlim_cur: 0, rlim_max: 0)
+        expect(unsafe setrlimit(__rlimit_resource_t(RLIMIT_NOFILE.rawValue), &limit) == 0, "setrlimit")
+        do throws(Stream.Error) {
+            _ = try Stream([.user1])
+            expect(false, "a stream started without a pipe")
+        } catch {
+            guard case .pipe = error else {
+                expect(false, "wrong error \(error)")
+                break
+            }
+        }
+        expect(try handling(of: .user1) == "default", "a refused stream took handling")
+
     default:
         let first = waiting()
         first.cancel()

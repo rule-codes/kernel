@@ -108,6 +108,13 @@
         func `permissionDenied description`() {
             #expect(POSIX.Kernel.Copy.Error.permissionDenied.description == "permission denied")
         }
+
+        @Test
+        func `an existing destination, a missing source and a platform code name themselves`() {
+            #expect(POSIX.Kernel.Copy.Error.exists.description == "destination already exists")
+            #expect(POSIX.Kernel.Copy.Error.notFound.description == "source not found")
+            #expect(POSIX.Kernel.Copy.Error.platform(code: .EINTR).description == "platform error \(Error::Error.Code.EINTR)")
+        }
     }
 
     extension `Kernel.Copy.Error Tests`.Test.Unit {
@@ -219,6 +226,12 @@
             func `EPERM maps to permissionDenied`() {
                 let error = POSIX.Kernel.Copy.Error(posixErrno: EPERM)
                 #expect(error == .permissionDenied)
+            }
+
+            @Test
+            func `ENOENT and EEXIST name the side that is wrong`() {
+                #expect(POSIX.Kernel.Copy.Error(posixErrno: ENOENT) == .notFound)
+                #expect(POSIX.Kernel.Copy.Error(posixErrno: EEXIST) == .exists)
             }
 
             @Test

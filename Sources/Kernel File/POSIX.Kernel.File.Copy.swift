@@ -39,12 +39,8 @@
             try cloneFile(from: source, to: destination)
 
             if options.attributes {
-                try copyAttributes(
-                    to: destination,
-                    permissions: sourceStats.permissions,
-                    accessTime: sourceStats.accessTime,
-                    modificationTime: sourceStats.modificationTime
-                )
+                try copyPermissions(sourceStats.permissions, to: destination)
+                try copyTimes(access: sourceStats.accessTime, modification: sourceStats.modificationTime, to: destination)
             }
         }
     }
@@ -82,15 +78,10 @@
                 return
             }
 
-            let destStats: POSIX.Kernel.File.Stats?
+            let stats: POSIX.Kernel.File.Stats
             do throws(POSIX.Kernel.File.Stats.Error) {
-                destStats = try POSIX.Kernel.File.Stats.lget(path: destination)
+                stats = try POSIX.Kernel.File.Stats.lget(path: destination)
             } catch {
-
-                destStats = nil
-            }
-
-            guard let stats = destStats else {
                 return
             }
 
@@ -117,30 +108,14 @@
                     to: destination,
                     behavior: .reflinkOrCopy
                 )
-            } catch let error {
-                switch error {
-                case .sourceNotFound:
-                    throw .sourceNotFound
-
-                case .destinationExists:
-                    throw .destinationExists
-
-                case .permissionDenied:
-                    throw .permissionDenied
-
-                case .isDirectory:
-                    throw .isDirectory
-
-                default:
-
-                    throw .operation("clone failed: \(error)")
-                }
+            } catch {
+                throw Error(from: error)
             }
         }
     }
 
     extension POSIX.Kernel.File.Copy {
-        private static func copySymlink(
+        static func copySymlink(
             from source: borrowing Path.Borrowed,
             to destination: borrowing Path.Borrowed
         ) throws(POSIX.Kernel.File.Copy.Error) {
@@ -168,19 +143,22 @@
     }
 
     extension POSIX.Kernel.File.Copy {
-        private static func copyAttributes(
-            to destination: borrowing Path.Borrowed,
-            permissions: POSIX.Kernel.File.Permissions,
-            accessTime: Time.Instant,
-            modificationTime: Time.Instant
+        static func copyPermissions(
+            _ permissions: POSIX.Kernel.File.Permissions,
+            to destination: borrowing Path.Borrowed
         ) throws(POSIX.Kernel.File.Copy.Error) {
-
             do throws(POSIX.Kernel.File.Attributes.Error) {
                 try POSIX.Kernel.File.Attributes.set(permissions, at: destination)
             } catch {
                 throw .attributes(error)
             }
+        }
 
+        static func copyTimes(
+            access accessTime: Time.Instant,
+            modification modificationTime: Time.Instant,
+            to destination: borrowing Path.Borrowed
+        ) throws(POSIX.Kernel.File.Copy.Error) {
             do throws(POSIX.Kernel.File.Times.Error) {
                 try POSIX.Kernel.File.Times.set(
                     access: accessTime,

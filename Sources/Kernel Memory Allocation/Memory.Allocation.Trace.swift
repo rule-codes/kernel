@@ -37,7 +37,7 @@ extension Memory.Allocation.Trace {
         #endif
         #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS) || os(Linux)
             guard let recorded = Platform.record(depth: depth, capacity: capacity, body) else { throw .exhausted }
-            let trace = Platform.unrecorded { () -> Self? in
+            let trace = Platform.unrecorded { () -> Result<Self, Memory.Allocation.Trace.Error> in
                 var frames: [UInt: Frame] = [:]
                 for (address, frame) in Platform.frames(recorded.calls.lazy.flatMap(\.addresses)) {
                     #if os(Linux)
@@ -53,23 +53,28 @@ extension Memory.Allocation.Trace {
                         line: line
                     )
                 }
-                return Self(calls: recorded.calls.map { ($0.addresses, $0.bytes) }, frames: frames, lost: recorded.lost)
+                return Result { () throws(Error) in
+                    try Self(calls: recorded.calls.map { ($0.addresses, $0.bytes) }, frames: frames, lost: recorded.lost)
+                }
             }
-            guard let trace else { throw .exhausted }
-            return trace
+            return try trace.get()
         #else
             throw .unavailable
         #endif
     }
 
-    private init?(calls: [(addresses: [UInt], bytes: Cardinal)], frames: [UInt: Frame], lost: Cardinal) {
+    init(
+        calls: [(addresses: [UInt], bytes: Cardinal)],
+        frames: [UInt: Frame],
+        lost: Cardinal
+    ) throws(Error) {
         var totals: [[UInt]: (calls: Cardinal, bytes: Cardinal)] = [:]
         for call in calls {
             let total = totals[call.addresses] ?? (.zero, .zero)
             do throws(Cardinal.Error) {
                 totals[call.addresses] = (try total.calls.add.exact(.one), try total.bytes.add.exact(call.bytes))
             } catch {
-                return nil
+                throw .exhausted
             }
         }
         let ordered = totals.sorted { first, second in

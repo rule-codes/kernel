@@ -26,6 +26,21 @@
             }
         }
     }
+
+    extension POSIX.Kernel.File.Open.Configuration {
+
+        func options(for resolved: POSIX.Kernel.File.Direct.Mode.Resolved) -> POSIX.Kernel.File.Open.Options {
+            var options: POSIX.Kernel.File.Open.Options = []
+            if create { options.insert(.create) }
+            if truncate { options.insert(.truncate) }
+            #if os(Linux)
+                if resolved == .direct { options.insert(.direct) }
+            #elseif os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
+                if resolved == .direct { options.insert(.noCache) }
+            #endif
+            return options
+        }
+    }
 #endif
 
 #if (!os(Windows))

@@ -40,6 +40,30 @@
             let restored = token.restored
             #expect(restored == false)
         }
+
+        @Test(.timeLimit(.minutes(1))) func `raw mode is entered once and gives the terminal back`() async {
+            await #expect(processExitsWith: .success) {
+                var primary: Int32 = -1
+                var terminal: Int32 = -1
+                try #require(unsafe openpty(&primary, &terminal, nil, nil, nil) == 0)
+                try #require(dup2(terminal, 0) == 0)
+                func lined() -> Bool {
+                    var attributes = termios()
+                    guard unsafe tcgetattr(0, &attributes) == 0 else { return false }
+                    return attributes.c_lflag & tcflag_t(ICANON) != 0
+                }
+                try #require(lined())
+                var token = try Terminal.Mode.Raw(stream: .stdin).enter()
+                try #require(!lined())
+                try token.restore()
+                try #require(lined())
+
+                let second = try Terminal.Mode.Raw(stream: .stdin).enter()
+                try token.restore()
+                try #require(!lined())
+                _ = consume second
+            }
+        }
     }
 
 #endif

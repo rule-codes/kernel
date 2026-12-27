@@ -2,7 +2,7 @@
 
     import Cardinal
     import Dispatch
-    import Kernel_Memory_Allocation
+    @testable import Kernel_Memory_Allocation
     import Path
     import Testing
 
@@ -150,6 +150,36 @@
                 stack("first", offset: .one, calls: .max), stack("first", offset: Cardinal(2), calls: Cardinal(5)),
             ])
             #expect(full.folded == "first \(UInt.max)\nfirst 5\n")
+        }
+
+        @Test
+        func `a frame without a name says its module and offset`() {
+            typealias Frame = Memory.Allocation.Trace.Frame
+            #expect(Frame(module: "/lib/libc.so", symbol: nil, offset: Cardinal(255)).description == "libc.so+0xff")
+            #expect(Frame(module: "", symbol: nil, offset: .one).description == "?+0x1")
+            #expect(Frame(module: "", symbol: "plain", offset: .one).description == "plain")
+        }
+
+        @Test
+        func `calls from one place are one stack, the most calls first, then the most bytes, then the lowest address`() throws {
+            let trace = try Memory.Allocation.Trace(
+                calls: [
+                    ([3], Cardinal.one), ([2], Cardinal.one), ([1], Cardinal(9)), ([4], Cardinal(5)), ([4], Cardinal(6)),
+                ],
+                frames: [1: Memory.Allocation.Trace.Frame(module: "", symbol: "one", offset: .zero)],
+                lost: Cardinal(2)
+            )
+            #expect(trace.lost == Cardinal(2))
+            #expect(trace.stacks.map(\.calls) == [Cardinal(2), .one, .one, .one])
+            #expect(trace.stacks.map(\.bytes) == [Cardinal(11), Cardinal(9), .one, .one])
+            #expect(trace.folded == "?+0x4 2\none 1\n?+0x2 1\n?+0x3 1\n")
+        }
+
+        @Test
+        func `bytes that no count can hold end the trace`() {
+            #expect(throws: Memory.Allocation.Trace.Error.exhausted) {
+                _ = try Memory.Allocation.Trace(calls: [([1], .max), ([1], .one)], frames: [:], lost: .zero)
+            }
         }
 
         @Test

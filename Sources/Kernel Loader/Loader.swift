@@ -10,17 +10,17 @@
             var result: [Any.Type] = []
 
             for bounds in Self.Section.all(.swift.types) {
-                let buffer = unsafe bounds.buffer
-                guard let baseAddress = buffer.baseAddress else { continue }
-
-                for index in 0..<(buffer.count / 4) {
-                    if let metatype = unsafe Self.type(record: baseAddress + index * 4, nameContaining: needle) {
-                        result.append(metatype)
-                    }
-                }
+                unsafe result.append(contentsOf: types(in: bounds.buffer, nameContaining: needle))
             }
 
             return result
+        }
+
+        static func types(in records: UnsafeRawBufferPointer, nameContaining needle: [UInt8]) -> [Any.Type] {
+            guard let baseAddress = records.baseAddress else { return [] }
+            return (0..<(records.count / 4)).compactMap { index in
+                unsafe Self.type(record: baseAddress + index * 4, nameContaining: needle)
+            }
         }
     }
 
@@ -58,12 +58,12 @@
             let field = unsafe descriptor + 12
             #if arch(wasm32)
                 let raw = UInt(unsafe word(at: field))
-                guard let access = unsafe UnsafeRawPointer(bitPattern: raw) else { return nil }
+                let access = unsafe UnsafeRawPointer(bitPattern: raw)
             #else
-                guard let access = unsafe relative(field) else { return nil }
+                let access = unsafe relative(field)
             #endif
 
-            guard let metadata = unsafe swt_callMetadataAccess(function: access) else { return nil }
+            guard let access = unsafe access, let metadata = unsafe swt_callMetadataAccess(function: access) else { return nil }
             return unsafe unsafeBitCast(metadata, to: Any.Type.self)
         }
 

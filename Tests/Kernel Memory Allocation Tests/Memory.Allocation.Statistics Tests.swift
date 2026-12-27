@@ -1,3 +1,5 @@
+import Cardinal
+import Difference
 import Testing
 
 @testable import Kernel_Memory_Allocation
@@ -52,5 +54,29 @@ extension Memory.Test.Performance {
         #else
             #expect(Memory.Allocation.Statistics.capture().availability == .unavailable)
         #endif
+    }
+}
+
+extension Memory.Test.`Edge Case` {
+    @Test func `a delta of two unlike observations says what they do not share`() {
+        let first = Memory.Allocation.Statistics(
+            allocations: 8,
+            availability: .available,
+            scope: .thread,
+            instrumentation: .interposed
+        )
+        let second = Memory.Allocation.Statistics(allocations: 3, scope: .process, instrumentation: .snapshot)
+        for (from, to, change) in [
+            (first, second, Difference.negative(Difference.Magnitude(Cardinal(5)))),
+            (second, first, Difference.positive(Difference.Magnitude(Cardinal(5)))),
+        ] {
+            let delta = Memory.Allocation.Statistics.delta(from: from, to: to)
+            #expect(delta.allocations == change)
+            #expect(delta.availability == .unavailable)
+            #expect(delta.scope == .none)
+            #expect(delta.instrumentation == .none)
+        }
+        let none = Memory.Allocation.Statistics()
+        #expect(Memory.Allocation.Statistics.delta(from: none, to: none).availability == .unavailable)
     }
 }

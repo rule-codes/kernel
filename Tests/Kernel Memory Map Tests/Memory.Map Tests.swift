@@ -725,7 +725,8 @@ extension Memory.Map.Test.`Edge Case` {
             #expect(throws: Memory.Error.unmapped) { try map.store(Byte(bitPattern: 1), at: 0) }
             #expect(unsafe map.withUnsafeBytes { $0.count } == 0)
             #expect(unsafe map.withUnsafeMutableBytes { $0.count } == 0)
-            #expect(unsafe map.baseAddress == nil)
+            let bare = unsafe map.baseAddress == nil
+            #expect(bare)
         }
     }
 
@@ -906,3 +907,143 @@ extension Memory.Map.Test.Integration {
         }
     #endif
 }
+
+#if os(macOS) || os(Linux)
+
+    extension Memory.Map.Test {
+
+        static func locked(_ path: Swift.String) throws -> Bool {
+            try Path.scope(path) { path in
+                let descriptor = try Kernel.File.Open.open(path: path, mode: .readWrite, permissions: 0, options: [])
+                do throws(Kernel.Lock.Error) {
+                    try Kernel.Lock.Immediate.lock(descriptor, range: .bytes(start: 0, end: 1), kind: .exclusive)
+                    return false
+                } catch {
+                    return true
+                }
+            }
+        }
+    }
+
+    extension Memory.Map.Test.`Edge Case` {
+
+        static func map(_ region: Memory.Map.Region?) -> Memory.Map {
+            Memory.Map(
+                region: region,
+                offset: 0,
+                length: 8,
+                access: [.read, .write],
+                sharing: .private,
+                safety: .unchecked,
+                lockToken: nil,
+                unmap: Memory.Map.release(_:)
+            )
+        }
+
+        @Test
+        func `a map without a region is unmapped in every call`() {
+            var map = Self.map(nil)
+            #expect(throws: Memory.Error.unmapped) { try map.protect(.read) }
+            #expect(throws: Memory.Error.unmapped) { try map.sync() }
+            map.advise(.normal)
+            let description = map.debugDescription
+            #expect(description.contains("unmapped"))
+            let mapped = map.isMapped
+            #expect(!mapped)
+            map.unmap()
+        }
+
+        @Test
+        func `a region no mapping holds cannot be protected, synced or unmapped`() {
+            let region = Memory.Map.Region(base: Memory.Address(_unchecked: Ordinal(UInt(1) << 62 + 1)), length: 4096)
+            var map = Self.map(region)
+            #expect(throws: Memory.Error.self) { try map.protect(.read) }
+            let access = map.access
+            #expect(access == [.read, .write])
+            #expect(throws: Memory.Error.self) { try map.sync() }
+            map.unmap()
+        }
+
+        @Test
+        func `a mapping the system refuses is reported`() throws {
+            let huge = Kernel.File.Size(Int64(1) << 60)
+            #expect(throws: Memory.Error.map(.map(.ENOMEM))) { _ = try Memory.Map.anonymous(length: huge) }
+            #expect(throws: Memory.Error.self) {
+                _ = try Memory.Map(fileDescriptor: .invalid, range: .bytes(offset: 0, length: 8), safety: .unchecked)
+            }
+            #expect(throws: Memory.Error.self) {
+                _ = try Memory.Map(fileDescriptor: .invalid, range: .whole, safety: .unchecked)
+            }
+            #if os(Linux)
+                #expect(throws: Memory.Error.self) {
+                    _ = try Memory.Map(fileDescriptor: .invalid, mmapOffset: 0, length: 8)
+                }
+            #endif
+        }
+
+        @Test(.timeLimit(.minutes(1)), arguments: [Memory.Map.Safety.coordinated(.exclusive, scope: .file), nil])
+        func `a coordinated mapping locks the file for other processes until it is unmapped`(
+            _ safety: Memory.Map.Safety?
+        ) async throws {
+            let file = try Kernel.File.Test.temporary(content: "lock")
+            let path = file.path
+            let map = try Memory.Map(
+                fileDescriptor: file.descriptor,
+                range: .whole,
+                access: [.read, .write],
+                safety: safety
+            )
+            let held = map.safety
+            #expect(held == safety ?? .coordinated(.exclusive, scope: .mapped))
+            await #expect(processExitsWith: .success) { [path = path as Swift.String] in
+                try #require(try Memory.Map.Test.locked(path))
+            }
+            map.unmap()
+            await #expect(processExitsWith: .success) { [path = path as Swift.String] in
+                try #require(try !Memory.Map.Test.locked(path))
+            }
+            Kernel.File.Test.delete(file)
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `a file that is only read takes no exclusive lock and stays unmapped`() throws {
+            let file = try Kernel.File.Test.temporary(content: "lock")
+            try Path.scope(file.path) { path in
+                let reader = try Kernel.File.Open.open(path: path, mode: .read, permissions: 0, options: [])
+                #expect(throws: Memory.Error.self) {
+                    _ = try Memory.Map(
+                        fileDescriptor: reader,
+                        range: .whole,
+                        safety: .coordinated(.exclusive, scope: .file)
+                    )
+                }
+            }
+            Kernel.File.Test.delete(file)
+        }
+
+        @Test
+        func `a descriptor that is closed gives no lock and a lock on it ends quietly`() {
+            #expect(throws: Kernel.Lock.Error.unavailable) {
+                _ = try Memory.Lock.Token.acquire(descriptor: .invalid, range: .file, kind: .shared)
+            }
+            Memory.Lock.Token.unlock(.invalid, range: .file)
+        }
+
+        @Test
+        func `advice reaches the kernel under its own name`() throws {
+            let map = try Memory.Map.anonymous(length: 4096)
+            try map.store(Byte(bitPattern: 7), at: 0)
+            Memory.Map.Advice.normal(map)
+            Memory.Map.Advice.sequential(map)
+            Memory.Map.Advice.random(map)
+            Memory.Map.Advice.prefetch(map)
+            #expect(try map[0] == Byte(bitPattern: 7))
+            #if os(Linux)
+                Memory.Map.Advice.forget(map)
+                #expect(try map[0] == Byte(bitPattern: 0))
+            #endif
+            map.unmap()
+        }
+    }
+
+#endif

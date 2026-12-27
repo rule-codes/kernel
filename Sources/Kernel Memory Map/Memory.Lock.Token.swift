@@ -24,22 +24,26 @@ extension Memory.Lock.Token {
         do throws(Kernel.Lock.Error) {
             try Kernel.Lock.lock(duped, range: range, kind: kernelKind)
         } catch {
-
-            do throws(Kernel.Close.Error) {
-                try Kernel.Close.close(consume duped)
-            } catch {}
+            close(consume duped)
             throw error
         }
 
         var ownedFd: Kernel.Descriptor? = consume duped
         return Memory.Lock.Token(release: {
-            guard let fd = ownedFd.take() else { return }
-            do throws(Kernel.Lock.Error) {
-                try Kernel.Lock.unlock(fd, range: range)
-            } catch {}
-            do throws(Kernel.Close.Error) {
-                try Kernel.Close.close(consume fd)
-            } catch {}
+            if let fd = ownedFd.take() { unlock(consume fd, range: range) }
         })
+    }
+
+    static func unlock(_ descriptor: consuming Kernel.Descriptor, range: Kernel.Lock.Range) {
+        do throws(Kernel.Lock.Error) {
+            try Kernel.Lock.unlock(descriptor, range: range)
+        } catch {}
+        close(descriptor)
+    }
+
+    private static func close(_ descriptor: consuming Kernel.Descriptor) {
+        do throws(Kernel.Close.Error) {
+            try Kernel.Close.close(descriptor)
+        } catch {}
     }
 }

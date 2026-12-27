@@ -1,8 +1,8 @@
-import Kernel_File
 import Kernel_Test_Support
 import Testing
 
 @testable import Kernel
+@testable import Kernel_File
 
 enum `Kernel.File.Move Tests` {}
 
@@ -111,6 +111,34 @@ extension `Kernel.File.Move Tests` {
             #expect(error == .exists)
             #expect(try `Kernel.File.Move Tests`.Test.inode(source) == sourceInode)
             #expect(try `Kernel.File.Move Tests`.Test.inode(destination) == linkInode)
+        }
+    }
+
+#endif
+#if !os(Windows)
+
+    extension `Kernel.File.Move Tests`.Test.`Edge Case` {
+
+        static func moved(_ outcomes: [ISO.`9945`.Kernel.File.Rename.Error?]) -> (error: Kernel.File.Move.Error?, calls: Int) {
+            var calls = 0
+            do throws(Kernel.File.Move.Error) {
+                try Kernel.File.Move.exclusive { () throws(ISO.`9945`.Kernel.File.Rename.Error) in
+                    calls += 1
+                    if let error = outcomes[calls - 1] { throw error }
+                }
+                return (nil, calls)
+            } catch {
+                return (error, calls)
+            }
+        }
+
+        @Test
+        func `a refused rename keeps its meaning and an interrupted one is tried again`() {
+            #expect(Self.moved([.exists]) == (.exists, 1))
+            #expect(Self.moved([.notSupported]) == (.notSupported, 1))
+            #expect(Self.moved([.permission(.EPERM)]) == (.permission, 1))
+            #expect(Self.moved([.platform(.EXDEV)]) == (Kernel.File.Move.Error(code: .EXDEV), 1))
+            #expect(Self.moved([.platform(.EINTR), .platform(.EINTR), nil]) == (nil, 3))
         }
     }
 

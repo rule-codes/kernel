@@ -74,8 +74,7 @@
         }
 
         private static func restore(_ state: inout State) {
-            for signal in state.unwanted() {
-                guard let former = state.former.removeValue(forKey: signal) else { continue }
+            for (signal, former) in state.release() {
                 do throws(POSIX.Kernel.Signal.Error) {
                     try unsafe POSIX.Kernel.Signal.Action.set(signal: signal, former)
                 } catch {
@@ -87,14 +86,14 @@
         private static func start(_ state: inout State) throws(POSIX.Kernel.Signal.Stream.Error) {
             guard !state.started else { return }
             switch channel {
-            case .failure(let error):
-                throw .pipe(error)
-
-            case .success:
-                break
+            case .success: break
+            case .failure(let error): throw .pipe(error)
             }
             do throws(POSIX.Kernel.Thread.Error) {
-                try POSIX.Kernel.Thread.create { read() }.detach()
+                try POSIX.Kernel.Thread.create {
+                    open(channel) { read($0.read) }
+                }
+                .detach()
             } catch {
                 throw .thread(error)
             }
@@ -102,43 +101,45 @@
         }
 
         internal static let handler: @convention(c) (Int32) -> Void = { number in
-            switch channel {
-            case .success(let pipe):
-                var byte = UInt8(truncatingIfNeeded: number)
-                withUnsafeBytes(of: &byte) { buffer in
-                    do throws(POSIX.Kernel.IO.Write.Error) {
-                        _ = try unsafe POSIX.Kernel.IO.Write.write(pipe.write, from: buffer)
-                    } catch {
-                    }
-                }
+            open(channel) { send(number, to: $0.write) }
+        }
 
-            case .failure:
-                break
+        internal static func open(
+            _ channel: borrowing Result<POSIX.Kernel.Pipe.Descriptors, POSIX.Kernel.Pipe.Error>,
+            _ body: (borrowing POSIX.Kernel.Pipe.Descriptors) -> Void
+        ) {
+            switch channel {
+            case .success(let pipe): body(pipe)
+            case .failure: break
             }
         }
 
-        internal static func read() {
-            switch channel {
-            case .success(let pipe):
-                var byte: UInt8 = 0
-                while true {
-                    let count = withUnsafeMutableBytes(of: &byte) { buffer -> Cardinal in
-                        do throws(POSIX.Kernel.IO.Read.Error) {
-                            return try unsafe POSIX.Kernel.IO.Read.read(pipe.read, into: buffer)
-                        } catch {
-                            return .zero
-                        }
-                    }
-                    guard count != .zero else { return }
-                    let signal = POSIX.Kernel.Signal.Number(rawValue: Int32(byte))
-                    let waiting = state.withLock { $0.deliver(signal) }
-                    for continuation in waiting {
-                        continuation.resume(returning: signal)
+        internal static func send(_ number: Int32, to descriptor: borrowing ISO.`9945`.Kernel.Descriptor) {
+            var byte = UInt8(truncatingIfNeeded: number)
+            withUnsafeBytes(of: &byte) { buffer in
+                do throws(POSIX.Kernel.IO.Write.Error) {
+                    _ = try unsafe POSIX.Kernel.IO.Write.write(descriptor, from: buffer)
+                } catch {
+                }
+            }
+        }
+
+        internal static func read(_ descriptor: borrowing ISO.`9945`.Kernel.Descriptor) {
+            var byte: UInt8 = 0
+            while true {
+                let count = withUnsafeMutableBytes(of: &byte) { buffer -> Cardinal in
+                    do throws(POSIX.Kernel.IO.Read.Error) {
+                        return try unsafe POSIX.Kernel.IO.Read.read(descriptor, into: buffer)
+                    } catch {
+                        return .zero
                     }
                 }
-
-            case .failure:
-                return
+                guard count != .zero else { return }
+                let signal = POSIX.Kernel.Signal.Number(rawValue: Int32(byte))
+                let waiting = state.withLock { $0.deliver(signal) }
+                for continuation in waiting {
+                    continuation.resume(returning: signal)
+                }
             }
         }
     }

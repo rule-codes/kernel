@@ -17,16 +17,12 @@
                 throw .platform(Error::Error(code: .ENOTSUP))
             }
 
-            var kernelOptions: Open.Options = []
-            if configuration.create { kernelOptions.insert(.create) }
-            if configuration.truncate { kernelOptions.insert(.truncate) }
-            #if os(Linux)
-                if resolved == .direct { kernelOptions.insert(.direct) }
-            #elseif os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
-                if resolved == .direct { kernelOptions.insert(.noCache) }
-            #endif
-
-            let descriptor = try Open.open(path: path, mode: configuration.mode, permissions: .standard, options: kernelOptions)
+            let descriptor = try Open.open(
+                path: path,
+                mode: configuration.mode,
+                permissions: .standard,
+                options: configuration.options(for: resolved)
+            )
 
             return Handle(
                 descriptor: descriptor,

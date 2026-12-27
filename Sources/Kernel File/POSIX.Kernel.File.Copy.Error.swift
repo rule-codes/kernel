@@ -69,6 +69,19 @@
 
     extension POSIX.Kernel.File.Copy.Error {
 
+        init(from error: POSIX.Kernel.File.Clone.Error) {
+            switch error {
+            case .sourceNotFound: self = .sourceNotFound
+            case .destinationExists: self = .destinationExists
+            case .permissionDenied: self = .permissionDenied
+            case .isDirectory: self = .isDirectory
+            case .notSupported, .crossDevice, .platform: self = .operation("clone failed: \(error)")
+            }
+        }
+    }
+
+    extension POSIX.Kernel.File.Copy.Error {
+
         public var isSourceNotFound: Bool {
             if case .sourceNotFound = self { return true }
             return false

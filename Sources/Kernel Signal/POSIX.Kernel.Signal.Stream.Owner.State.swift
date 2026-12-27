@@ -25,9 +25,11 @@
             subscribers.removeValue(forKey: identifier)?.waiting ?? []
         }
 
-        internal func unwanted() -> [POSIX.Kernel.Signal.Number] {
+        internal mutating func release() -> [POSIX.Kernel.Signal.Number: POSIX.Kernel.Signal.Action.Configuration] {
             let wanted = subscribers.values.reduce(into: Swift.Set<POSIX.Kernel.Signal.Number>()) { $0.formUnion($1.signals) }
-            return former.keys.filter { !wanted.contains($0) }
+            let released = former.filter { !wanted.contains($0.key) }
+            former = former.filter { wanted.contains($0.key) }
+            return released
         }
 
         internal mutating func enqueue(

@@ -26,27 +26,39 @@
             to destination: borrowing Path.Borrowed,
             behavior: Behavior
         ) throws(POSIX.Kernel.File.Clone.Error) -> Result {
-            switch behavior {
-            case .reflinkOrFail:
-                return try cloneReflinkOnly(from: source, to: destination)
+            #if os(Linux)
+                return try place(
+                    from: source,
+                    to: destination,
+                    behavior: behavior,
+                    reflink: Self.reflink(source:destination:),
+                    range: Self.range(source:destination:length:)
+                )
+            #elseif os(macOS)
+                switch behavior {
+                case .reflinkOrFail:
+                    return try cloneReflinkOnly(from: source, to: destination)
 
-            case .reflinkOrCopy:
-                return try cloneWithFallback(from: source, to: destination)
+                case .reflinkOrCopy:
+                    return try cloneWithFallback(from: source, to: destination)
 
-            case .copyOnly:
-                try copyOnly(from: source, to: destination)
-                return .copied
-            }
+                case .copyOnly:
+                    try copyOnly(from: source, to: destination)
+                    return .copied
+                }
+            #else
+                throw .notSupported
+            #endif
         }
     }
 
-    extension POSIX.Kernel.File.Clone {
+    #if os(macOS)
+        extension POSIX.Kernel.File.Clone {
 
-        private static func cloneReflinkOnly(
-            from source: borrowing Path.Borrowed,
-            to destination: borrowing Path.Borrowed
-        ) throws(POSIX.Kernel.File.Clone.Error) -> Result {
-            #if os(macOS)
+            private static func cloneReflinkOnly(
+                from source: borrowing Path.Borrowed,
+                to destination: borrowing Path.Borrowed
+            ) throws(POSIX.Kernel.File.Clone.Error) -> Result {
                 let cloned: Bool
                 do throws(Darwin.Kernel.File.Clone.Error.Syscall) {
                     cloned = try Darwin.Kernel.File.Clone.Clonefile.attempt(
@@ -61,45 +73,12 @@
                 }
                 throw Error.notSupported
 
-            #elseif os(Linux)
+            }
 
-                let srcDescriptor = try openSource(source)
-                let dstDescriptor = try createDestination(destination)
-
-                let cloned: Bool
-                do throws(Linux.Kernel.File.Clone.Error.Syscall) {
-                    cloned = try Linux.Kernel.File.Clone.Ficlone.attempt(
-                        source: srcDescriptor,
-                        destination: dstDescriptor
-                    )
-                } catch {
-
-                    do throws(POSIX.Kernel.File.Delete.Error) {
-                        try POSIX.Kernel.File.Delete.delete(destination)
-                    } catch {
-                    }
-                    throw Error(from: error)
-                }
-                if cloned {
-                    return .reflinked
-                }
-
-                do throws(POSIX.Kernel.File.Delete.Error) {
-                    try POSIX.Kernel.File.Delete.delete(destination)
-                } catch {
-                }
-                throw Error.notSupported
-
-            #else
-                throw Error.notSupported
-            #endif
-        }
-
-        private static func cloneWithFallback(
-            from source: borrowing Path.Borrowed,
-            to destination: borrowing Path.Borrowed
-        ) throws(POSIX.Kernel.File.Clone.Error) -> Result {
-            #if os(macOS)
+            private static func cloneWithFallback(
+                from source: borrowing Path.Borrowed,
+                to destination: borrowing Path.Borrowed
+            ) throws(POSIX.Kernel.File.Clone.Error) -> Result {
 
                 var cloned = false
                 do throws(Darwin.Kernel.File.Clone.Error.Syscall) {
@@ -125,45 +104,12 @@
                     throw Error(from: error)
                 }
 
-            #elseif os(Linux)
-                let srcDescriptor = try openSource(source)
-                let size = try getSize(source)
+            }
 
-                let dstDescriptor = try createDestination(destination)
-
-                var reflinked = false
-                do throws(Linux.Kernel.File.Clone.Error.Syscall) {
-                    reflinked = try Linux.Kernel.File.Clone.Ficlone.attempt(
-                        source: srcDescriptor,
-                        destination: dstDescriptor
-                    )
-                } catch {
-                    reflinked = false
-                }
-
-                if reflinked {
-                    return .reflinked
-                }
-
-                try copyContents(
-                    source: srcDescriptor,
-                    destination: dstDescriptor,
-                    at: destination,
-                    length: size,
-                    range: Self.range(source:destination:length:)
-                )
-                return .copied
-
-            #else
-                throw Error.notSupported
-            #endif
-        }
-
-        private static func copyOnly(
-            from source: borrowing Path.Borrowed,
-            to destination: borrowing Path.Borrowed
-        ) throws(POSIX.Kernel.File.Clone.Error) {
-            #if os(macOS)
+            private static func copyOnly(
+                from source: borrowing Path.Borrowed,
+                to destination: borrowing Path.Borrowed
+            ) throws(POSIX.Kernel.File.Clone.Error) {
                 do throws(Darwin.Kernel.File.Clone.Error.Syscall) {
                     try Darwin.Kernel.File.Clone.Copyfile.data(
                         source: source,
@@ -173,31 +119,43 @@
                     throw Error(from: error)
                 }
 
-            #elseif os(Linux)
-                try copy(from: source, to: destination, range: Self.range(source:destination:length:))
-
-            #else
-                throw Error.notSupported
-            #endif
+            }
         }
-    }
+    #endif
 
     #if os(Linux)
         extension POSIX.Kernel.File.Clone {
 
-            internal static func copy(
+            internal static func place(
                 from source: borrowing Path.Borrowed,
                 to destination: borrowing Path.Borrowed,
+                behavior: Behavior,
+                reflink: (
+                    borrowing POSIX.Kernel.Descriptor,
+                    borrowing POSIX.Kernel.Descriptor
+                ) throws(Linux.Kernel.File.Clone.Error.Syscall) -> Bool,
                 range: (
                     borrowing POSIX.Kernel.Descriptor,
                     borrowing POSIX.Kernel.Descriptor,
                     ISO.`9945`.Kernel.File.Size
                 ) throws(Error.Syscall) -> Void
-            ) throws(POSIX.Kernel.File.Clone.Error) {
+            ) throws(POSIX.Kernel.File.Clone.Error) -> Result {
                 let srcDescriptor = try openSource(source)
                 let size = try getSize(source)
-
                 let dstDescriptor = try createDestination(destination)
+
+                var refusal = Error.notSupported
+                if behavior != .copyOnly {
+                    do throws(Linux.Kernel.File.Clone.Error.Syscall) {
+                        if try reflink(srcDescriptor, dstDescriptor) { return .reflinked }
+                    } catch {
+                        refusal = Error(from: error)
+                    }
+                }
+                if behavior == .reflinkOrFail {
+                    remove(destination)
+                    throw refusal
+                }
 
                 try copyContents(
                     source: srcDescriptor,
@@ -206,6 +164,14 @@
                     length: size,
                     range: range
                 )
+                return .copied
+            }
+
+            internal static func reflink(
+                source: borrowing POSIX.Kernel.Descriptor,
+                destination: borrowing POSIX.Kernel.Descriptor
+            ) throws(Linux.Kernel.File.Clone.Error.Syscall) -> Bool {
+                try Linux.Kernel.File.Clone.Ficlone.attempt(source: source, destination: destination)
             }
 
             internal static func range(
@@ -261,7 +227,7 @@
                     || code == .ENOTSUP
             }
 
-            private static func stream(
+            static func stream(
                 from source: borrowing POSIX.Kernel.Descriptor,
                 to destination: borrowing POSIX.Kernel.Descriptor
             ) throws(Error.Syscall) {
@@ -297,14 +263,14 @@
                 }
             }
 
-            private static func remove(_ path: borrowing Path.Borrowed) {
+            static func remove(_ path: borrowing Path.Borrowed) {
                 do throws(POSIX.Kernel.File.Delete.Error) {
                     try POSIX.Kernel.File.Delete.delete(path)
                 } catch {
                 }
             }
 
-            private static func openSource(
+            static func openSource(
                 _ path: borrowing Path.Borrowed
             ) throws(POSIX.Kernel.File.Clone.Error) -> POSIX.Kernel.Descriptor {
                 do throws(POSIX.Kernel.File.Open.Error) {
@@ -322,7 +288,7 @@
                 }
             }
 
-            private static func createDestination(
+            static func createDestination(
                 _ path: borrowing Path.Borrowed
             ) throws(POSIX.Kernel.File.Clone.Error) -> POSIX.Kernel.Descriptor {
                 do throws(POSIX.Kernel.File.Open.Error) {
@@ -340,7 +306,7 @@
                 }
             }
 
-            private static func getSize(
+            static func getSize(
                 _ path: borrowing Path.Borrowed
             ) throws(POSIX.Kernel.File.Clone.Error) -> ISO.`9945`.Kernel.File.Size {
                 do throws(Linux.Kernel.File.Clone.Error.Syscall) {

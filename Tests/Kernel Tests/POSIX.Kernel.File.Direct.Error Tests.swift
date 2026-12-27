@@ -12,6 +12,14 @@
             #expect(POSIX.Kernel.File.Direct.Error(code: .ENOTSUP, operation: .read) == .notSupported)
             #expect(POSIX.Kernel.File.Direct.Error(code: .EIO, operation: .read) == .platform(code: .EIO, operation: .read))
         }
+
+        @Test func `a failure from the system call keeps its meaning`() {
+            typealias Failure = POSIX.Kernel.File.Direct.Error
+            #expect(Failure(from: .invalidDescriptor(operation: .open)) == .invalidHandle)
+            #expect(Failure(from: .notSupported(operation: .open)) == .notSupported)
+            #expect(Failure(from: .alignmentViolation(operation: .write)) == .platform(code: .EINVAL, operation: .write))
+            #expect(Failure(from: .platform(code: .EBADF, operation: .open)) == .invalidHandle)
+        }
     }
 
 #endif

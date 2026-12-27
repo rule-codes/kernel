@@ -65,10 +65,7 @@
             do throws(ISO.`9945`.Kernel.IO.Read.Error) {
                 return try unsafe ISO.`9945`.Kernel.IO.Read.read(descriptor, into: buffer)
             } catch {
-                if error.code.isInterrupted {
-                    throw .right(.occurred)
-                }
-                throw .left(POSIX.Kernel.File.Handle.Error(from: error, operation: .read))
+                throw Self.failure(error)
             }
         }
 
@@ -80,10 +77,7 @@
             do throws(ISO.`9945`.Kernel.IO.Read.Error) {
                 return try unsafe ISO.`9945`.Kernel.IO.Read.pread(descriptor, into: buffer, at: offset)
             } catch {
-                if error.code.isInterrupted {
-                    throw .right(.occurred)
-                }
-                throw .left(POSIX.Kernel.File.Handle.Error(from: error, operation: .read))
+                throw Self.failure(error)
             }
         }
     }
@@ -96,10 +90,7 @@
             do throws(ISO.`9945`.Kernel.IO.Read.Error) {
                 return try ISO.`9945`.Kernel.IO.Read.read(descriptor, into: &span)
             } catch {
-                if error.code.isInterrupted {
-                    throw .right(.occurred)
-                }
-                throw .left(POSIX.Kernel.File.Handle.Error(from: error, operation: .read))
+                throw Self.failure(error)
             }
         }
 
@@ -110,10 +101,7 @@
             do throws(ISO.`9945`.Kernel.IO.Read.Error) {
                 return try ISO.`9945`.Kernel.IO.Read.pread(descriptor, into: &span, at: offset)
             } catch {
-                if error.code.isInterrupted {
-                    throw .right(.occurred)
-                }
-                throw .left(POSIX.Kernel.File.Handle.Error(from: error, operation: .read))
+                throw Self.failure(error)
             }
         }
     }
@@ -133,10 +121,7 @@
             do throws(ISO.`9945`.Kernel.IO.Write.Error) {
                 return try unsafe ISO.`9945`.Kernel.IO.Write.write(descriptor, from: buffer)
             } catch {
-                if error.code.isInterrupted {
-                    throw .right(.occurred)
-                }
-                throw .left(POSIX.Kernel.File.Handle.Error(from: error, operation: .write))
+                throw Self.failure(error)
             }
         }
 
@@ -148,10 +133,7 @@
             do throws(ISO.`9945`.Kernel.IO.Write.Error) {
                 return try unsafe ISO.`9945`.Kernel.IO.Write.pwrite(descriptor, from: buffer, at: offset)
             } catch {
-                if error.code.isInterrupted {
-                    throw .right(.occurred)
-                }
-                throw .left(POSIX.Kernel.File.Handle.Error(from: error, operation: .write))
+                throw Self.failure(error)
             }
         }
     }
@@ -164,10 +146,7 @@
             do throws(ISO.`9945`.Kernel.IO.Write.Error) {
                 return try ISO.`9945`.Kernel.IO.Write.write(descriptor, from: span)
             } catch {
-                if error.code.isInterrupted {
-                    throw .right(.occurred)
-                }
-                throw .left(POSIX.Kernel.File.Handle.Error(from: error, operation: .write))
+                throw Self.failure(error)
             }
         }
 
@@ -178,10 +157,7 @@
             do throws(ISO.`9945`.Kernel.IO.Write.Error) {
                 return try ISO.`9945`.Kernel.IO.Write.pwrite(descriptor, from: span, at: offset)
             } catch {
-                if error.code.isInterrupted {
-                    throw .right(.occurred)
-                }
-                throw .left(POSIX.Kernel.File.Handle.Error(from: error, operation: .write))
+                throw Self.failure(error)
             }
         }
     }
@@ -199,30 +175,27 @@
         public borrowing func write(
             all buffer: UnsafeRawBufferPointer
         ) throws(Either<Self.Error, ISO.`9945`.Kernel.Interrupt>) {
+            try unsafe Self.write(all: buffer) { remaining throws(ISO.`9945`.Kernel.IO.Write.Error) in
+                try unsafe ISO.`9945`.Kernel.IO.Write.write(descriptor, from: remaining)
+            }
+        }
+
+        @usableFromInline
+        static func write(
+            all buffer: UnsafeRawBufferPointer,
+            by step: (UnsafeRawBufferPointer) throws(ISO.`9945`.Kernel.IO.Write.Error) -> Cardinal
+        ) throws(Either<Self.Error, ISO.`9945`.Kernel.Interrupt>) {
             var remaining = unsafe buffer
 
             while unsafe !remaining.isEmpty {
                 let n: Int
                 do throws(ISO.`9945`.Kernel.IO.Write.Error) {
-                    n = try unsafe Int(clamping: ISO.`9945`.Kernel.IO.Write.write(descriptor, from: remaining))
+                    n = try unsafe Int(clamping: step(remaining))
                 } catch {
-                    if error.code.isInterrupted {
-                        if remaining.count < buffer.count { continue }
-                        throw .right(.occurred)
-                    }
-                    throw .left(Self.Error(from: error, operation: .write))
+                    if error.code.isInterrupted, remaining.count < buffer.count { continue }
+                    throw failure(error)
                 }
-                if n <= 0 {
-
-                    throw .left(
-                        Self.Error(
-                            from: ISO.`9945`.Kernel.IO.Write.Error.platform(
-                                Error::Error(code: .EIO)
-                            ),
-                            operation: .write
-                        )
-                    )
-                }
+                if n <= 0 { throw failure(ISO.`9945`.Kernel.IO.Write.Error.platform(Error::Error(code: .EIO))) }
                 unsafe remaining = UnsafeRawBufferPointer(rebasing: remaining.dropFirst(n))
             }
         }
@@ -245,4 +218,21 @@
 
 #if (!os(Windows))
     extension POSIX.Kernel.File.Handle: Swift.Equatable {}
+#endif
+
+#if !os(Windows)
+    extension POSIX.Kernel.File.Handle {
+
+        static func failure(
+            _ error: ISO.`9945`.Kernel.IO.Read.Error
+        ) -> Either<POSIX.Kernel.File.Handle.Error, ISO.`9945`.Kernel.Interrupt> {
+            error.code.isInterrupted ? .right(.occurred) : .left(POSIX.Kernel.File.Handle.Error(from: error, operation: .read))
+        }
+
+        static func failure(
+            _ error: ISO.`9945`.Kernel.IO.Write.Error
+        ) -> Either<POSIX.Kernel.File.Handle.Error, ISO.`9945`.Kernel.Interrupt> {
+            error.code.isInterrupted ? .right(.occurred) : .left(POSIX.Kernel.File.Handle.Error(from: error, operation: .write))
+        }
+    }
 #endif

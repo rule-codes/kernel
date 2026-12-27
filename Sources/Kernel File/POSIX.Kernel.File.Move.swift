@@ -16,14 +16,21 @@
             from oldPath: borrowing Path.Borrowed,
             to newPath: borrowing Path.Borrowed
         ) throws(Error) {
+            try exclusive { () throws(ISO.`9945`.Kernel.File.Rename.Error) in
+                #if os(Linux)
+                    try Linux.Kernel.File.Rename.noClobber(from: oldPath, to: newPath)
+                #else
+                    try ISO.`9945`.Kernel.File.Move.noClobber(from: oldPath, to: newPath)
+                #endif
+            }
+        }
+
+        static func exclusive(
+            by rename: () throws(ISO.`9945`.Kernel.File.Rename.Error) -> Void
+        ) throws(Error) {
             while true {
                 do throws(ISO.`9945`.Kernel.File.Rename.Error) {
-                    #if os(Linux)
-                        try Linux.Kernel.File.Rename.noClobber(from: oldPath, to: newPath)
-                    #else
-                        try ISO.`9945`.Kernel.File.Move.noClobber(from: oldPath, to: newPath)
-                    #endif
-                    return
+                    return try rename()
                 } catch {
                     switch error {
                     case .exists:

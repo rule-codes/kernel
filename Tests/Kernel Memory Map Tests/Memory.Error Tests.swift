@@ -1,3 +1,4 @@
+import Error
 import Kernel
 import Testing
 
@@ -94,4 +95,16 @@ extension Memory.Error.Test.`Edge Case` {
 
 extension Memory.Error.Test.Performance {
 
+}
+
+extension Memory.Error.Test.Unit {
+    @Test
+    func `a failed file lock and a failed stat name what failed`() {
+        let lock = Kernel.Lock.Error.contention
+        #expect(Memory.Error.fileLock(lock).description == "File lock: \(lock)")
+        #if !os(Windows)
+            let stat = Kernel.File.Stats.Error.platform(Error::Error(code: .EIO))
+            #expect(Memory.Error.stat(stat).description == "Stat: \(stat)")
+        #endif
+    }
 }

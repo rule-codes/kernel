@@ -115,3 +115,33 @@ extension Memory.Map.Page.Lock.Test.`Edge Case` {
 extension Memory.Map.Page.Lock.Test.Performance {
 
 }
+
+#if os(macOS) || os(Linux)
+
+    extension Memory.Map.Page.Lock.Test.`Edge Case` {
+
+        @Test
+        func `a page no mapping holds cannot be locked or unlocked`() {
+            let address = Memory.Address(_unchecked: Ordinal(UInt(1) << 62))
+            #expect(throws: Memory.Error.self) { try Memory.Map.Page.Lock.lock(address: address, size: 4096) }
+            #expect(throws: Memory.Error.self) { try Memory.Map.Page.Lock.unlock(address: address, size: 4096) }
+        }
+
+        @Test
+        func `a map without a region has no page to lock`() {
+            let map = Memory.Map(
+                region: nil,
+                offset: 0,
+                length: 8,
+                access: .read,
+                sharing: .private,
+                safety: .unchecked,
+                lockToken: nil,
+                unmap: { _ in }
+            )
+            #expect(throws: Memory.Error.unmapped) { try Memory.Map.Page.Lock.lock(map) }
+            #expect(throws: Memory.Error.unmapped) { try Memory.Map.Page.Lock.unlock(map) }
+        }
+    }
+
+#endif

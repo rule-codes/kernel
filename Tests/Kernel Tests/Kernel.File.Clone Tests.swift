@@ -467,9 +467,11 @@
                 try Path.scope(source, dest) {
                     srcPath,
                     dstPath throws(Kernel.File.Clone.Error) in
-                    try Kernel.File.Clone.copy(
+                    _ = try Kernel.File.Clone.place(
                         from: srcPath,
                         to: dstPath,
+                        behavior: .copyOnly,
+                        reflink: Kernel.File.Clone.reflink(source:destination:),
                         range: { _, _, _ throws(Kernel.File.Clone.Error.Syscall) in
                             throw .platform(code: .posix(code), operation: .copyFileRange)
                         }
@@ -499,9 +501,11 @@
                         try Path.scope(source, dest) {
                             srcPath,
                             dstPath throws(Kernel.File.Clone.Error) in
-                            try Kernel.File.Clone.copy(
+                            _ = try Kernel.File.Clone.place(
                                 from: srcPath,
                                 to: dstPath,
+                                behavior: .copyOnly,
+                                reflink: Kernel.File.Clone.reflink(source:destination:),
                                 range: { _, _, _ throws(Kernel.File.Clone.Error.Syscall) in
                                     throw .platform(code: .posix(EIO), operation: .copyFileRange)
                                 }

@@ -41,6 +41,13 @@
         public static func apply(
             _ affinity: POSIX.Kernel.Thread.Affinity
         ) throws(POSIX.Kernel.Thread.Affinity.Error) {
+            try apply(affinity, among: nodes)
+        }
+
+        package static func apply(
+            _ affinity: POSIX.Kernel.Thread.Affinity,
+            among nodes: @autoclosure () -> [CPU.NUMA.Node]
+        ) throws(POSIX.Kernel.Thread.Affinity.Error) {
             switch affinity.kind {
             case .any:
                 return
@@ -49,7 +56,11 @@
                 try pin(to: cores)
 
             case .numaNode(let node):
-                try pin(to: cpus(of: node))
+                #if os(Linux)
+                    try pin(to: cpus(of: node, in: nodes()))
+                #else
+                    throw .unsupported
+                #endif
             }
         }
     }
@@ -86,18 +97,16 @@
             throw .invalidNode(node)
         }
 
-        private static func cpus(
-            of node: Int
-        ) throws(POSIX.Kernel.Thread.Affinity.Error) -> Set<Int> {
+        private static var nodes: [CPU.NUMA.Node] {
             #if os(Linux)
-                guard case .nonUniform(let nodes) = CPU.NUMA.state else {
-                    throw .invalidNode(node)
-                }
-                return try cpus(of: node, in: nodes)
-
+                nodes(of: CPU.NUMA.state)
             #else
-                throw .unsupported
+                []
             #endif
+        }
+
+        package static func nodes(of state: CPU.NUMA.State) -> [CPU.NUMA.Node] {
+            if case .nonUniform(let nodes) = state { nodes } else { [] }
         }
     }
 #endif

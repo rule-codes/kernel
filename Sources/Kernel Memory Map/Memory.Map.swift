@@ -66,9 +66,7 @@ public import Kernel
                         kind: kind
                     )
                 } catch {
-                    do throws(Self.Error) {
-                        try Self.unmap(region)
-                    } catch {}
+                    Self.release(region)
                     throw .fileLock(error)
                 }
             } else {
@@ -83,11 +81,7 @@ public import Kernel
                 sharing: sharing,
                 safety: effectiveSafety,
                 lockToken: lockToken,
-                unmap: { region in
-                    do throws(Self.Error) {
-                        try Self.unmap(region)
-                    } catch {}
-                }
+                unmap: Self.release(_:)
             )
         }
 
@@ -249,11 +243,7 @@ extension Memory.Map {
                 sharing: sharing,
                 safety: .unchecked,
                 lockToken: nil,
-                unmap: { region in
-                    do throws(Self.Error) {
-                        try Self.unmap(region)
-                    } catch {}
-                }
+                unmap: Self.release(_:)
             )
         }
 
@@ -344,17 +334,21 @@ extension Memory.Map {
                 sharing: sharing,
                 safety: .unchecked,
                 lockToken: nil,
-                unmap: { region in
-                    do throws(Self.Error) {
-                        try Self.unmap(region)
-                    } catch {}
-                }
+                unmap: Self.release(_:)
             )
         }
     }
 #endif
 
 extension Memory.Map {
+
+    #if !os(Windows)
+        static func release(_ region: Region) {
+            do throws(Self.Error) {
+                try Self.unmap(region)
+            } catch {}
+        }
+    #endif
 
     public consuming func unmap() {
         guard let currentRegion = _region else { return }
@@ -416,26 +410,31 @@ extension Memory.Map {
 
 extension Memory.Map {
 
+    @inlinable
     public subscript(index: Index) -> Byte {
         get throws(Memory.Error) {
-            let position = try position(of: index)
-            guard let base = unsafe baseAddress else { throw .unmapped }
-            return Byte(unsafe base.load(fromByteOffset: position, as: UInt8.self))
+            guard index < endIndex, let base = unsafe baseAddress else { try refuse(index) }
+            return Byte(unsafe base.load(fromByteOffset: Int(bitPattern: index.underlying), as: UInt8.self))
         }
     }
 
+    @inlinable
     public func store(_ byte: Byte, at index: Index) throws(Memory.Error) {
-        guard access.allows.write else { throw .access }
-        let position = try position(of: index)
-        guard let base = unsafe _mutableBaseAddress else { throw .unmapped }
-        unsafe base.storeBytes(of: byte.underlying, toByteOffset: position, as: UInt8.self)
+        guard stored(byte, at: index) else { try refuse(index, storing: true) }
     }
 
-    private func position(of index: Index) throws(Memory.Error) -> Int {
-        guard index < endIndex, let position = Int(exactly: index) else {
-            throw .map(.invalid(.offset))
-        }
-        return position
+    @usableFromInline
+    func stored(_ byte: Byte, at index: Index) -> Bool {
+        guard index < endIndex, let base = unsafe _mutableBaseAddress else { return false }
+        unsafe base.storeBytes(of: byte.underlying, toByteOffset: Int(bitPattern: index.underlying), as: UInt8.self)
+        return true
+    }
+
+    @usableFromInline
+    @inline(never)
+    func refuse(_ index: Index, storing: Bool = false) throws(Memory.Error) -> Never {
+        guard !storing || access.allows.write else { throw .access }
+        throw index < endIndex ? .unmapped : .map(.invalid(.offset))
     }
 
     @unsafe
@@ -524,11 +523,12 @@ extension Memory.Map {
     }
 
     @unsafe
+    @inlinable
     public var baseAddress: UnsafeRawPointer? {
-        guard let base = unsafe mappingBaseAddress?.pointer else { return nil }
+        guard let base = unsafe region?.base.pointer else { return nil }
         // SAFETY: mmap returns a raw pointer (FFI); the offset is the distance from the aligned start to the
         // requested start, which lies inside the mapping.
-        return unsafe base + Int(bitPattern: _offset.underlying)
+        return unsafe base + Int(bitPattern: offset.underlying)
     }
 
     @unsafe
@@ -539,8 +539,9 @@ extension Memory.Map {
         return unsafe UnsafeMutableRawPointer(mutating: base) + Int(bitPattern: _offset.underlying)
     }
 
+    @inlinable
     public var endIndex: Index {
-        Index(Ordinal(_length.underlying))
+        Index(Ordinal(length.underlying))
     }
 
     public var isMapped: Bool { _region != nil }

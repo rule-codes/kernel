@@ -65,6 +65,14 @@ extension Memory.Map.Access.Test.Unit {
     }
 
     @Test
+    func `each access has its own protection`() {
+        #expect(([] as Memory.Map.Access).kernelProtection == .none)
+        #expect((.read as Memory.Map.Access).kernelProtection == .read)
+        #expect((.write as Memory.Map.Access).kernelProtection == .write)
+        #expect(([.read, .write] as Memory.Map.Access).kernelProtection == .read | .write)
+    }
+
+    @Test
     func `access is hashable`() {
         let access: Memory.Map.Access = .read
         let set: Set<Memory.Map.Access> = [access]

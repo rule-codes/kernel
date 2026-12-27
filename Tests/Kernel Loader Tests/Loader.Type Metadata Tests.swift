@@ -1,5 +1,5 @@
 #if Loader
-    import Kernel_Loader
+    @testable import Kernel_Loader
     import Testing
 
     enum `Loader Tests` {}
@@ -33,6 +33,32 @@
                     #expect(first == second)
                 }
             }
+        }
+    }
+
+    extension `Loader Tests`.Test.Unit {
+
+        static func found(_ words: [Int: Int32], named name: String = "Probe") -> Int {
+            var memory = [Int32](repeating: 0, count: 16)
+            for (index, word) in words { memory[index] = word }
+            return memory.withUnsafeMutableBytes { bytes in
+                unsafe bytes[32..<37].copyBytes(from: Array("Probe".utf8))
+                return unsafe Loader.types(in: UnsafeRawBufferPointer(rebasing: bytes[..<4]), nameContaining: Array(name.utf8)).count
+            }
+        }
+
+        @Test func `a record that names no usable type is passed over`() {
+            #expect(Self.found([:]) == 0)
+            #expect(Self.found([0: 16 | 2, 6: 8]) == 0)
+            #expect(Self.found([0: 48 | 1]) == 0)
+            #expect(Self.found([0: 16, 4: 0x80, 6: 8]) == 0)
+            #expect(Self.found([0: 16]) == 0)
+            #expect(Self.found([0: 16, 6: 8], named: "Other") == 0)
+            #expect(Self.found([0: 16, 6: 8]) == 0)
+        }
+
+        @Test func `a section without memory holds no types`() {
+            #expect(unsafe Loader.types(in: UnsafeRawBufferPointer(start: nil, count: 0), nameContaining: []).isEmpty)
         }
     }
 #endif

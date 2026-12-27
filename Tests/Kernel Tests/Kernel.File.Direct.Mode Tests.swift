@@ -109,6 +109,26 @@
         }
     }
 
+    #if !canImport(Darwin)
+        extension `Kernel.File.Direct.Mode Tests`.Test.Unit {
+            @Test
+            func `a mode resolves by what is known of the file's alignment`() throws {
+                typealias Mode = POSIX.Kernel.File.Direct.Mode
+                let known = POSIX.Kernel.File.Direct.Requirements(uniformAlignment: .`512`)
+                let unknown = POSIX.Kernel.File.Direct.Requirements.unknown(reason: .sectorSizeUndetermined)
+                #expect(try Mode.direct.resolve(given: known) == .direct)
+                #expect(throws: POSIX.Kernel.File.Direct.Error.notSupported) { try Mode.direct.resolve(given: unknown) }
+                #expect(throws: POSIX.Kernel.File.Direct.Error.notSupported) { try Mode.uncached.resolve(given: known) }
+                #expect(try Mode.buffered.resolve(given: known) == .buffered)
+                #expect(try Mode.auto(policy: .errorOnViolation).resolve(given: known) == .direct)
+                #expect(try Mode.auto(policy: .fallbackToBuffered).resolve(given: unknown) == .buffered)
+                #expect(throws: POSIX.Kernel.File.Direct.Error.notSupported) {
+                    try Mode.auto(policy: .errorOnViolation).resolve(given: unknown)
+                }
+            }
+        }
+    #endif
+
     #if canImport(Darwin)
         extension `Kernel.File.Direct.Mode Tests`.Test.Unit {
             @Test

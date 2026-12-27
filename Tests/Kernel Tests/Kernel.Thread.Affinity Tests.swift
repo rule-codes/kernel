@@ -1,4 +1,5 @@
 #if os(Linux) || os(Windows)
+    import Error
     import Kernel
     import Kernel_Thread
     import Kernel_Test_Support
@@ -35,6 +36,24 @@
                 try Kernel.Thread.Affinity.apply(.node(CPU.NUMA.Node.ID(Ordinal(UInt(4096)))))
             }
         }
+
+        #if os(Linux)
+            @Test
+            func `a processor that does not exist is refused by the system`() {
+                #expect(throws: Kernel.Thread.Affinity.Error.platform(.EINVAL)) {
+                    try Kernel.Thread.Affinity.apply(.cores([1_000]))
+                }
+            }
+
+            @Test
+            func `an affinity error says what is wrong`() {
+                typealias Failure = Kernel.Thread.Affinity.Error
+                #expect(Failure.unsupported.description == "thread affinity not supported on this platform")
+                #expect(Failure.invalidNode(7).description == "invalid NUMA node: 7")
+                #expect(Failure.tooManyCPUs.description == "CPU set exceeds platform capacity")
+                #expect(Failure.platform(.EINVAL).description == "thread affinity failed: \(Error::Error.Code.EINVAL)")
+            }
+        #endif
 
         #if os(Windows)
             @Test
