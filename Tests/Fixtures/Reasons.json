@@ -22,7 +22,7 @@
   },
   {
     "place": "Sources/Kernel Completion/Reserved.swift provide unseen",
-    "digest": "782681da187cac6b-992b62a4e079d659",
+    "digest": "782681da187cac6b-0c70acde382f5c45",
     "claim": "safe",
     "reason": "`entries` is a `UInt16` that `Ring.Count` accepted, so above 0, and `length` a `UInt32` above 0, both by the guard at the top of `provide`: the byte count is positive and below 2^48. The alignment is the size of a memory page, a power of two.",
     "writer": 9957
@@ -57,7 +57,7 @@
   },
   {
     "place": "Sources/Kernel Event/POSIX.Kernel.Event.Source.swift report index",
-    "digest": "a20be6fcfdd2c241-a12170675ac4cd41",
+    "digest": "a20be6fcfdd2c241-ba9f3d67184e77e9",
     "claim": "safe",
     "reason": "`slot` comes from the iterator of `output.indices`, and `output` keeps its size in `report`: only its elements are written.",
     "writer": 9957
@@ -78,51 +78,51 @@
   },
   {
     "place": "Sources/Kernel File/POSIX.Kernel.File.Clone.swift stream precondition",
-    "digest": "963c1798a6ed38c5-75ba7ed17d5e2bd0",
+    "digest": "963c1798a6ed38c5-bd6a4082b03d088f",
     "claim": "safe",
     "reason": "`prefix(_:)` needs a count that is not negative. The line `if count <= 0 { return }` above it leaves the loop for every other count.",
     "writer": 10041
   },
   {
     "place": "Sources/Kernel Loader/Loader.swift word unseen",
-    "digest": "1167fe5654b6bcb4-35b2ba3c1bb47510",
+    "digest": "1167fe5654b6bcb4-af5533a4e39e6e27",
     "claim": "safe",
-    "reason": "`loadUnaligned(as:)` takes any address and any trivial type, and UInt32 is one. `word(at:)` reads 4 bytes, and its callers hand it a record inside the section, by the range `0..<(records.count / 4)` in `types(in:nameContaining:)`, or a field the record points at.",
+    "reason": "`loadUnaligned(as:)` takes any address and any trivial type, and UInt32 is one. `word(at:)` reads 4 bytes, and its callers hand it a record inside the section, by the range `0..<(records.count / 4)` in `append(typesIn:nameContaining:to:)`, or a field the record points at.",
     "writer": 10041
   },
   {
     "place": "Sources/Kernel Loader/Loader.swift descriptor unseen",
-    "digest": "cb2f9a211b03ccec-044ce0e091e9a120",
+    "digest": "cb2f9a211b03ccec-3cec5d4bd3187873",
     "claim": "safe",
     "reason": "The C function reads one pointer from the address it gets and has no condition that stops. `target` is not null: `relative(_:mask:)` gives nil for an offset of 0, and the guard above returns then.",
     "writer": 10041
   },
   {
     "place": "Sources/Kernel Loader/Loader.swift type unseen",
-    "digest": "bd28e3dece76cf6f-30ed2018238063c4",
+    "digest": "bd28e3dece76cf6f-59ef7ace36b25465",
     "claim": "safe",
     "reason": "The C function calls the metadata accessor at the address it gets and has no condition that stops. The guard before it refuses a null address, a generic type (`flags & 0x80`) and a type of another name.",
     "writer": 10041
   },
   {
     "place": "Sources/Kernel Loader/Loader.swift type unseen",
-    "digest": "5e47a49680bf1aab-30ed2018238063c4",
+    "digest": "5e47a49680bf1aab-59ef7ace36b25465",
     "claim": "safe",
     "reason": "`unsafeBitCast(_:to:)` needs two types of one size. `metadata` is an UnsafeRawPointer that the guard above unwrapped, and `Any.Type` is one pointer to metadata as well.",
     "writer": 10041
   },
   {
     "place": "Sources/Kernel Memory Allocation/Memory.Allocation.Histogram.swift init range",
-    "digest": "7ae8369199dca06c-8ff27459f6fd9753",
+    "digest": "a2c2b97cd9e9cb88-8ff27459f6fd9753",
     "claim": "safe",
-    "reason": "`last` is the largest value, which is at least `start` by the condition of the loop, or `start + size - 1`, and `size` is at least 1 by `Swift.max(1, …)`. Clamping keeps their order.",
+    "reason": "`last` is the largest value or `start + size - 1`, with `size` at least 1 by `Swift.max(1, …)`. Every bucket before the last takes `size` values and `size * total` is at most the number of integers from `min` to `max`, so no `start` lies above the largest value.",
     "writer": 10041
   },
   {
     "place": "Sources/Kernel Memory Allocation/Memory.Allocation.Histogram.swift init index",
-    "digest": "c86e8194fc1ed71b-8ff27459f6fd9753",
+    "digest": "411bcb367db22c4d-8ff27459f6fd9753",
     "claim": "safe",
-    "reason": "`position` is not negative, for no value is below `min` and `size` is at least 1, and it is held to `total - 1`. The loop above made `total` buckets: each takes `size` values, `size * total` is at most `span`, and the one with number `total - 1` ends at the largest value.",
+    "reason": "The index is held to `total - 1`, and `Int(clamping:)` of a UInt is not negative. The loop above appended `total` buckets, one for each number of `1...total`.",
     "writer": 10041
   },
   {
@@ -183,14 +183,14 @@
   },
   {
     "place": "Sources/Kernel Memory Map/Memory.Map.swift subscript unseen",
-    "digest": "38a117f5c6ee9e87-d16add512c0ce640",
+    "digest": "69d5e4dcaa12f9b0-d16add512c0ce640",
     "claim": "safe",
-    "reason": "`load(fromByteOffset:as:)` needs an address that is aligned for the type, and UInt8 is aligned everywhere. The guard above holds the index below `endIndex`, the length of the mapping.",
+    "reason": "`load(fromByteOffset:as:)` needs an address that is aligned for the type, and UInt8 is aligned everywhere. The first guard holds the index below `endIndex`, the length of the mapping.",
     "writer": 10041
   },
   {
-    "place": "Sources/Kernel Memory Map/Memory.Map.swift stored unseen",
-    "digest": "e744a5a7a5b42661-a5a04c29e2c31b0e",
+    "place": "Sources/Kernel Memory Map/Memory.Map.swift store unseen",
+    "digest": "b502b34ed9e4d345-d16add512c0ce640",
     "claim": "safe",
     "reason": "`storeBytes(of:toByteOffset:as:)` takes any address and any trivial type, and UInt8 is one. The guard above holds the index below `endIndex`, the length of the mapping, and `_mutableBaseAddress` is nil where writing is not allowed.",
     "writer": 10041
@@ -204,14 +204,14 @@
   },
   {
     "place": "Sources/Kernel Memory Map/Memory.Map.swift withUnsafeMutableBytes precondition",
-    "digest": "2aa4c9512f647282-14326939883a052b",
+    "digest": "eb3b12652042f045-14326939883a052b",
     "claim": "precondition",
     "reason": "The condition belongs to `withUnsafeMutableBytes(_:)`, which is marked `@unsafe`: the mapping must allow writes. Its only error is the one its closure throws, so it cannot refuse. `store(_:at:)` checks the same and throws.",
     "writer": 10041
   },
   {
     "place": "Sources/Kernel Memory Map/Memory.Map.swift withUnsafeMutableBytes precondition",
-    "digest": "e9e519b18970ebee-14326939883a052b",
+    "digest": "56769a4cfe425cc5-14326939883a052b",
     "claim": "safe",
     "reason": "A buffer needs a count that is not negative. `count` is made from a UInt by `Int(exactly:)` in the guard above, which gives 0 to Int.max or nil.",
     "writer": 10041
@@ -239,28 +239,28 @@
   },
   {
     "place": "Sources/Kernel Signal/POSIX.Kernel.Signal.Stream.Owner.State.swift enqueue unseen",
-    "digest": "5d641eda0e33d3a9-89e3b1eb6ce47164",
+    "digest": "5d641eda0e33d3a9-3dc73ab1a20a2b61",
     "claim": "safe",
     "reason": "A CheckedContinuation must be resumed exactly once. `enqueue` resumes this one where no subscriber has the identifier and returns, so it was stored nowhere.",
     "writer": 10041
   },
   {
     "place": "Sources/Kernel Signal/POSIX.Kernel.Signal.Stream.Owner.State.swift enqueue unseen",
-    "digest": "b24cdaa847da5f19-89e3b1eb6ce47164",
+    "digest": "b24cdaa847da5f19-3dc73ab1a20a2b61",
     "claim": "safe",
     "reason": "A CheckedContinuation must be resumed exactly once. `enqueue` resumes this one in the branch that does not add it to `waiting`, and `pending` is not empty there, so `removeFirst()` has a signal.",
     "writer": 10041
   },
   {
     "place": "Sources/Kernel Signal/POSIX.Kernel.Signal.Stream.Owner.swift end unseen",
-    "digest": "b2f188303a178c1d-26dd9482e4d92369",
+    "digest": "b2f188303a178c1d-ddce6f83984fa586",
     "claim": "safe",
     "reason": "A CheckedContinuation must be resumed exactly once. `end` resumes the waiters that `unsubscribe` took out together with their subscriber, under the lock, so no second call finds them.",
     "writer": 10041
   },
   {
     "place": "Sources/Kernel Signal/POSIX.Kernel.Signal.Stream.Owner.swift read unseen",
-    "digest": "8f9ad9052f9581fa-3b80442144124c7b",
+    "digest": "8f9ad9052f9581fa-fe5b3c3e53419c7c",
     "claim": "safe",
     "reason": "A CheckedContinuation must be resumed exactly once. `deliver` takes each waiter out of `waiting` with `removeFirst()`, under the lock, before `read` resumes it.",
     "writer": 10041
