@@ -563,7 +563,7 @@ extension Memory.Map.Test.`Edge Case` {
             let offsetBytes: Int = try Memory.Allocation.granularity.underlying.magnitude()
             let map = try Memory.Map(
                 fileDescriptor: tempFile.descriptor,
-                range: .bytes(offset: Kernel.File.Offset(offsetBytes), length: 4096),
+                range: .bytes(offset: Kernel.File.Offset(Int64(offsetBytes)), length: 4096),
                 access: .read,
                 safety: .unchecked
             )
