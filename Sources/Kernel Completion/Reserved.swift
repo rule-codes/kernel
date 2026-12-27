@@ -226,15 +226,7 @@
             if case .registered = submission.opcode { release() }
             try Self.prepare(into: &uring, submission, in: fixed, target: target)
 
-            if submission.flags.contains(.fixedFile) {
-                uring.next.entry.flags.insert(.fixedFile)
-            }
-            if submission.flags.contains(.bufferSelect) {
-                uring.next.entry.flags.insert(.bufferSelect)
-            }
-            if submission.flags.contains(.linked) || submission.timeout != nil {
-                uring.next.entry.flags.insert(.ioLink)
-            }
+            Self.mark(into: &uring, submission)
             uring.advance()
             queued += 1
 
@@ -250,15 +242,39 @@
             links[id] = submission.token
             awaiting[submission.token] = Link()
 
+            unsafe Self.link(into: &uring, time, id: id, isLinked: submission.flags.contains(.linked))
+            uring.advance()
+        }
+
+        private static func mark(
+            into uring: inout Linux.Kernel.IO.Uring,
+            _ submission: POSIX.Kernel.Completion.Submission
+        ) {
+            if submission.flags.contains(.fixedFile) {
+                uring.next.entry.flags.insert(.fixedFile)
+            }
+            if submission.flags.contains(.bufferSelect) {
+                uring.next.entry.flags.insert(.bufferSelect)
+            }
+            if submission.flags.contains(.linked) || submission.timeout != nil {
+                uring.next.entry.flags.insert(.ioLink)
+            }
+        }
+
+        private static func link(
+            into uring: inout Linux.Kernel.IO.Uring,
+            _ time: UnsafeMutablePointer<Linux.Kernel.Time.Specification>,
+            id: UInt64,
+            isLinked: Bool
+        ) {
             unsafe uring.next.entry.timeout(
                 link: UnsafePointer(time),
                 clock: .boottime,
                 data: Linux.Kernel.IO.Uring.Operation.Data(_unchecked: id)
             )
-            if submission.flags.contains(.linked) {
+            if isLinked {
                 uring.next.entry.flags.insert(.ioLink)
             }
-            uring.advance()
         }
 
         private static func prepare(
@@ -569,6 +585,29 @@
             )
         }
 
+        private static func start(
+            into uring: inout Linux.Kernel.IO.Uring,
+            _ deadline: UnsafeMutablePointer<Linux.Kernel.Time.Specification>
+        ) {
+            unsafe uring.next.entry.timeout(
+                deadline: UnsafePointer(deadline),
+                clock: .boottime,
+                data: Reserved.deadline
+            )
+        }
+
+        private static func move(
+            into uring: inout Linux.Kernel.IO.Uring,
+            _ deadline: UnsafeMutablePointer<Linux.Kernel.Time.Specification>
+        ) {
+            unsafe uring.next.entry.timeout(
+                update: Reserved.deadline,
+                deadline: UnsafePointer(deadline),
+                data: Reserved.update
+            )
+            uring.next.entry.flags.insert(.cqeSkipSuccess)
+        }
+
         private func arm(_ deadline: Clock.Continuous.Deadline) {
             let wanted: Linux.Kernel.Time.Specification
             if let instant = deadline.instant {
@@ -582,18 +621,9 @@
 
             unsafe deadlineTime.pointee = wanted
             if armed == nil {
-                unsafe uring.next.entry.timeout(
-                    deadline: UnsafePointer(deadlineTime),
-                    clock: .boottime,
-                    data: Reserved.deadline
-                )
+                unsafe Self.start(into: &uring, deadlineTime)
             } else {
-                unsafe uring.next.entry.timeout(
-                    update: Reserved.deadline,
-                    deadline: UnsafePointer(deadlineTime),
-                    data: Reserved.update
-                )
-                uring.next.entry.flags.insert(.cqeSkipSuccess)
+                unsafe Self.move(into: &uring, deadlineTime)
             }
             uring.advance()
             armed = wanted
