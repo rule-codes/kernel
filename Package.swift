@@ -189,6 +189,7 @@ let package = Package(
             branch: "main",
             traits: [
                 "Kernel", "System", "Clock", "File", "IO", "MemoryMap", "StandardLibraryExtensions",
+                .trait(name: "Terminal", condition: .when(traits: ["Terminal"])),
                 .trait(name: "Loader", condition: .when(traits: ["Loader"])),
             ]
         ),
@@ -508,6 +509,11 @@ let package = Package(
                     name: "POSIX Kernel Terminal",
                     package: "posix",
                     condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux], traits: ["Terminal"])
+                ),
+                .product(
+                    name: "Microsoft Windows 32 Kernel Terminal",
+                    package: "microsoft-windows-32",
+                    condition: .when(platforms: [.windows], traits: ["Terminal"])
                 ),
             ]
         ),
