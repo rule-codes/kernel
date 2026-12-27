@@ -146,7 +146,7 @@
                 try source.deregister(id: first, lent: file.descriptor)
             }
             let second = try source.register(lent: other.read, interest: .read)
-            try source.deregister(id: second, lent: own.read)
+            try source.deregister(id: second, lent: other.write)
             source.close()
         }
 

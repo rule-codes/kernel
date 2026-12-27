@@ -205,6 +205,19 @@
                 #expect(capacity == 2)
             }
 
+            @Test(.timeLimit(.minutes(1))) func `a pointer to the first slot past the set stops the process`() async {
+                await #expect(processExitsWith: .success) {
+                    let completion = try POSIX.Kernel.Completion.iouring()
+                    let buffers = try completion.register(slots: 2, size: 4096)
+                    _ = unsafe buffers.pointer(at: 1)
+                }
+                await #expect(processExitsWith: .failure) {
+                    let completion = try POSIX.Kernel.Completion.iouring()
+                    let buffers = try completion.register(slots: 2, size: 4096)
+                    _ = unsafe buffers.pointer(at: 2)
+                }
+            }
+
             @Test func `a slot past the set has no bytes`() throws {
                 let completion = try POSIX.Kernel.Completion.iouring()
                 var buffers = try completion.register(slots: 2, size: 4096)

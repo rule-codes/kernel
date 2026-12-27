@@ -109,6 +109,8 @@
                 try Self.send("world!", to: pair.client)
                 let second = try Self.taken(from: supply, Self.receive(on: completion, from: pair.server, group: .init(5), token: .init(3)))
 
+                let counts = (first.count, second.count)
+                #expect(counts == (5, 6))
                 let indices = (first.index, second.index)
                 let received = (Self.bytes(of: first), Self.bytes(of: second))
                 #expect(indices.0 != indices.1)

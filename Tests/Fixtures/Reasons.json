@@ -1,0 +1,65 @@
+[
+  {
+    "place": "Sources/Kernel Completion/POSIX.Kernel.Completion.Buffer.Registered.swift pointer call",
+    "digest": "7114c6781a7f498b-0e7a0187dcfe9e63",
+    "claim": "precondition",
+    "reason": "The protocol `Memory.Pool.Protocol` fixes the signature of `pointer(at:)`, which can neither fail nor return nothing, and the declaration is marked `@unsafe`: the slot must be below `capacity`. `span(at:)` and `mutableSpan(at:)` check the slot and throw.",
+    "writer": 9957
+  },
+  {
+    "place": "Sources/Kernel Completion/POSIX.Kernel.Completion.Buffer.Registered.swift span precondition",
+    "digest": "326d468d254087c8-ab7bc2e479d64d36",
+    "claim": "safe",
+    "reason": "`size` is written only by the initializer, whose one caller, `register(slots:size:)`, hands over the page-aligned `stride`: it refuses a negative size, and refuses a total that `Int(exactly:)` cannot hold, so the count is not negative.",
+    "writer": 9957
+  },
+  {
+    "place": "Sources/Kernel Completion/POSIX.Kernel.Completion.Buffer.Registered.swift mutableSpan precondition",
+    "digest": "6bea006eecef6dcd-ab7bc2e479d64d36",
+    "claim": "safe",
+    "reason": "`size` is written only by the initializer, whose one caller, `register(slots:size:)`, hands over the page-aligned `stride`: it refuses a negative size, and refuses a total that `Int(exactly:)` cannot hold, so the count is not negative.",
+    "writer": 9957
+  },
+  {
+    "place": "Sources/Kernel Completion/Reserved.swift provide unseen",
+    "digest": "782681da187cac6b-b92c5d7342327d8a",
+    "claim": "safe",
+    "reason": "`entries` is a `UInt16` that `Ring.Count` accepted, so above 0, and `length` a `UInt32` above 0, both by the guard at the top of `provide`: the byte count is positive and below 2^48. The alignment is the size of a memory page, a power of two.",
+    "writer": 9957
+  },
+  {
+    "place": "Sources/Kernel Event/POSIX.Kernel.Event.Driver.swift _poll index",
+    "digest": "ad93ac3780938810-53e1484e1aec94b0",
+    "claim": "safe",
+    "reason": "`rawCount` is at most `buffer.count`, by the `min` above the loops, and the buffer is not resized after that; `read` runs over `0..<rawCount`.",
+    "writer": 9957
+  },
+  {
+    "place": "Sources/Kernel Event/POSIX.Kernel.Event.Driver.swift _poll index",
+    "digest": "7cd5775f6f2f98f3-53e1484e1aec94b0",
+    "claim": "safe",
+    "reason": "`rawCount` is at most `buffer.count`, by the `min` above the loops, and the buffer is not resized after that; `write` starts at 0 and grows by at most 1 per pass, after its use, so it is never above `read`, which is below `rawCount`.",
+    "writer": 9957
+  },
+  {
+    "place": "Sources/Kernel Event/POSIX.Kernel.Event.Driver.swift _poll index",
+    "digest": "216f112b6138b3e2-53e1484e1aec94b0",
+    "claim": "safe",
+    "reason": "`rawCount` is at most `buffer.count`, by the `min` above the loops, and the buffer is not resized after that; `write` starts at 0 and grows by at most 1 per pass, after its use, so it is never above `read`, which is below `rawCount`.",
+    "writer": 9957
+  },
+  {
+    "place": "Sources/Kernel Event/POSIX.Kernel.Event.Driver.swift _poll index",
+    "digest": "b274fcbc7ae94c3f-53e1484e1aec94b0",
+    "claim": "safe",
+    "reason": "`rawCount` is at most `buffer.count`, by the `min` above the loops, and the buffer is not resized after that; `i` runs over `0..<write`, and `write` is at most `rawCount`.",
+    "writer": 9957
+  },
+  {
+    "place": "Sources/Kernel Event/POSIX.Kernel.Event.Source.swift report index",
+    "digest": "a20be6fcfdd2c241-7d550ba1509bdbfa",
+    "claim": "safe",
+    "reason": "`slot` comes from the iterator of `output.indices`, and `output` keeps its size in `report`: only its elements are written.",
+    "writer": 9957
+  }
+]
