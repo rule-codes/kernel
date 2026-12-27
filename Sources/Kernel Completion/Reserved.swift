@@ -169,7 +169,6 @@
         private var armed: Linux.Kernel.Time.Specification?
         private var staleFires = 0
 
-        private var linkTimesUsed = 0
         private var linkCounter: UInt64 = 0
         private var links: [UInt64: POSIX.Kernel.Completion.Token] = [:]
         private var awaiting: [POSIX.Kernel.Completion.Token: Link] = [:]
@@ -203,7 +202,7 @@
     extension UringState {
 
         private func hasRoom(for count: UInt32) -> Bool {
-            let used = UInt64(unsubmitted) + UInt64(UInt(uring.pending))
+            let used = UInt64(unsubmitted) + UInt64(UInt32(clamping: UInt(uring.pending)))
             return used + UInt64(count) + UInt64(Reserved.slots) <= UInt64(sqCapacity)
         }
 
@@ -212,6 +211,9 @@
             target: borrowing POSIX.Kernel.Descriptor
         ) throws(POSIX.Kernel.Completion.Error) {
             guard submission.token.underlying < Reserved.floor else {
+                throw .platform(.EINVAL)
+            }
+            if case .cancel(let target) = submission.opcode, target.underlying >= Reserved.floor {
                 throw .platform(.EINVAL)
             }
             guard !submission.flags.contains(.multishot) || submission.isSeries else {
@@ -238,11 +240,12 @@
 
             guard let timeout = submission.timeout else { return }
 
-            let time = unsafe linkTimes + linkTimesUsed
-            linkTimesUsed += 1
+            linkCounter &+= 1
+            // SAFETY: the kernel makes `sqCapacity` a power of two, so the masked counter is below it. At most half the
+            // entries of a ring are timeouts, so a slot comes round again only after the kernel has read it.
+            let time = unsafe linkTimes + Int(truncatingIfNeeded: linkCounter & UInt64(sqCapacity &- 1))
             unsafe time.pointee = Linux.Kernel.Time.Specification(timeout)
 
-            linkCounter &+= 1
             let id = Reserved.floor | (linkCounter & Reserved.counted)
             links[id] = submission.token
             awaiting[submission.token] = Link()
@@ -613,9 +616,7 @@
                     minComplete: waiting ? .init(_unchecked: Cardinal.one) : .zero,
                     flags: waiting ? .getEvents : []
                 )
-                let taken = UInt32(clamping: UInt(submitted))
-                unsubmitted = unsubmitted > taken ? unsubmitted - taken : 0
-                if unsubmitted == 0 { linkTimesUsed = 0 }
+                unsubmitted &-= min(unsubmitted, UInt32(clamping: UInt(submitted)))
             } catch {
                 if case .interrupted = error, waiting { return }
                 throw POSIX.Kernel.Completion.Error(error)
@@ -684,7 +685,7 @@
         ) {
             let failure = cqe.errorCode
 
-            guard cqe.data.underlying < Reserved.floor else {
+            guard cqe.data.underlying & Reserved.floor == 0 else {
                 switch cqe.data {
                 case Reserved.wakeup:
                     tally.end.insert(.wakeup)
@@ -693,7 +694,7 @@
                 case Reserved.deadline:
                     if cqe.isExpired {
                         tally.fires += 1
-                    } else if let failure, !cqe.isCancelled {
+                    } else if let failure {
                         armed = nil
                         tally.failure = .platform(failure)
                     }

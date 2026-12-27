@@ -22,7 +22,7 @@
   },
   {
     "place": "Sources/Kernel Completion/Reserved.swift provide unseen",
-    "digest": "782681da187cac6b-b92c5d7342327d8a",
+    "digest": "782681da187cac6b-992b62a4e079d659",
     "claim": "safe",
     "reason": "`entries` is a `UInt16` that `Ring.Count` accepted, so above 0, and `length` a `UInt32` above 0, both by the guard at the top of `provide`: the byte count is positive and below 2^48. The alignment is the size of a memory page, a power of two.",
     "writer": 9957
@@ -57,9 +57,23 @@
   },
   {
     "place": "Sources/Kernel Event/POSIX.Kernel.Event.Source.swift report index",
-    "digest": "a20be6fcfdd2c241-7d550ba1509bdbfa",
+    "digest": "a20be6fcfdd2c241-a12170675ac4cd41",
     "claim": "safe",
     "reason": "`slot` comes from the iterator of `output.indices`, and `output` keeps its size in `report`: only its elements are written.",
+    "writer": 9957
+  },
+  {
+    "place": "Sources/Kernel Completion/POSIX.Kernel.Completion.Notification.swift POSIX.Kernel.Completion.Notification.wait call",
+    "digest": "b634a486b8052cf1",
+    "claim": "unnoticeable",
+    "reason": "The call only gives the processor away between two reads that found no count. Without it the loop reads again at once: the wait ends at the same count and only uses more processor time.",
+    "writer": 9957
+  },
+  {
+    "place": "Sources/Kernel Completion/Reserved.swift Ended.provisions call",
+    "digest": "e089efda26f08017",
+    "claim": "unnoticeable",
+    "reason": "The flag only spares the lock while no supply has ended. Left at true, each turn takes the lock and finds an empty list, so the same supplies are handed out and only time is lost.",
     "writer": 9957
   }
 ]

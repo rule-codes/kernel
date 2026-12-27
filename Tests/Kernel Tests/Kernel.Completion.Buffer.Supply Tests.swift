@@ -266,6 +266,10 @@
                         )
                     }
                 }
+                let whole = try Self.taken(from: supply, .init(token: .init(1), result: .init(rawValue: 64), buffer: .init(1)))
+                let count = whole.count
+                #expect(count == 64)
+                _ = consume whole
                 _ = consume supply
                 completion.close()
             }

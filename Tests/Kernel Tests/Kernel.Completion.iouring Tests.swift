@@ -233,6 +233,65 @@
             completion.close()
         }
 
+        @Test(.timeLimit(.minutes(1))) func `the driver's own operations cannot be cancelled`() throws {
+            let completion = try Kernel.Completion.iouring()
+            let targets: [UInt64] = [.max, .max - 1, 1 << 63]
+            for target in targets {
+                #expect(throws: Kernel.Completion.Error.platform(.EINVAL)) {
+                    try completion.submit(.init(opcode: .cancel(target: .init(target)), token: .init(1)))
+                }
+            }
+            let nothing = try Self.event(
+                of: .init(opcode: .cancel(target: .init(1 << 63 - 1)), token: .init(2)),
+                on: completion,
+                target: Kernel.Descriptor.invalid
+            )
+            #expect(nothing.result == .init(rawValue: -ENOENT))
+            completion.close()
+        }
+
+        @Test(.timeLimit(.minutes(1))) func `timeouts keep their own time however many came before`() throws {
+            let completion = try Kernel.Completion.iouring(entries: 8)
+            let pipe = try Kernel.Event.Test.pipe()
+            for round in 0..<50 {
+                try completion.submit(.init(opcode: .noOperation, token: .init(1), timeout: .seconds(30)))
+                try completion.submit(.init(opcode: .readiness(events: .read), token: .init(2), timeout: .zero), target: pipe.read)
+                var timeouts: [UInt64: Bool] = [:]
+                while timeouts.count < 2 {
+                    _ = try completion.wait { event in timeouts[event.token.underlying] = event.timeout != nil }
+                }
+                #expect(timeouts == [1: false, 2: true], "round \(round)")
+            }
+            completion.close()
+        }
+
+        @Test(.timeLimit(.minutes(1))) func `a series that had an event is still told of its timeout`() throws {
+            let completion = try Kernel.Completion.iouring()
+            let ends = Kernel.Descriptor.Test.pair()
+            let first = Kernel.Descriptor(_rawValue: ends.first)
+            let second = Kernel.Descriptor(_rawValue: ends.second)
+            let supply = try completion.provide(group: .init(4), count: 4, size: 64)
+            _ = try Kernel.Socket.Send.send(second, from: [Byte(1)].span)
+            try completion.submit(
+                .init(
+                    opcode: .receive(address: 0, length: 0),
+                    token: .init(1),
+                    bufferGroup: .init(4),
+                    timeout: .milliseconds(100),
+                    flags: [.multishot, .bufferSelect]
+                ),
+                target: first
+            )
+            var events: [Kernel.Completion.Event] = []
+            while events.last?.flags.contains(.more) != false {
+                _ = try completion.wait { events.append($0) }
+            }
+            #expect(events.first?.result.value == 1)
+            #expect(events.map { $0.timeout != nil } == [false, true])
+            _ = consume supply
+            completion.close()
+        }
+
         @Test func `closing closes the driver once`() {
             var closed = 0
             let completion = Kernel.Completion(
