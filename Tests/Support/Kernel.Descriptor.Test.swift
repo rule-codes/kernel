@@ -10,13 +10,24 @@
 
     extension POSIX.Kernel.Descriptor.Test {
 
-        public static func next() -> Int32 {
-            let descriptor = unsafe open("/dev/null", O_RDONLY)
-            _ = close(descriptor)
-            return descriptor
+        public static func numbers(of kind: Swift.String) -> [Int32] {
+            (0..<1024).filter { descriptor in
+                var buffer = [CChar](repeating: 0, count: 64)
+                let count = unsafe readlink("/proc/self/fd/\(descriptor)", &buffer, buffer.count)
+                let name = Swift.String(decoding: buffer.prefix(max(0, count)).map { UInt8(bitPattern: $0) }, as: UTF8.self)
+                return name == "anon_inode:[\(kind)]"
+            }
         }
 
-        package static func leave(free count: Int) {
+        package static func failure<Failure: Swift.Error>(free count: Int, _ body: () throws(Failure) -> Void) -> Failure? {
+            for _ in 0..<20 {
+                leave(free: count)
+                do throws(Failure) { try body() } catch { return error }
+            }
+            return nil
+        }
+
+        private static func leave(free count: Int) {
             limit { $0.rlim_max }
             let held = (0..<count + 1).map { _ in unsafe open("/dev/null", O_RDONLY) }
             for descriptor in held { _ = close(descriptor) }

@@ -114,7 +114,8 @@
                 let writer = Kernel.Descriptor(_rawValue: pipe.write)
                 let closed = try `Kernel.Completion.iouring Tests`.event(of: .init(opcode: .close, token: .init(1)), on: completion, target: writer)
                 #expect(closed.result.value == 0)
-                #expect(fcntl(pipe.write, F_GETFD) == -1)
+                let wait = try Kernel.Event.Wait()
+                #expect(try wait.wait(for: .read, on: Kernel.Descriptor(_rawValue: pipe.read), until: nil) == .ready([], .hangup))
                 exit(0)
             }
         }
@@ -158,6 +159,96 @@
             }
             #expect(results == [1: 0, 2: 0])
             completion.close()
+        }
+
+        @Test(.timeLimit(.minutes(1)), arguments: [true, false])
+        func `a failed operation with a timeout cancels the next only when linked`(linked: Bool) throws {
+            let completion = try Kernel.Completion.iouring()
+            let pipe = try Kernel.Event.Test.pipe()
+            try completion.submit(
+                .init(
+                    opcode: .readiness(events: .read),
+                    token: .init(1),
+                    timeout: .seconds(30),
+                    flags: linked ? [.fixedFile, .linked] : .fixedFile
+                ),
+                target: pipe.read
+            )
+            try completion.submit(.init(opcode: .noOperation, token: .init(2)))
+            var results: [UInt64: Int32] = [:]
+            while results.count < 2 {
+                _ = try completion.wait { event in results[event.token.underlying] = event.result.rawValue }
+            }
+            #expect(results == [1: -EBADF, 2: linked ? -ECANCELED : 0])
+            completion.close()
+        }
+
+        @Test(.timeLimit(.minutes(1))) func `a wait without a deadline forgets the one before it`() throws {
+            let completion = try Kernel.Completion.iouring()
+            let wakeup = completion.wakeup
+            wakeup.wake()
+            #expect(try completion.wait(until: Self.after(.milliseconds(50))) { _ in } == .wakeup)
+            let handle = try Kernel.Thread.spawn {
+                _ = usleep(150_000)
+                wakeup.wake()
+            }
+            #expect(try completion.wait { _ in } == .wakeup)
+            try handle.join()
+            completion.close()
+        }
+
+        @Test(.timeLimit(.minutes(1))) func `a receive takes no more than it asks for and nothing from an ended supply`() throws {
+            let completion = try Kernel.Completion.iouring()
+            let ends = Kernel.Descriptor.Test.pair()
+            let first = Kernel.Descriptor(_rawValue: ends.first)
+            let second = Kernel.Descriptor(_rawValue: ends.second)
+            _ = try Kernel.Socket.Send.send(second, from: [Byte(1), Byte(2), Byte(3)].span)
+            let supply = try completion.provide(group: .init(3), count: 2, size: 64)
+            let received = try Self.event(
+                of: .init(opcode: .receive(address: 0, length: 2), token: .init(1), bufferGroup: .init(3), flags: .bufferSelect),
+                on: completion,
+                target: first
+            )
+            #expect(received.result.value == 2)
+            _ = consume supply
+            let refused = try Self.event(
+                of: .init(opcode: .receive(address: 0, length: 2), token: .init(2), bufferGroup: .init(3), flags: .bufferSelect),
+                on: completion,
+                target: first
+            )
+            #expect(refused.result == .init(rawValue: -ENOBUFS))
+            completion.close()
+        }
+
+        @Test(.timeLimit(.minutes(1))) func `a read that selects a buffer needs a supply`() throws {
+            let completion = try Kernel.Completion.iouring()
+            let pipe = try Kernel.Event.Test.pipe()
+            Kernel.Event.Test.write(pipe.write)
+            let event = try Self.event(
+                of: .init(opcode: .read(address: 4096, length: 1, offset: nil), token: .init(1), flags: .bufferSelect),
+                on: completion,
+                target: pipe.read
+            )
+            #expect(event.result == .init(rawValue: -ENOBUFS))
+            completion.close()
+        }
+
+        @Test func `closing closes the driver once`() {
+            var closed = 0
+            let completion = Kernel.Completion(
+                driver: Kernel.Completion.Driver(
+                    submit: { _, _ in },
+                    flush: { .zero },
+                    drain: { _ in .zero },
+                    wait: { _, _ in .wakeup },
+                    close: { closed += 1 }
+                ),
+                wakeup: Kernel.Wakeup.Channel(signal: {}),
+                notification: nil,
+                capabilities: .init()
+            )
+            completion.close()
+            #expect(closed == 1)
         }
 
         @Test(.timeLimit(.minutes(1))) func `a cancelled operation with a timeout is not told as timed out`() throws {
@@ -251,18 +342,20 @@
         @Test func `a process without descriptors left gets no ring`() async {
             await #expect(processExitsWith: .success) {
                 for free in 0...2 {
-                    Kernel.Descriptor.Test.leave(free: free)
-                    #expect(throws: Kernel.Completion.Error.platform(.EMFILE)) { _ = try Kernel.Completion.iouring() }
+                    let failure = Kernel.Descriptor.Test.failure(free: free) { () throws(Kernel.Completion.Error) in
+                        _ = try Kernel.Completion.iouring()
+                    }
+                    #expect(failure == .platform(.EMFILE))
                 }
             }
         }
 
         @Test func `a ring whose descriptor became another file gives the code of each call`() async {
             await #expect(processExitsWith: .success) {
-                let number = Kernel.Descriptor.Test.next()
                 let completion = try Kernel.Completion.iouring()
+                let numbers = Kernel.Descriptor.Test.numbers(of: "io_uring")
                 let supply = try completion.provide(group: .init(1), count: 2, size: 64)
-                Kernel.Descriptor.Test.replace(number)
+                for number in numbers { Kernel.Descriptor.Test.replace(number) }
                 _ = consume supply
                 #expect(throws: Kernel.Completion.Error.platform(.posix(EOPNOTSUPP))) { try completion.flush() }
                 #expect(throws: Kernel.Completion.Error.platform(.posix(EOPNOTSUPP))) {

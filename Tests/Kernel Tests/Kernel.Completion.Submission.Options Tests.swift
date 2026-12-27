@@ -23,11 +23,6 @@ import Testing
             #expect(flags.rawValue != 0)
         }
 
-        @Test func `drain is nonzero`() {
-            let flags = POSIX.Kernel.Completion.Submission.Options.drain
-            #expect(flags.rawValue != 0)
-        }
-
         @Test func `fixedFile is nonzero`() {
             let flags = POSIX.Kernel.Completion.Submission.Options.fixedFile
             #expect(flags.rawValue != 0)
@@ -37,7 +32,6 @@ import Testing
             let values: [UInt32] = [
                 POSIX.Kernel.Completion.Submission.Options.bufferSelect.rawValue,
                 POSIX.Kernel.Completion.Submission.Options.linked.rawValue,
-                POSIX.Kernel.Completion.Submission.Options.drain.rawValue,
                 POSIX.Kernel.Completion.Submission.Options.fixedFile.rawValue,
             ]
 
@@ -49,7 +43,6 @@ import Testing
             let flags: [POSIX.Kernel.Completion.Submission.Options] = [
                 .bufferSelect,
                 .linked,
-                .drain,
                 .fixedFile,
             ]
 

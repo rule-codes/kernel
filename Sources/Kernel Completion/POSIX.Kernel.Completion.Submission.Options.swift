@@ -15,8 +15,6 @@
 
             public static let linked = Self(rawValue: 1 << 1)
 
-            public static let drain = Self(rawValue: 1 << 2)
-
             public static let fixedFile = Self(rawValue: 1 << 3)
 
             public static let multishot = Self(rawValue: 1 << 4)

@@ -486,7 +486,6 @@
                 if interest.contains(.hangup) { events.insert(.rdhup) }
                 switch trigger {
                 case .oneShot:
-                    events.insert(.et)
                     events.insert(.oneshot)
 
                 case .edge:

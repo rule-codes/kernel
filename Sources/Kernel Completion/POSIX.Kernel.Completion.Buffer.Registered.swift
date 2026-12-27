@@ -93,7 +93,7 @@
             }
             let stride = page.align(up: UInt(bitPattern: Int(bitPattern: size)))
             let (bytes, overflow) = stride.multipliedReportingOverflow(by: UInt(bitPattern: Int(bitPattern: count)))
-            guard !overflow, bytes > 0, bytes <= UInt(Int.max) else {
+            guard !overflow, bytes > 0, Int(exactly: bytes) != nil else {
                 throw .platform(.EINVAL)
             }
             let slot = Memory.Address.Count(stride)

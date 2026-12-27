@@ -86,38 +86,6 @@
                 completion.close()
             }
 
-            @Test func `submission with drain flag round-trips through submit flush drain`() throws {
-                let completion = try POSIX.Kernel.Completion.iouring()
-
-                let plain = POSIX.Kernel.Completion.Submission(opcode: .noOperation, token: .init(10))
-                let drained = POSIX.Kernel.Completion.Submission(
-                    opcode: .noOperation,
-                    token: .init(11),
-                    flags: .drain
-                )
-
-                try completion.submit(plain)
-                try completion.submit(drained)
-
-                let flushed = try completion.flush()
-                #expect(flushed == 2)
-
-                var receivedTokens: Set<UInt64> = []
-                var count = 0
-                for _ in 0..<100_000 where count < 2 {
-                    completion.drain { event in
-                        count += 1
-                        receivedTokens.insert(event.token.underlying)
-                    }
-                    if count < 2 { POSIX.Kernel.Thread.yield() }
-                }
-
-                #expect(count == 2)
-                #expect(receivedTokens == [10, 11])
-
-                completion.close()
-            }
-
             @Test func `a token of the driver's own range is refused`() throws {
                 let completion = try POSIX.Kernel.Completion.iouring()
                 #expect(throws: POSIX.Kernel.Completion.Error.platform(.EINVAL)) {

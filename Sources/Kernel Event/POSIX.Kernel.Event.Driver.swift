@@ -221,7 +221,7 @@
                     buffer[write] = POSIX.Kernel.Event(id: event.id, interest: .timer, flags: event.flags)
                     write += 1
                 } else if state.registry.contains(key: event.id) {
-                    if write != read { buffer[write] = event }
+                    buffer[write] = event
                     write += 1
                 }
             }

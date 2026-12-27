@@ -71,6 +71,40 @@
             source.close()
         }
 
+        @Test(.timeLimit(.minutes(1))) func `a wait tells of a closed end`() throws {
+            let pipe = Kernel.Descriptor.Test.pipe()
+            Kernel.Descriptor.Test.shut(pipe.write)
+            let reader = Kernel.Descriptor(_rawValue: pipe.read)
+            let wait = try Kernel.Event.Wait()
+            #expect(try wait.wait(for: .read, on: reader, until: Self.after(.seconds(30))) == .ready([], .hangup))
+        }
+
+        @Test(.timeLimit(.minutes(1))) func `a one shot registration is told once for each arm`() throws {
+            let pipe = try Kernel.Event.Test.pipe()
+            let source = try Kernel.Event.Source.epoll()
+            let id = try source.register(descriptor: try Kernel.Descriptor.Duplicate.duplicate(pipe.read), interest: .read)
+            var events = [Kernel.Event](repeating: .empty, count: 1)
+            for _ in 0..<2 {
+                try source.arm(id: id, interest: .read)
+                Kernel.Event.Test.write(pipe.write)
+                #expect(try source.poll(deadline: Self.after(.seconds(30)), into: &events) == 1)
+                Kernel.Event.Test.write(pipe.write)
+                #expect(try source.poll(deadline: Self.after(.milliseconds(50)), into: &events) == .zero)
+            }
+            source.close()
+        }
+
+        @Test(.timeLimit(.minutes(1)), arguments: [Duration.zero, .nanoseconds(1), .seconds(-1), .milliseconds(1)])
+        func `a timer fires for an instant long past`(offset: Duration) throws {
+            let source = try Kernel.Event.Source.epoll()
+            let id = try source.timer()
+            try source.arm(id: id, at: Clock.Continuous.Instant(offset: offset))
+            var events = [Kernel.Event](repeating: .empty, count: 1)
+            #expect(try source.poll(deadline: Self.after(.seconds(30)), into: &events) == 1)
+            #expect(events == [Kernel.Event(id: id, interest: .timer)])
+            source.close()
+        }
+
         @Test(.timeLimit(.minutes(1))) func `urgent data is reported as priority`() throws {
             let ends = Kernel.Descriptor.Test.pair()
             let source = try Kernel.Event.Source.epoll()
@@ -132,12 +166,19 @@
             await #expect(processExitsWith: .success) {
                 let source = try Kernel.Event.Source.epoll()
                 for free in 0...1 {
-                    Kernel.Descriptor.Test.leave(free: free)
-                    #expect(throws: Kernel.Event.Driver.Error.platform(.EMFILE)) { _ = try Kernel.Event.Source.epoll() }
-                    #expect(throws: Kernel.Event.Driver.Error.platform(.EMFILE)) { _ = try Kernel.Event.Wait() }
+                    let made = Kernel.Descriptor.Test.failure(free: free) { () throws(Kernel.Event.Driver.Error) in
+                        _ = try Kernel.Event.Source.epoll()
+                    }
+                    let waited = Kernel.Descriptor.Test.failure(free: free) { () throws(Kernel.Event.Driver.Error) in
+                        _ = try Kernel.Event.Wait()
+                    }
+                    #expect(made == .platform(.EMFILE))
+                    #expect(waited == .platform(.EMFILE))
                 }
-                Kernel.Descriptor.Test.leave(free: 0)
-                #expect(throws: Kernel.Event.Driver.Error.platform(.EMFILE)) { _ = try source.timer() }
+                let timed = Kernel.Descriptor.Test.failure(free: 0) { () throws(Kernel.Event.Driver.Error) in
+                    _ = try source.timer()
+                }
+                #expect(timed == .platform(.EMFILE))
                 source.close()
             }
         }
@@ -146,9 +187,10 @@
             await #expect(processExitsWith: .success) {
                 let source = try Kernel.Event.Source.epoll()
                 let pipe = try Kernel.Event.Test.pipe()
-                let number = Kernel.Descriptor.Test.next()
+                let others = Kernel.Descriptor.Test.numbers(of: "timerfd")
                 let timer = try source.timer()
-                Kernel.Descriptor.Test.replace(number)
+                let numbers = Kernel.Descriptor.Test.numbers(of: "timerfd").filter { !others.contains($0) }
+                for number in numbers { Kernel.Descriptor.Test.replace(number) }
                 for _ in 0..<2 {
                     #expect(throws: Kernel.Event.Driver.Error.platform(.EINVAL)) {
                         try source.arm(id: timer, at: Clock.Continuous.now)

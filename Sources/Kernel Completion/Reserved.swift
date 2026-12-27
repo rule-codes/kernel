@@ -224,9 +224,6 @@
             if case .registered = submission.opcode { release() }
             try Self.prepare(into: &uring, submission, in: fixed, target: target)
 
-            if submission.flags.contains(.drain) {
-                uring.next.entry.flags.insert(.ioDrain)
-            }
             if submission.flags.contains(.fixedFile) {
                 uring.next.entry.flags.insert(.fixedFile)
             }

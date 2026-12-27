@@ -538,6 +538,42 @@
         }
 
         @Test
+        func `a source hands arming and closing to its driver`() throws {
+            var calls: [Swift.String] = []
+            let source = POSIX.Kernel.Event.Source(
+                driver: POSIX.Kernel.Event.Driver(
+                    add: { _, _, _, _ in calls.append("add") },
+                    modify: { _, _, _, _, _ in },
+                    remove: { _, _, _ in },
+                    arm: { _, _, _ in calls.append("arm") },
+                    poll: { _, _ in 0 },
+                    close: { calls.append("close") }
+                ),
+                wakeup: POSIX.Kernel.Wakeup.Channel(signal: {})
+            )
+            let id = try source.register(descriptor: POSIX.Kernel.Descriptor.invalid, interest: .read)
+            try source.arm(id: id, interest: .read)
+            source.close()
+            #expect(calls == ["add", "arm", "close"])
+        }
+
+        @Test
+        func `an event says every interest and option by name`() {
+            let event = POSIX.Kernel.Event(
+                id: .init(_unchecked: 7),
+                interest: [.read, .write, .priority, .timer, .readable, .hangup],
+                flags: [.error, .hangup, .hangup(.read), .hangup(.write)]
+            )
+            #expect(event.interest.description == "read|write|priority|timer|readable|hangup")
+            #expect(event.flags.description == "error|hangup|readHangup|writeHangup")
+            #expect(
+                event.description == "Event(id: 7, interest: read|write|priority|timer|readable|hangup, flags: error|hangup|readHangup|writeHangup)"
+            )
+            #expect(POSIX.Kernel.Event.empty.description == "Event(id: 0, interest: none)")
+            #expect(POSIX.Kernel.Event.Options([]).description == "none")
+        }
+
+        @Test
         func `closing ends every timer and closes once, also when a timer cannot be removed`() throws {
             var removed = 0
             var closed = 0
@@ -560,7 +596,9 @@
             )
             let first = try driver._timer()
             _ = try driver._timer()
+            let id = try driver._register(POSIX.Kernel.Descriptor.invalid, .read, .edge)
             driver._close()
+            #expect(throws: POSIX.Kernel.Event.Driver.Error.notRegistered) { try driver._modify(id, .read) }
             #expect(removed == 2)
             #expect(closed == 1)
             #expect(throws: POSIX.Kernel.Event.Driver.Error.notRegistered) { try driver._schedule(first, nil) }
