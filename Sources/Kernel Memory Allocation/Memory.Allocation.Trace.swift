@@ -37,7 +37,7 @@ extension Memory.Allocation.Trace {
         #endif
         #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS) || os(Linux)
             guard let recorded = Platform.record(depth: depth, capacity: capacity, body) else { throw .exhausted }
-            return Platform.unrecorded {
+            let trace = Platform.unrecorded { () -> Self? in
                 var frames: [UInt: Frame] = [:]
                 for (address, frame) in Platform.frames(recorded.calls.lazy.flatMap(\.addresses)) {
                     #if os(Linux)
@@ -55,16 +55,22 @@ extension Memory.Allocation.Trace {
                 }
                 return Self(calls: recorded.calls.map { ($0.addresses, $0.bytes) }, frames: frames, lost: recorded.lost)
             }
+            guard let trace else { throw .exhausted }
+            return trace
         #else
             throw .unavailable
         #endif
     }
 
-    private init(calls: [(addresses: [UInt], bytes: Cardinal)], frames: [UInt: Frame], lost: Cardinal) {
+    private init?(calls: [(addresses: [UInt], bytes: Cardinal)], frames: [UInt: Frame], lost: Cardinal) {
         var totals: [[UInt]: (calls: Cardinal, bytes: Cardinal)] = [:]
         for call in calls {
             let total = totals[call.addresses] ?? (.zero, .zero)
-            totals[call.addresses] = (total.calls + .one, total.bytes + call.bytes)
+            do throws(Cardinal.Error) {
+                totals[call.addresses] = (try total.calls.add.exact(.one), try total.bytes.add.exact(call.bytes))
+            } catch {
+                return nil
+            }
         }
         let ordered = totals.sorted { first, second in
             if first.value.calls != second.value.calls { return first.value.calls > second.value.calls }
@@ -93,9 +99,14 @@ extension Memory.Allocation.Trace {
             let line = stack.frames.reversed()
                 .map { $0.description.split(separator: ";").joined(separator: ":") }
                 .joined(separator: ";")
-            if let position = positions[line] {
-                lines[position].calls += stack.calls
-            } else {
+            do throws(Cardinal.Error) {
+                if let position = positions[line] {
+                    lines[position].calls = try lines[position].calls.add.exact(stack.calls)
+                } else {
+                    positions[line] = lines.count
+                    lines.append((line, stack.calls))
+                }
+            } catch {
                 positions[line] = lines.count
                 lines.append((line, stack.calls))
             }

@@ -80,7 +80,7 @@
     }
 
     private func calls(of name: String, in trace: Memory.Allocation.Trace) -> Cardinal {
-        stacks(of: name, in: trace).reduce(.zero) { $0 + $1.calls }
+        stacks(of: name, in: trace).reduce(Cardinal.zero) { $0.add.saturating($1.calls) }
     }
 
     @Suite(.serialized)
@@ -89,7 +89,7 @@
         func `a function that allocates five times is named with five calls and their bytes`() throws {
             let trace = try Memory.Allocation.Trace.record { tracedFiveTimes() }
             #expect(calls(of: "tracedFiveTimes", in: trace) == Cardinal(5))
-            #expect(stacks(of: "tracedFiveTimes", in: trace).reduce(.zero) { $0 + $1.bytes } == Cardinal(200))
+            #expect(stacks(of: "tracedFiveTimes", in: trace).reduce(Cardinal.zero) { $0.add.saturating($1.bytes) } == Cardinal(200))
             #expect(trace.lost == .zero)
         }
 
@@ -146,6 +146,10 @@
                 stack("first", offset: Cardinal(2), calls: Cardinal(5)),
             ])
             #expect(trace.folded == "first 7\nsecond 3\n")
+            let full = Memory.Allocation.Trace(stacks: [
+                stack("first", offset: .one, calls: .max), stack("first", offset: Cardinal(2), calls: Cardinal(5)),
+            ])
+            #expect(full.folded == "first \(UInt.max)\nfirst 5\n")
         }
 
         @Test
@@ -182,7 +186,7 @@
         @Test
         func `calls that find no room are counted as lost`() throws {
             let trace = try Memory.Allocation.Trace.record(capacity: Cardinal(2)) { tracedFiveTimes() }
-            #expect(trace.stacks.reduce(Cardinal.zero) { $0 + $1.calls } == Cardinal(2))
+            #expect(trace.stacks.reduce(Cardinal.zero) { $0.add.saturating($1.calls) } == Cardinal(2))
             #expect(trace.lost >= Cardinal(3))
         }
 
