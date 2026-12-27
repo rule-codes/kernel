@@ -21,10 +21,24 @@
     "writer": 9957
   },
   {
+    "place": "Sources/Kernel Completion/POSIX.Kernel.Completion.Notification.swift POSIX.Kernel.Completion.Notification.wait call",
+    "digest": "b634a486b8052cf1",
+    "claim": "unnoticeable",
+    "reason": "The call only gives the processor away between two reads that found no count. Without it the loop reads again at once: the wait ends at the same count and only uses more processor time.",
+    "writer": 9957
+  },
+  {
     "place": "Sources/Kernel Completion/Reserved.swift provide unseen",
     "digest": "782681da187cac6b-0c70acde382f5c45",
     "claim": "safe",
     "reason": "`entries` is a `UInt16` that `Ring.Count` accepted, so above 0, and `length` a `UInt32` above 0, both by the guard at the top of `provide`: the byte count is positive and below 2^48. The alignment is the size of a memory page, a power of two.",
+    "writer": 9957
+  },
+  {
+    "place": "Sources/Kernel Completion/Reserved.swift Ended.provisions call",
+    "digest": "e089efda26f08017",
+    "claim": "unnoticeable",
+    "reason": "The flag only spares the lock while no supply has ended. Left at true, each turn takes the lock and finds an empty list, so the same supplies are handed out and only time is lost.",
     "writer": 9957
   },
   {
@@ -60,20 +74,6 @@
     "digest": "a20be6fcfdd2c241-ba9f3d67184e77e9",
     "claim": "safe",
     "reason": "`slot` comes from the iterator of `output.indices`, and `output` keeps its size in `report`: only its elements are written.",
-    "writer": 9957
-  },
-  {
-    "place": "Sources/Kernel Completion/POSIX.Kernel.Completion.Notification.swift POSIX.Kernel.Completion.Notification.wait call",
-    "digest": "b634a486b8052cf1",
-    "claim": "unnoticeable",
-    "reason": "The call only gives the processor away between two reads that found no count. Without it the loop reads again at once: the wait ends at the same count and only uses more processor time.",
-    "writer": 9957
-  },
-  {
-    "place": "Sources/Kernel Completion/Reserved.swift Ended.provisions call",
-    "digest": "e089efda26f08017",
-    "claim": "unnoticeable",
-    "reason": "The flag only spares the lock while no supply has ended. Left at true, each turn takes the lock and finds an empty list, so the same supplies are handed out and only time is lost.",
     "writer": 9957
   },
   {
@@ -126,6 +126,20 @@
     "writer": 10041
   },
   {
+    "place": "Sources/Kernel Memory Allocation/Memory.Allocation.Trace.swift record unseen",
+    "digest": "24dab569012fe5c0-4d4a752186a8b1f9",
+    "claim": "safe",
+    "reason": "`Result.get()` takes every value: it returns the trace of `.success` and throws the error of `.failure`.",
+    "writer": 10041
+  },
+  {
+    "place": "Sources/Kernel Memory Allocation/Memory.Allocation.Trace.swift folded index",
+    "digest": "0b64b938a7f85877-14bd4bb995cb87db",
+    "claim": "safe",
+    "reason": "`positions` holds only numbers written as `lines.count` directly before a line is appended, in this function, and no line is ever removed: each is below `lines.count`.",
+    "writer": 10041
+  },
+  {
     "place": "Sources/Kernel Memory Allocation/Memory.Allocation.Trace.Frame.swift demangled unseen",
     "digest": "a2a7278bc9b5945a-680d8f202aa366b0",
     "claim": "safe",
@@ -168,17 +182,10 @@
     "writer": 10041
   },
   {
-    "place": "Sources/Kernel Memory Allocation/Memory.Allocation.Trace.swift record unseen",
-    "digest": "24dab569012fe5c0-4d4a752186a8b1f9",
-    "claim": "safe",
-    "reason": "`Result.get()` takes every value: it returns the trace of `.success` and throws the error of `.failure`.",
-    "writer": 10041
-  },
-  {
-    "place": "Sources/Kernel Memory Allocation/Memory.Allocation.Trace.swift folded index",
-    "digest": "0b64b938a7f85877-14bd4bb995cb87db",
-    "claim": "safe",
-    "reason": "`positions` holds only numbers written as `lines.count` directly before a line is appended, in this function, and no line is ever removed: each is below `lines.count`.",
+    "place": "Sources/Kernel Memory Map/Memory.Lock.Token.swift Memory.Lock.Token.unlock call",
+    "digest": "459d99612cb6af91",
+    "claim": "unnoticeable",
+    "reason": "The function consumes the descriptor, so it is closed right after the call, and closing a descriptor of a file ends every lock the process holds on that file: `Kernel.Lock` takes its locks with `F_SETLK`. The file is free either way. The call is needed on Windows, where a lock ends only when it is given back or its last handle closes.",
     "writer": 10041
   },
   {
@@ -217,6 +224,27 @@
     "writer": 10041
   },
   {
+    "place": "Sources/Kernel Memory Map/Memory.Map.swift Memory.Map.remap call",
+    "digest": "558c81b0f34a0adc",
+    "claim": "unnoticeable",
+    "reason": "`unmap()` has an empty body: it consumes the mapping, whose end unmaps it and gives back its lock. Without the call the consumed mapping ends at the same place, for nothing uses it later, and so before the new mapping is made.",
+    "writer": 10041
+  },
+  {
+    "place": "Sources/Kernel Memory Map/Memory.Map.Advice.swift Memory.Map.Advice.prefetch call",
+    "digest": "d93f5c5d20348f4b",
+    "claim": "unnoticeable",
+    "reason": "The advice `willNeed` lets the kernel read pages before they are used. It changes only the speed of the first read, never what is read, and the kernel keeps no mark of it.",
+    "writer": 10041
+  },
+  {
+    "place": "Sources/Kernel Memory Map/Memory.Map.Page.swift Memory.Map.Page.alignment unrun",
+    "digest": "ca82e3c6ff0a2ffc",
+    "claim": "unreachable",
+    "reason": "`Memory.Page.size` is the size of a page that the system gives, which is a power of two on every platform, and `alignment` fails only for another number. The compiler asks for the `catch`, since the initializer below throws for any size.",
+    "writer": 10041
+  },
+  {
     "place": "Sources/Kernel Memory Map/Memory.Shared.swift open unseen",
     "digest": "56606c062d086a9f-bbfbae77aac0c7c8",
     "claim": "safe",
@@ -238,17 +266,10 @@
     "writer": 10041
   },
   {
-    "place": "Sources/Kernel Signal/POSIX.Kernel.Signal.Stream.Owner.State.swift enqueue unseen",
-    "digest": "5d641eda0e33d3a9-3dc73ab1a20a2b61",
-    "claim": "safe",
-    "reason": "A CheckedContinuation must be resumed exactly once. `enqueue` resumes this one where no subscriber has the identifier and returns, so it was stored nowhere.",
-    "writer": 10041
-  },
-  {
-    "place": "Sources/Kernel Signal/POSIX.Kernel.Signal.Stream.Owner.State.swift enqueue unseen",
-    "digest": "b24cdaa847da5f19-3dc73ab1a20a2b61",
-    "claim": "safe",
-    "reason": "A CheckedContinuation must be resumed exactly once. `enqueue` resumes this one in the branch that does not add it to `waiting`, and `pending` is not empty there, so `removeFirst()` has a signal.",
+    "place": "Sources/Kernel Memory Object/Memory.Object.Count.swift Memory.Object.Count.capture unrun",
+    "digest": "0d1d520ef8bece44",
+    "claim": "unreachable",
+    "reason": "`swift_object_count_capture` answers false only where `find_entry_points` in SwiftObjectCount.c misses a hook of the Swift runtime. The runtime a test runs on has them all, and no argument leads here. The branch says so on a platform or a runtime that lacks one.",
     "writer": 10041
   },
   {
@@ -263,6 +284,41 @@
     "digest": "8f9ad9052f9581fa-fe5b3c3e53419c7c",
     "claim": "safe",
     "reason": "A CheckedContinuation must be resumed exactly once. `deliver` takes each waiter out of `waiting` with `removeFirst()`, under the lock, before `read` resumes it.",
+    "writer": 10041
+  },
+  {
+    "place": "Sources/Kernel Signal/POSIX.Kernel.Signal.Stream.Owner.swift POSIX.Kernel.Signal.Stream.Owner.restore unrun",
+    "digest": "1a3cff2284f24a93",
+    "claim": "unreachable",
+    "reason": "`state.former` holds only signals for which `Action.set` accepted a handler in `begin`, with the action the system gave back then. The system refuses only a number that is no signal or cannot be caught, so it takes this one again. The compiler asks for the `catch`.",
+    "writer": 10041
+  },
+  {
+    "place": "Sources/Kernel Signal/POSIX.Kernel.Signal.Stream.Owner.State.swift enqueue unseen",
+    "digest": "5d641eda0e33d3a9-3dc73ab1a20a2b61",
+    "claim": "safe",
+    "reason": "A CheckedContinuation must be resumed exactly once. `enqueue` resumes this one where no subscriber has the identifier and returns, so it was stored nowhere.",
+    "writer": 10041
+  },
+  {
+    "place": "Sources/Kernel Signal/POSIX.Kernel.Signal.Stream.Owner.State.swift enqueue unseen",
+    "digest": "b24cdaa847da5f19-3dc73ab1a20a2b61",
+    "claim": "safe",
+    "reason": "A CheckedContinuation must be resumed exactly once. `enqueue` resumes this one in the branch that does not add it to `waiting`, and `pending` is not empty there, so `removeFirst()` has a signal.",
+    "writer": 10041
+  },
+  {
+    "place": "Sources/Kernel Thread/POSIX.Kernel.Thread.Handle.Reference.swift POSIX.Kernel.Thread.Handle.Reference.deinit unrun",
+    "digest": "ecf587b3cbcec2e2",
+    "claim": "unreachable",
+    "reason": "`detach()` fails only for a thread that was joined or detached before. Both consume the handle, and `inner` gives it out once, so the one taken here was not. The compiler asks for the `catch`.",
+    "writer": 10041
+  },
+  {
+    "place": "Sources/Kernel Thread/POSIX.Kernel.Thread.Handle.Reference.swift POSIX.Kernel.Thread.Handle.Reference.deinit call",
+    "digest": "e67cf941f9bcd9e9",
+    "claim": "unnoticeable",
+    "reason": "Detaching lets the system free the stack and the record of the thread when it ends. Without it the thread runs just the same and only that memory stays.",
     "writer": 10041
   },
   {
@@ -305,6 +361,13 @@
     "digest": "4fd5e0f1f14f1122-8e470e27ce0aa886",
     "claim": "safe",
     "reason": "The pointer is one the setter of `value` retained once. It is released once: the setter calls this after it has put another value in the slot, and the key calls it when the thread ends with a value in the slot.",
+    "writer": 10041
+  },
+  {
+    "place": "Sources/Kernel Thread/POSIX.Kernel.Thread.Spawn.Label.swift POSIX.Kernel.Thread.Spawn.Label.apply unrun",
+    "digest": "6d460fbbfee6f9a5",
+    "claim": "unreachable",
+    "reason": "A name is refused when it is longer than the limit or holds a zero byte. `init(_:)` stores the text as `Options.cut(_:to:)` leaves it, which ends before both, and a thread may always name itself. The compiler asks for the `catch`.",
     "writer": 10041
   },
   {

@@ -164,7 +164,7 @@
         func `calls from one place are one stack, the most calls first, then the most bytes, then the lowest address`() throws {
             let trace = try Memory.Allocation.Trace(
                 calls: [
-                    ([3], Cardinal.one), ([2], Cardinal.one), ([1], Cardinal(9)), ([4], Cardinal(5)), ([4], Cardinal(6)),
+                    ([2], Cardinal.one), ([1], Cardinal.one), ([3], Cardinal(9)), ([4], Cardinal(5)), ([4], Cardinal(6)),
                 ],
                 frames: [1: Memory.Allocation.Trace.Frame(module: "", symbol: "one", offset: .zero)],
                 lost: Cardinal(2)
@@ -172,7 +172,7 @@
             #expect(trace.lost == Cardinal(2))
             #expect(trace.stacks.map(\.calls) == [Cardinal(2), .one, .one, .one])
             #expect(trace.stacks.map(\.bytes) == [Cardinal(11), Cardinal(9), .one, .one])
-            #expect(trace.folded == "?+0x4 2\none 1\n?+0x2 1\n?+0x3 1\n")
+            #expect(trace.folded == "?+0x4 2\n?+0x3 1\none 1\n?+0x2 1\n")
         }
 
         @Test
