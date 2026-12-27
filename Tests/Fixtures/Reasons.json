@@ -1,21 +1,21 @@
 [
   {
     "place": "Sources/Kernel Completion/POSIX.Kernel.Completion.Buffer.Registered.swift pointer call",
-    "digest": "7114c6781a7f498b-0e7a0187dcfe9e63",
+    "digest": "d55fac47ec888100-846b785244f00ad0",
     "claim": "precondition",
     "reason": "The protocol `Memory.Pool.Protocol` fixes the signature of `pointer(at:)`, which can neither fail nor return nothing, and the declaration is marked `@unsafe`: the slot must be below `capacity`. `span(at:)` and `mutableSpan(at:)` check the slot and throw.",
     "writer": 9957
   },
   {
     "place": "Sources/Kernel Completion/POSIX.Kernel.Completion.Buffer.Registered.swift span precondition",
-    "digest": "326d468d254087c8-ab7bc2e479d64d36",
+    "digest": "326d468d254087c8-004620f70316c1d3",
     "claim": "safe",
     "reason": "`size` is written only by the initializer, whose one caller, `register(slots:size:)`, hands over the page-aligned `stride`: it refuses a negative size, and refuses a total that `Int(exactly:)` cannot hold, so the count is not negative.",
     "writer": 9957
   },
   {
     "place": "Sources/Kernel Completion/POSIX.Kernel.Completion.Buffer.Registered.swift mutableSpan precondition",
-    "digest": "6bea006eecef6dcd-ab7bc2e479d64d36",
+    "digest": "6bea006eecef6dcd-004620f70316c1d3",
     "claim": "safe",
     "reason": "`size` is written only by the initializer, whose one caller, `register(slots:size:)`, hands over the page-aligned `stride`: it refuses a negative size, and refuses a total that `Int(exactly:)` cannot hold, so the count is not negative.",
     "writer": 9957
