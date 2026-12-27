@@ -48,6 +48,14 @@
         }
 
         @Test
+        func `v7(at:) returns different UUIDs for one time`() throws {
+            let timestamp = try IETF.RFC.`9562`.Timestamp(unixMilliseconds: 0)
+            let first = try IETF.RFC.`9562`.UUID.v7(at: timestamp)
+            let second = try IETF.RFC.`9562`.UUID.v7(at: timestamp)
+            #expect(first != second)
+        }
+
+        @Test
         func `v7(at:) sets version 7 bits`() throws {
             let uuid = try IETF.RFC.`9562`.UUID.v7(at: IETF.RFC.`9562`.Timestamp(unixMilliseconds: 0))
 

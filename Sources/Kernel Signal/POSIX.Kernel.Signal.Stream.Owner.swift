@@ -33,7 +33,9 @@
                 throw .uncatchable(signal)
             }
             return try state.withLock { (state: inout State) throws(POSIX.Kernel.Signal.Stream.Error) in
-                try start(&state)
+                try start(&state) { () throws(POSIX.Kernel.Thread.Error) in
+                    try POSIX.Kernel.Thread.create { open(channel) { read($0.read) } }.detach()
+                }
                 for signal in wanted where state.former[signal] == nil {
                     do throws(POSIX.Kernel.Signal.Error) {
                         state.former[signal] = try unsafe POSIX.Kernel.Signal.Action.set(
@@ -83,17 +85,17 @@
             }
         }
 
-        private static func start(_ state: inout State) throws(POSIX.Kernel.Signal.Stream.Error) {
+        internal static func start(
+            _ state: inout State,
+            by watching: () throws(POSIX.Kernel.Thread.Error) -> Void
+        ) throws(POSIX.Kernel.Signal.Stream.Error) {
             guard !state.started else { return }
             switch channel {
             case .success: break
             case .failure(let error): throw .pipe(error)
             }
             do throws(POSIX.Kernel.Thread.Error) {
-                try POSIX.Kernel.Thread.create {
-                    open(channel) { read($0.read) }
-                }
-                .detach()
+                try watching()
             } catch {
                 throw .thread(error)
             }

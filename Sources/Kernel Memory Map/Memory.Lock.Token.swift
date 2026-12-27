@@ -21,12 +21,7 @@ extension Memory.Lock.Token {
         case .exclusive: kernelKind = .exclusive
         }
 
-        do throws(Kernel.Lock.Error) {
-            try Kernel.Lock.lock(duped, range: range, kind: kernelKind)
-        } catch {
-            close(consume duped)
-            throw error
-        }
+        try Kernel.Lock.lock(duped, range: range, kind: kernelKind)
 
         var ownedFd: Kernel.Descriptor? = consume duped
         return Memory.Lock.Token(release: {
@@ -37,13 +32,6 @@ extension Memory.Lock.Token {
     static func unlock(_ descriptor: consuming Kernel.Descriptor, range: Kernel.Lock.Range) {
         do throws(Kernel.Lock.Error) {
             try Kernel.Lock.unlock(descriptor, range: range)
-        } catch {}
-        close(descriptor)
-    }
-
-    private static func close(_ descriptor: consuming Kernel.Descriptor) {
-        do throws(Kernel.Close.Error) {
-            try Kernel.Close.close(descriptor)
         } catch {}
     }
 }

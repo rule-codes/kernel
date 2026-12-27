@@ -1,7 +1,12 @@
 import Kernel
+import Kernel_Test_Support
 import Testing
 
 @testable import Kernel_Memory_Map
+
+#if os(Linux)
+    import Foundation
+#endif
 
 extension Memory.Map.Advice {
     enum Test {
@@ -56,6 +61,36 @@ extension Memory.Map.Advice {
             map.advise(.random)
             map.advise(.normal)
             map.unmap()
+        }
+    }
+#endif
+
+#if os(Linux)
+    extension Memory.Map.Advice.Test.Unit {
+
+        static func flags(of map: borrowing Memory.Map) throws -> [Substring] {
+            let base = try #require(map.region?.base)
+            let start = Swift.String(base.bitPattern, radix: 16) + "-"
+            let text = try String(contentsOfFile: "/proc/self/smaps", encoding: .utf8)
+            let lines = text.split(separator: "\n").drop { !$0.hasPrefix(start) }
+            return try #require(lines.first { $0.hasPrefix("VmFlags:") }).split(separator: " ")
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `the kernel keeps the advice that is given last`() throws {
+            let file = try Kernel.File.Test.temporary(content: "advice")
+            let map = try Memory.Map(fileDescriptor: file.descriptor, range: .whole, safety: .unchecked)
+            Memory.Map.Advice.sequential(map)
+            let sequential = try Self.flags(of: map)
+            Memory.Map.Advice.random(map)
+            let random = try Self.flags(of: map)
+            Memory.Map.Advice.normal(map)
+            let normal = try Self.flags(of: map)
+            map.unmap()
+            Kernel.File.Test.delete(file)
+            #expect(sequential.contains("sr") && !sequential.contains("rr"))
+            #expect(random.contains("rr") && !random.contains("sr"))
+            #expect(!normal.contains("sr") && !normal.contains("rr"))
         }
     }
 #endif

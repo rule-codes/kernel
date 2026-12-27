@@ -180,7 +180,7 @@
 
     case "refused":
         do throws(Stream.Error) {
-            _ = try Stream([.user1, Number(rawValue: 1_000)])
+            _ = try Stream([Number(rawValue: 1_000)])
             expect(false, "a signal that does not exist was accepted")
         } catch {
             guard case .action = error else {
@@ -188,9 +188,17 @@
                 break
             }
         }
-        expect(try handling(of: .user1) == "default", "a refused stream took handling")
+        for invalid in Int32(1_000)..<1_020 {
+            do throws(Stream.Error) {
+                _ = try Stream([.user1, .user2, .hangup, .alarm, Number(rawValue: invalid)])
+            } catch {}
+            for signal in [Number.user1, .user2, .hangup, .alarm] {
+                expect(try handling(of: signal) == "default", "a refused stream took handling")
+            }
+        }
 
     case "no-descriptor":
+        try await Task.sleep(for: .nanoseconds(1))
         let limits = limit(of: RLIMIT_NOFILE, to: 0)
         do throws(Stream.Error) {
             _ = try Stream([.user1])
@@ -202,20 +210,6 @@
             }
         }
         _ = limit(of: RLIMIT_NOFILE, to: limits)
-        expect(try handling(of: .user1) == "default", "a refused stream took handling")
-
-    case "no-thread":
-        let limits = limit(of: RLIMIT_AS, to: 1)
-        do throws(Stream.Error) {
-            _ = try Stream([.user1])
-            expect(false, "a stream started without a thread")
-        } catch {
-            _ = limit(of: RLIMIT_AS, to: limits)
-            guard case .thread = error else {
-                expect(false, "wrong error \(error)")
-                break
-            }
-        }
         expect(try handling(of: .user1) == "default", "a refused stream took handling")
 
     default:

@@ -29,6 +29,13 @@ extension Memory.Shared.Test.Unit {
     }
 
     @Test
+    func `a mode allows only what its elements allow`() {
+        #expect(([.read] as Memory.Shared.Mode).access == .read)
+        #expect(([.write] as Memory.Shared.Mode).access == .write)
+        #expect(([] as Memory.Shared.Mode).access == Memory.Shared.Access(read: false, write: false))
+    }
+
+    @Test
     func `mode with create option`() {
         let mode = Memory.Shared.Mode(access: .both, options: .create)
         let access = mode.access
@@ -73,13 +80,7 @@ extension Memory.Shared.Test.Unit {
             let name = "/swift-memory-test-\(UInt32.random(in: 0..<UInt32.max))"
             defer { try? Memory.Shared.unlink(name: name) }
 
-            let fd: Kernel.File.Descriptor
-            do throws(Memory.Error) {
-                fd = try Memory.Shared.open(name: name, mode: .create.exclusive)
-            } catch {
-
-                return
-            }
+            let fd = try Memory.Shared.open(name: name, mode: .create.exclusive)
             let isValid = fd.isValid
             #expect(isValid)
         }

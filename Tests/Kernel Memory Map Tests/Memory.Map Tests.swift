@@ -5,6 +5,10 @@ import Testing
 
 @testable import Kernel_Memory_Map
 
+#if os(Linux)
+    import Foundation
+#endif
+
 extension Memory.Map {
     enum Test {
         @Suite struct Unit {}
@@ -1004,6 +1008,66 @@ extension Memory.Map.Test.Integration {
             }
             Kernel.File.Test.delete(file)
         }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `a mapping moved to another range still locks the file`() async throws {
+            let file = try Kernel.File.Test.temporary(content: "lock")
+            let path = file.path
+            let map = try Memory.Map(
+                fileDescriptor: file.descriptor,
+                range: .whole,
+                access: [.read, .write],
+                safety: .coordinated(.exclusive, scope: .file)
+            )
+            let moved = try map.remap(fileDescriptor: file.descriptor, range: .bytes(offset: 1, length: 2))
+            #expect(try moved[0] == Byte(UInt8(ascii: "o")))
+            await #expect(processExitsWith: .success) { [path = path as Swift.String] in
+                try #require(try Memory.Map.Test.locked(path))
+            }
+            moved.unmap()
+            Kernel.File.Test.delete(file)
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `writing without reading is refused for every mapping of a file`() throws {
+            let file = try Kernel.File.Test.temporary(content: "access")
+            #expect(throws: Memory.Error.access) {
+                _ = try Memory.Map(fileDescriptor: file.descriptor, range: .whole, access: .write, safety: .unchecked)
+            }
+            #if os(Linux)
+                #expect(throws: Memory.Error.access) {
+                    _ = try Memory.Map(fileDescriptor: file.descriptor, mmapOffset: 0, length: 6, access: .write)
+                }
+            #endif
+            var map = try Memory.Map.anonymous(length: 6)
+            #expect(throws: Memory.Error.access) { try map.protect(.write) }
+            map.unmap()
+            Kernel.File.Test.delete(file)
+        }
+
+        #if os(Linux)
+            static func isMapped(_ path: Swift.String) throws -> Bool {
+                try Swift.String(contentsOfFile: "/proc/self/maps", encoding: .utf8).contains(path)
+            }
+
+            @Test(.timeLimit(.minutes(1)))
+            func `a mapping leaves the process when it is unmapped or its lock is refused`() throws {
+                let file = try Kernel.File.Test.temporary(content: "maps")
+                let map = try Memory.Map(fileDescriptor: file.descriptor, range: .whole, safety: .unchecked)
+                let during = try Self.isMapped(file.path)
+                map.unmap()
+                #expect(during)
+                #expect(try !Self.isMapped(file.path))
+                try Path.scope(file.path) { path in
+                    let reader = try Kernel.File.Open.open(path: path, mode: .read, permissions: 0, options: [])
+                    #expect(throws: Memory.Error.self) {
+                        _ = try Memory.Map(fileDescriptor: reader, range: .whole, safety: .coordinated(.exclusive, scope: .file))
+                    }
+                }
+                #expect(try !Self.isMapped(file.path))
+                Kernel.File.Test.delete(file)
+            }
+        #endif
 
         @Test(.timeLimit(.minutes(1)))
         func `a file that is only read takes no exclusive lock and stays unmapped`() throws {

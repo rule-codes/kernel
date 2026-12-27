@@ -31,7 +31,7 @@
                     from: source,
                     to: destination,
                     behavior: behavior,
-                    reflink: Self.reflink(source:destination:),
+                    reflink: Linux.Kernel.File.Clone.Ficlone.attempt(source:destination:),
                     range: Self.range(source:destination:length:)
                 )
             #elseif os(macOS)
@@ -165,13 +165,6 @@
                     range: range
                 )
                 return .copied
-            }
-
-            internal static func reflink(
-                source: borrowing POSIX.Kernel.Descriptor,
-                destination: borrowing POSIX.Kernel.Descriptor
-            ) throws(Linux.Kernel.File.Clone.Error.Syscall) -> Bool {
-                try Linux.Kernel.File.Clone.Ficlone.attempt(source: source, destination: destination)
             }
 
             internal static func range(

@@ -105,6 +105,18 @@ extension Kernel.File.Handle.Test.Unit {
             return (sizes, failure)
         }
 
+        @Test(.timeLimit(.minutes(1)))
+        func `a handle of no file cannot be closed`() {
+            #expect(throws: ISO.`9945`.Kernel.Close.Error.self) {
+                try Kernel.File.Handle(
+                    descriptor: .invalid,
+                    mode: .buffered,
+                    requirements: .unknown(reason: .invalidHandle)
+                )
+                .close()
+            }
+        }
+
         @Test
         func `a write goes on until every byte is written`() {
             #expect(Self.write(10, by: [.success(4), .success(6)]) == ([10, 6], nil))

@@ -57,6 +57,24 @@
             #expect(Self.found([0: 16, 6: 8]) == 0)
         }
 
+        @Test func `a record names its descriptor itself or by a slot that holds the address`() {
+            var words: [UInt] = [0, 0]
+            words.withUnsafeMutableBytes { bytes in
+                let descriptor = UnsafeRawPointer(bytes.baseAddress!)
+                unsafe bytes.storeBytes(of: UInt(bitPattern: descriptor), toByteOffset: 8, as: UInt.self)
+                unsafe bytes.storeBytes(of: 8 | 1, as: Int32.self)
+                #expect(unsafe Loader.descriptor(record: descriptor) == descriptor)
+                unsafe bytes.storeBytes(of: 4, as: Int32.self)
+                #expect(unsafe Loader.descriptor(record: descriptor) == descriptor + 4)
+            }
+        }
+
+        @Test func `a part of a name finds its type`() {
+            #if canImport(Darwin) || os(Linux)
+                #expect(Loader.types(named: "DiscoveryProbe").contains { $0 == `Loader Tests`.Test.MetadataDiscoveryProbe.self })
+            #endif
+        }
+
         @Test func `a section without memory holds no types`() {
             #expect(unsafe Loader.types(in: UnsafeRawBufferPointer(start: nil, count: 0), nameContaining: []).isEmpty)
         }

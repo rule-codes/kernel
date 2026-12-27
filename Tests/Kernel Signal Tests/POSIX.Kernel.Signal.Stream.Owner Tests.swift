@@ -3,6 +3,7 @@
     import Error
     import POSIX_Kernel_File
     import POSIX_Kernel_Signal
+    import POSIX_Kernel_Thread
     import Testing
 
     @testable import Kernel_Signal
@@ -22,6 +23,17 @@
             #expect(bytes == [15, 0])
             Owner.send(15, to: pipe.read)
             Owner.read(pipe.write)
+        }
+
+        @Test
+        func `watching starts once, and again after it failed`() throws {
+            var state = Owner.State()
+            #expect(throws: POSIX.Kernel.Signal.Stream.Error.thread(.create(.EAGAIN))) {
+                try Owner.start(&state) { () throws(POSIX.Kernel.Thread.Error) in throw .create(.EAGAIN) }
+            }
+            var started = 0
+            for _ in 0..<2 { try Owner.start(&state) { started += 1 } }
+            #expect(started == 1)
         }
 
         @Test

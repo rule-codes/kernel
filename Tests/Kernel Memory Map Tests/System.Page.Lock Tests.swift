@@ -140,6 +140,18 @@ extension Memory.Map.Page.Lock.Test.Performance {
                 unmap: { _ in }
             )
             #expect(throws: Memory.Error.unmapped) { try Memory.Map.Page.Lock.lock(map) }
+            let gone = Memory.Map(
+                region: .init(base: Memory.Address(_unchecked: Ordinal(UInt(1) << 62)), length: 4096),
+                offset: 0,
+                length: 4096,
+                access: .read,
+                sharing: .private,
+                safety: .unchecked,
+                lockToken: nil,
+                unmap: { _ in }
+            )
+            #expect(throws: Memory.Error.self) { try Memory.Map.Page.Lock.lock(gone) }
+            #expect(throws: Memory.Error.self) { try Memory.Map.Page.Lock.unlock(gone) }
             #expect(throws: Memory.Error.unmapped) { try Memory.Map.Page.Lock.unlock(map) }
         }
     }

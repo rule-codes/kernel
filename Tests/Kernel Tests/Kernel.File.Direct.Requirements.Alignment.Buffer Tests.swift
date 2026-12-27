@@ -26,13 +26,10 @@
         }
 
         @Test
-        func `isAligned method exists`() {
-            let alignment = POSIX.Kernel.File.Direct.Requirements.Alignment(uniform: .`4096`)
-            let buffer = alignment.buffer
-            let bytes = [UInt8](repeating: 0, count: 4096)
-            bytes.withUnsafeBytes { pointer in
-                _ = unsafe buffer.isAligned(Memory.Address(pointer.baseAddress!))
-            }
+        func `only a multiple of the alignment is aligned`() {
+            let buffer = POSIX.Kernel.File.Direct.Requirements.Alignment(uniform: .`4096`).buffer
+            #expect(buffer.isAligned(Memory.Address(_unchecked: Ordinal(UInt(8192)))))
+            #expect(!buffer.isAligned(Memory.Address(_unchecked: Ordinal(UInt(8192 + 512)))))
         }
     }
 

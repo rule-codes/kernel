@@ -43,6 +43,11 @@ extension `Kernel.File.Flush Tests`.Test {
                 try Kernel.File.Flush.data(fd)
             }
         }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `data(_:) of no file is refused`() {
+            #expect(throws: Kernel.File.Flush.Error.self) { try Kernel.File.Flush.data(.invalid) }
+        }
     }
 
 #endif

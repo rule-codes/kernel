@@ -471,7 +471,7 @@
                         from: srcPath,
                         to: dstPath,
                         behavior: .copyOnly,
-                        reflink: Kernel.File.Clone.reflink(source:destination:),
+                        reflink: { _, _ in false },
                         range: { _, _, _ throws(Kernel.File.Clone.Error.Syscall) in
                             throw .platform(code: .posix(code), operation: .copyFileRange)
                         }
@@ -505,7 +505,7 @@
                                 from: srcPath,
                                 to: dstPath,
                                 behavior: .copyOnly,
-                                reflink: Kernel.File.Clone.reflink(source:destination:),
+                                reflink: { _, _ in false },
                                 range: { _, _, _ throws(Kernel.File.Clone.Error.Syscall) in
                                     throw .platform(code: .posix(EIO), operation: .copyFileRange)
                                 }

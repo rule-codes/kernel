@@ -350,15 +350,7 @@ extension Memory.Map {
         }
     #endif
 
-    public consuming func unmap() {
-        guard let currentRegion = _region else { return }
-
-        _lockToken?.release()
-
-        _unmap(currentRegion)
-
-        _region = nil
-    }
+    public consuming func unmap() {}
 }
 
 #if !os(Windows)

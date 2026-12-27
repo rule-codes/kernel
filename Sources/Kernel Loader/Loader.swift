@@ -36,7 +36,7 @@
             return unsafe field + Int(offset)
         }
 
-        private static func descriptor(record: UnsafeRawPointer) -> UnsafeRawPointer? {
+        static func descriptor(record: UnsafeRawPointer) -> UnsafeRawPointer? {
             guard let target = unsafe relative(record, mask: 3) else { return nil }
             switch unsafe word(at: record) & 3 {
             case 0: return unsafe target

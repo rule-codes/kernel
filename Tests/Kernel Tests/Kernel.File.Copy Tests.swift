@@ -263,6 +263,21 @@ extension `Kernel.File.Copy Tests` {
         }
 
         @Test(.timeLimit(.minutes(1)))
+        func `the permissions of the source go to the copy only when attributes are asked`() throws {
+            let source = try Kernel.File.Test.temporary(content: "copy")
+            let narrow = Kernel.File.Permissions.ownerReadWrite
+            try Path.scope(source.path) { try Kernel.File.Attributes.set(narrow, at: $0) }
+            for attributes in [true, false] {
+                let destination = Kernel.Temporary.path(prefix: "kernel-copy-permissions")
+                defer { Kernel.Temporary.remove(destination) }
+                #expect(`Kernel.File.Copy Tests`.Test.copy(source.path, destination, .init(attributes: attributes)) == nil)
+                let permissions = try Path.scope(destination) { try Kernel.File.Stats.get(path: $0).permissions }
+                #expect((permissions == narrow) == attributes)
+            }
+            Kernel.File.Test.delete(source)
+        }
+
+        @Test(.timeLimit(.minutes(1)))
         func `the times of the source go to the copy only when attributes are asked`() throws {
             let source = try Kernel.File.Test.temporary(content: "copy")
             let old = Time.Instant(secondsSinceUnixEpoch: 1_000)
