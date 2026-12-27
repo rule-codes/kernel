@@ -19,7 +19,11 @@ extension Kernel {
 extension Kernel.Folder {
 
     public var path: Path? {
-        guard let text = text(reading: .system) else { return nil }
+        path(reading: .system)
+    }
+
+    func path(reading: Reading) -> Path? {
+        guard let text = text(reading: reading) else { return nil }
         do {
             return try Path(validating: text)
         } catch {

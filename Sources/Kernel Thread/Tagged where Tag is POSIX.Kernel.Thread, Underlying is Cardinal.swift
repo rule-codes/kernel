@@ -10,21 +10,34 @@
         public static var available: Self {
             let online = UInt(CPU.Logical.count.underlying)
             #if os(Linux)
-                var allowed: UInt?
-                do throws(Linux.Kernel.Thread.Affinity.Error) {
-                    allowed = UInt(try Linux.Kernel.Thread.Affinity.cores().count)
-                } catch {}
-                var quota: (runtime: Swift.Duration, period: Swift.Duration)?
-                do throws(Linux.Process.Error) {
-                    if let read = try Linux.Control.Group.CPU.Quota(of: .current) {
-                        quota = (read.runtime, read.period)
-                    }
-                } catch {}
-                return Self(online: online, allowed: allowed, quota: quota)
+                let allowed = known { () throws(Linux.Kernel.Thread.Affinity.Error) in
+                    UInt(try Linux.Kernel.Thread.Affinity.cores().count)
+                }
+                let quota = known { () throws(Linux.Process.Error) in
+                    try Linux.Control.Group.CPU.Quota(of: .current)
+                }
+                return Self(online: online, allowed: allowed, quota: bounds(of: quota))
             #else
                 return Self(online: online, allowed: nil, quota: nil)
             #endif
         }
+
+        #if os(Linux)
+            static func known<Value, Failure: Swift.Error>(_ read: () throws(Failure) -> Value?) -> Value? {
+                do throws(Failure) {
+                    return try read()
+                } catch {
+                    return nil
+                }
+            }
+
+            static func bounds(
+                of quota: Linux.Control.Group.CPU.Quota?
+            ) -> (runtime: Swift.Duration, period: Swift.Duration)? {
+                guard let quota else { return nil }
+                return (quota.runtime, quota.period)
+            }
+        #endif
 
         package init(
             online: UInt,

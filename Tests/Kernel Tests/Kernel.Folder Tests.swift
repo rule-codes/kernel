@@ -149,13 +149,34 @@ private let userDirectories = """
     }
 
     @Test func `a missing user-dirs file, entry or quote names no folder`() {
-        for files in [[:], ["/home/a/.config/user-dirs.dirs": "XDG_DOCUMENTS_DIR=\"/open\nXDG_DOWNLOAD_DIR=/bare\n"]] {
+        for files in [[:], ["/home/a/.config/user-dirs.dirs": "XDG_DOCUMENTS_DIR=\"/open\nXDG_DOWNLOAD_DIR=/bare\nXDG_DESKTOP_DIR \"/none\"\n"]] {
             let source = reading(.xdg, ["HOME": "/home/a"], files: files)
             #expect(Kernel.Folder.documents.text(reading: source) == nil)
             #expect(Kernel.Folder.downloads.text(reading: source) == nil)
             #expect(Kernel.Folder.desktop.text(reading: source) == nil)
         }
     }
+
+    @Test func `a folder without a text, or with one no path can hold, has no path`() {
+        #expect(Kernel.Folder.home.path(reading: reading(.xdg)) == nil)
+        #expect(Kernel.Folder.home.path(reading: reading(.xdg, ["HOME": "/home\0/a"])) == nil)
+        #expect(Kernel.Folder.home.path(reading: reading(.xdg, ["HOME": "/home/a"]))?.string == "/home/a")
+    }
+
+    @Test func `a separator stands once between a folder and its child`() {
+        #expect(Kernel.Folder.Platform.xdg.join("/", "tmp") == "/tmp")
+        #expect(Kernel.Folder.Platform.xdg.join("/home", "a") == "/home/a")
+        #expect(Kernel.Folder.Platform.windows.join("C:\\", "Temp") == "C:\\Temp")
+        #expect(Kernel.Folder.Platform.windows.isAbsolute("C:/Temp"))
+        #expect(!Kernel.Folder.Platform.windows.isAbsolute("C:Temp"))
+    }
+
+    #if !os(Windows)
+        @Test func `a user database that cannot be read names no home`() {
+            #expect(Kernel.Folder.Reading.home { "/home/a" } == "/home/a")
+            #expect(Kernel.Folder.Reading.home { () throws(CancellationError) in throw CancellationError() } == nil)
+        }
+    #endif
 
     @Test func `this system names an absolute home, data and temporary folder`() {
         for folder in [Kernel.Folder.home, .data, .temporary] {

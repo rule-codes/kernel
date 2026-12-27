@@ -27,7 +27,7 @@
             #expect(result.output.contains("returned none"))
         }
 
-        @Test(arguments: ["each", "overlap", "coalesce", "restore", "cancel-waiting", "uncatchable", "refused", "no-descriptor"])
+        @Test(arguments: ["each", "overlap", "coalesce", "restore", "cancel-waiting", "uncatchable", "refused", "no-descriptor", "no-thread"])
         func `a child that sends itself signals sees its streams hold`(_ mode: String) throws {
             let result = try Self.run(mode) { _ in }
             #expect(result.status == 0, "\(result.output)")

@@ -413,14 +413,14 @@ extension Memory.Map {
     @inlinable
     public subscript(index: Index) -> Byte {
         get throws(Memory.Error) {
-            guard index < endIndex, let base = unsafe baseAddress else { try refuse(index) }
+            guard index < endIndex, let base = unsafe baseAddress else { throw refusal(of: index) }
             return Byte(unsafe base.load(fromByteOffset: Int(bitPattern: index.underlying), as: UInt8.self))
         }
     }
 
     @inlinable
     public func store(_ byte: Byte, at index: Index) throws(Memory.Error) {
-        guard stored(byte, at: index) else { try refuse(index, storing: true) }
+        guard stored(byte, at: index) else { throw refusal(of: index, storing: true) }
     }
 
     @usableFromInline
@@ -432,9 +432,9 @@ extension Memory.Map {
 
     @usableFromInline
     @inline(never)
-    func refuse(_ index: Index, storing: Bool = false) throws(Memory.Error) -> Never {
-        guard !storing || access.allows.write else { throw .access }
-        throw index < endIndex ? .unmapped : .map(.invalid(.offset))
+    func refusal(of index: Index, storing: Bool = false) -> Memory.Error {
+        guard !storing || access.allows.write else { return .access }
+        return index < endIndex ? .unmapped : .map(.invalid(.offset))
     }
 
     @unsafe

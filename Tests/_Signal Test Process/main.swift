@@ -38,6 +38,24 @@
         )
     }
 
+    #if canImport(Glibc)
+        typealias Resource = __rlimit_resource
+    #else
+        typealias Resource = Int32
+    #endif
+
+    func limit(of resource: Resource, to current: rlim_t) -> rlim_t {
+        var limits = rlimit()
+        #if canImport(Glibc)
+            let resource = __rlimit_resource_t(resource.rawValue)
+        #endif
+        expect(unsafe getrlimit(resource, &limits) == 0, "getrlimit")
+        let former = limits.rlim_cur
+        limits.rlim_cur = current
+        expect(unsafe setrlimit(resource, &limits) == 0, "setrlimit")
+        return former
+    }
+
     func report(_ signal: Number?) {
         if let signal {
             say("returned \(signal.rawValue)")
@@ -173,13 +191,27 @@
         expect(try handling(of: .user1) == "default", "a refused stream took handling")
 
     case "no-descriptor":
-        var limit = rlimit(rlim_cur: 0, rlim_max: 0)
-        expect(unsafe setrlimit(__rlimit_resource_t(RLIMIT_NOFILE.rawValue), &limit) == 0, "setrlimit")
+        let limits = limit(of: RLIMIT_NOFILE, to: 0)
         do throws(Stream.Error) {
             _ = try Stream([.user1])
             expect(false, "a stream started without a pipe")
         } catch {
             guard case .pipe = error else {
+                expect(false, "wrong error \(error)")
+                break
+            }
+        }
+        _ = limit(of: RLIMIT_NOFILE, to: limits)
+        expect(try handling(of: .user1) == "default", "a refused stream took handling")
+
+    case "no-thread":
+        let limits = limit(of: RLIMIT_AS, to: 1)
+        do throws(Stream.Error) {
+            _ = try Stream([.user1])
+            expect(false, "a stream started without a thread")
+        } catch {
+            _ = limit(of: RLIMIT_AS, to: limits)
+            guard case .thread = error else {
                 expect(false, "wrong error \(error)")
                 break
             }

@@ -1,7 +1,8 @@
 import Kernel
 import Kernel_Test_Support
-import Kernel_Thread
 import Testing
+
+@testable import Kernel_Thread
 
 extension Kernel.Lock.Acquire {
     enum Test {
@@ -35,5 +36,8 @@ extension Kernel.Lock.Acquire.Test.Unit {
         }
         #expect(last.offset == Swift.Duration(attoseconds: .max))
         #expect(past < last)
+        let least = Swift.Duration(attoseconds: .min)
+        #expect(least.saturated(adding: .seconds(-1)) == least)
+        #expect(least.saturated(adding: .seconds(1)) == least + .seconds(1))
     }
 }

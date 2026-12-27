@@ -41,12 +41,18 @@ extension Kernel.Folder.Reading {
         #if os(Windows)
             return nil
         #else
-            do {
-                return try POSIX.Kernel.User.Database.find(uid: POSIX.Kernel.User.Real.id())?.home
-            } catch {
-                return nil
+            return home { () throws(ISO.`9945`.Kernel.User.Database.Error) in
+                try POSIX.Kernel.User.Database.find(uid: POSIX.Kernel.User.Real.id())?.home
             }
         #endif
+    }
+
+    static func home<Failure: Swift.Error>(from database: () throws(Failure) -> Swift.String?) -> Swift.String? {
+        do throws(Failure) {
+            return try database()
+        } catch {
+            return nil
+        }
     }
 
     private static func knownFolder(_ folder: Kernel.Folder.Known) -> Swift.String? {

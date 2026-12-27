@@ -1,7 +1,7 @@
 #if !os(Windows)
     import Kernel
     import Kernel_Test_Support
-    import Kernel_Thread
+    @testable import Kernel_Thread
     import Synchronization
     import Testing
 
@@ -40,6 +40,15 @@
                 let fixture = "150000 100000\n"
                 let quota = try #require(try Linux.Control.Group.CPU.Quota(maximum: fixture))
                 #expect(Count(online: 8, allowed: 8, quota: (quota.runtime, quota.period)) == 2)
+            }
+
+            @Test
+            func `a limit that is absent or cannot be read does not count`() throws {
+                #expect(Count.bounds(of: nil) == nil)
+                let quota = try #require(Count.bounds(of: .init(runtime: .seconds(3), period: .seconds(1))))
+                #expect(quota == (.seconds(3), .seconds(1)))
+                #expect(Count.known { 3 } == 3)
+                #expect(Count.known { () throws(CancellationError) -> Int in throw CancellationError() } == nil)
             }
 
             @Test
