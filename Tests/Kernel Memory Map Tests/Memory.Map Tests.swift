@@ -36,11 +36,11 @@ extension Memory.Map.Test.Unit {
         func `anonymous mapping read/write`() throws {
             let map = try Memory.Map(anonymousLength: 4096, access: [.read, .write])
 
-            map[0] = Byte(bitPattern: 42)
-            map[100] = Byte(bitPattern: 123)
+            try map.store(Byte(bitPattern: 42), at: 0)
+            try map.store(Byte(bitPattern: 123), at: 100)
 
-            let byte0 = map[0]
-            let byte100 = map[100]
+            let byte0 = try map[0]
+            let byte100 = try map[100]
 
             map.unmap()
 
@@ -104,11 +104,11 @@ extension Memory.Map.Test.Unit {
         func `anonymous mapping read/write (Windows)`() throws {
             let map = try Memory.Map.anonymous(length: 4096, access: [.read, .write])
 
-            map[0] = Byte(bitPattern: 42)
-            map[100] = Byte(bitPattern: 123)
+            try map.store(Byte(bitPattern: 42), at: 0)
+            try map.store(Byte(bitPattern: 123), at: 100)
 
-            let byte0 = map[0]
-            let byte100 = map[100]
+            let byte0 = try map[0]
+            let byte100 = try map[100]
 
             map.unmap()
 
@@ -120,9 +120,9 @@ extension Memory.Map.Test.Unit {
         func `withUnsafeBytes read access (Windows)`() throws {
             let map = try Memory.Map.anonymous(length: 4096, access: [.read, .write])
 
-            map[0] = Byte(bitPattern: 1)
-            map[1] = Byte(bitPattern: 2)
-            map[2] = Byte(bitPattern: 3)
+            try map.store(Byte(bitPattern: 1), at: 0)
+            try map.store(Byte(bitPattern: 2), at: 1)
+            try map.store(Byte(bitPattern: 3), at: 2)
 
             let sum = unsafe map.withUnsafeBytes { buffer -> Int in
                 unsafe Int(buffer[0]) + Int(buffer[1]) + Int(buffer[2])
@@ -143,9 +143,9 @@ extension Memory.Map.Test.Unit {
                 unsafe buffer[2] = 30
             }
 
-            let byte0 = map[0]
-            let byte1 = map[1]
-            let byte2 = map[2]
+            let byte0 = try map[0]
+            let byte1 = try map[1]
+            let byte2 = try map[2]
 
             map.unmap()
 
@@ -172,9 +172,9 @@ extension Memory.Map.Test.Unit {
         func `withUnsafeBytes provides read access`() throws {
             let map = try Memory.Map(anonymousLength: 4096, access: [.read, .write])
 
-            map[0] = Byte(bitPattern: 1)
-            map[1] = Byte(bitPattern: 2)
-            map[2] = Byte(bitPattern: 3)
+            try map.store(Byte(bitPattern: 1), at: 0)
+            try map.store(Byte(bitPattern: 2), at: 1)
+            try map.store(Byte(bitPattern: 3), at: 2)
 
             let sum = unsafe map.withUnsafeBytes { buffer -> Int in
                 unsafe Int(buffer[0]) + Int(buffer[1]) + Int(buffer[2])
@@ -195,9 +195,9 @@ extension Memory.Map.Test.Unit {
                 unsafe buffer[2] = 30
             }
 
-            let byte0 = map[0]
-            let byte1 = map[1]
-            let byte2 = map[2]
+            let byte0 = try map[0]
+            let byte1 = try map[1]
+            let byte2 = try map[2]
 
             map.unmap()
 
@@ -250,10 +250,10 @@ extension Memory.Map.Test.Unit {
                 safety: .unchecked
             )
 
-            map[0] = Byte(bitPattern: 65)
+            try map.store(Byte(bitPattern: 65), at: 0)
             try map.sync()
 
-            let byte0 = map[0]
+            let byte0 = try map[0]
 
             map.unmap()
             Kernel.File.Test.delete(tempFile)
@@ -274,10 +274,10 @@ extension Memory.Map.Test.Unit {
                 safety: .unchecked
             )
 
-            let originalByte = map[0]
-            map[0] = Byte(bitPattern: 99)
+            let originalByte = try map[0]
+            try map.store(Byte(bitPattern: 99), at: 0)
 
-            let newByte = map[0]
+            let newByte = try map[0]
 
             map.unmap()
             Kernel.File.Test.delete(tempFile)
@@ -370,7 +370,7 @@ extension Memory.Map.Test.Unit {
         func `sync on anonymous mapping`() throws {
             let map = try Memory.Map(anonymousLength: 4096, access: [.read, .write])
 
-            map[0] = Byte(bitPattern: 42)
+            try map.store(Byte(bitPattern: 42), at: 0)
 
             do throws(Memory.Error) {
                 try map.sync()
@@ -394,7 +394,7 @@ extension Memory.Map.Test.Unit {
                 safety: .unchecked
             )
 
-            map[0] = Byte(bitPattern: 65)
+            try map.store(Byte(bitPattern: 65), at: 0)
 
             try map.sync(completion: .awaited)
             try map.sync(completion: .scheduled)
@@ -409,11 +409,11 @@ extension Memory.Map.Test.Unit {
         func `protect changes access`() throws {
             var map = try Memory.Map(anonymousLength: 4096, access: [.read, .write])
 
-            map[0] = Byte(bitPattern: 42)
+            try map.store(Byte(bitPattern: 42), at: 0)
             try map.protect(.read)
 
             let access = map.access
-            let byte0 = map[0]
+            let byte0 = try map[0]
 
             map.unmap()
 
@@ -430,8 +430,8 @@ extension Memory.Map.Test.Unit {
             try map.protect([.read, .write])
 
             let access = map.access
-            map[0] = Byte(bitPattern: 100)
-            let byte0 = map[0]
+            try map.store(Byte(bitPattern: 100), at: 0)
+            let byte0 = try map[0]
 
             map.unmap()
 
@@ -456,14 +456,14 @@ extension Memory.Map.Test.Unit {
                 safety: .unchecked
             )
 
-            let firstByte = map[0]
+            let firstByte = try map[0]
 
             map = try map.remap(
                 fileDescriptor: tempFile.descriptor,
                 range: .bytes(offset: 4096, length: 4096)
             )
 
-            let secondByte = map[0]
+            let secondByte = try map[0]
 
             map.unmap()
             Kernel.File.Test.delete(tempFile)
@@ -594,7 +594,7 @@ extension Memory.Map.Test.`Edge Case` {
             let isMapped = map.isMapped
             let length = map.length
 
-            let byte0 = map[0]
+            let byte0 = try map[0]
 
             map.unmap()
             Kernel.File.Test.delete(tempFile)
@@ -608,8 +608,8 @@ extension Memory.Map.Test.`Edge Case` {
         func `subscript at last valid index`() throws {
             let map = try Memory.Map(anonymousLength: 100, access: [.read, .write])
 
-            map[99] = Byte(bitPattern: 255)
-            let byte = map[99]
+            try map.store(Byte(bitPattern: 255), at: 99)
+            let byte = try map[99]
 
             map.unmap()
 
@@ -620,8 +620,8 @@ extension Memory.Map.Test.`Edge Case` {
         func `subscript at first index`() throws {
             let map = try Memory.Map(anonymousLength: 100, access: [.read, .write])
 
-            map[0] = Byte(bitPattern: 1)
-            let byte = map[0]
+            try map.store(Byte(bitPattern: 1), at: 0)
+            let byte = try map[0]
 
             map.unmap()
 
@@ -664,8 +664,8 @@ extension Memory.Map.Test.`Edge Case` {
         func `subscript at last valid index (Windows)`() throws {
             let map = try Memory.Map.anonymous(length: 100, access: [.read, .write])
 
-            map[99] = Byte(bitPattern: 255)
-            let byte = map[99]
+            try map.store(Byte(bitPattern: 255), at: 99)
+            let byte = try map[99]
 
             map.unmap()
 
@@ -676,12 +676,118 @@ extension Memory.Map.Test.`Edge Case` {
         func `subscript at first index (Windows)`() throws {
             let map = try Memory.Map.anonymous(length: 100, access: [.read, .write])
 
-            map[0] = Byte(bitPattern: 1)
-            let byte = map[0]
+            try map.store(Byte(bitPattern: 1), at: 0)
+            let byte = try map[0]
 
             map.unmap()
 
             #expect(byte == Byte(bitPattern: 1))
+        }
+    #endif
+}
+
+extension Memory.Map.Test.`Edge Case` {
+
+    static let refused: Memory.Error = .map(.invalid(.length))
+
+    @Test
+    func `an index past the end reads and stores nothing`() throws {
+        let map = try Memory.Map.anonymous(length: 100)
+        for index in [100, Memory.Map.Index(Ordinal(UInt.max))] as [Memory.Map.Index] {
+            #expect(throws: Memory.Error.map(.invalid(.offset))) { _ = try map[index] }
+            #expect(throws: Memory.Error.map(.invalid(.offset))) { try map.store(Byte(bitPattern: 1), at: index) }
+        }
+        map.unmap()
+    }
+
+    @Test
+    func `a mapping that is only read stores nothing`() throws {
+        let map = try Memory.Map.anonymous(length: 100, access: .read)
+        #expect(throws: Memory.Error.access) { try map.store(Byte(bitPattern: 1), at: 0) }
+        #expect(try map[0] == Byte(bitPattern: 0))
+        map.unmap()
+    }
+
+    @Test
+    func `a map without a region has no bytes`() {
+        for region in [nil, Memory.Map.Region(base: Memory.Address(_unchecked: Ordinal(0)), length: 8)] {
+            let map = Memory.Map(
+                region: region,
+                offset: 0,
+                length: 8,
+                access: [.read, .write],
+                sharing: .private,
+                safety: .unchecked,
+                lockToken: nil,
+                unmap: { _ in }
+            )
+            #expect(throws: Memory.Error.unmapped) { _ = try map[0] }
+            #expect(throws: Memory.Error.unmapped) { try map.store(Byte(bitPattern: 1), at: 0) }
+            #expect(unsafe map.withUnsafeBytes { $0.count } == 0)
+            #expect(unsafe map.withUnsafeMutableBytes { $0.count } == 0)
+            #expect(unsafe map.baseAddress == nil)
+        }
+    }
+
+    @Test(arguments: [0, -1, Int64.min, Int64.max] as [Int64])
+    func `a length no mapping can have is refused`(_ length: Int64) {
+        #expect(throws: Self.refused) { _ = try Memory.Map.anonymous(length: Kernel.File.Size(length)) }
+    }
+
+    @Test
+    func `an extent holds the bytes before the start, the length and whole pages`() throws {
+        let page: Int64 = try Memory.Map.Page.alignment.magnitude()
+        let whole = try Memory.Map.extent(length: Kernel.File.Size(page))
+        #expect(whole.offset == 0)
+        #expect(whole.length == Memory.Address.Count(UInt(page)))
+        #expect(whole.region == Memory.Address.Count(UInt(page)))
+        let shifted = try Memory.Map.extent(length: Kernel.File.Size(page), after: 1)
+        #expect(shifted.offset == 1)
+        #expect(shifted.length == Memory.Address.Count(UInt(page)))
+        #expect(shifted.region == Memory.Address.Count(UInt(2 * page)))
+        #expect(shifted.pages == Kernel.File.Size(2 * page))
+        let largest = Int64.max - (page - 1)
+        #expect(try Memory.Map.extent(length: Kernel.File.Size(largest)).pages == Kernel.File.Size(largest))
+        #expect(throws: Self.refused) { _ = try Memory.Map.extent(length: Kernel.File.Size(largest + 1)) }
+        #expect(throws: Self.refused) { _ = try Memory.Map.extent(length: Kernel.File.Size(Int64.max), after: 1) }
+    }
+
+    #if os(macOS) || os(Linux)
+        @Test(.timeLimit(.minutes(1)), arguments: [0, -1, Int64.max] as [Int64])
+        func `a range of a file with a length no mapping can have is refused`(_ length: Int64) throws {
+            let file = try Kernel.File.Test.temporary(content: "content")
+            #expect(throws: Self.refused) {
+                _ = try Memory.Map(
+                    fileDescriptor: file.descriptor,
+                    range: .bytes(offset: 1000, length: Kernel.File.Size(length)),
+                    safety: .unchecked
+                )
+            }
+            Kernel.File.Test.delete(file)
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `a start inside a page reads the byte at that start`() throws {
+            let content = Swift.String(repeating: "a", count: 1000) + "b" + Swift.String(repeating: "c", count: 9000)
+            let file = try Kernel.File.Test.temporary(content: content)
+            let map = try Memory.Map(
+                fileDescriptor: file.descriptor,
+                range: .bytes(offset: 1000, length: 2),
+                safety: .unchecked
+            )
+            #expect(try map[0] == Byte(UInt8(ascii: "b")))
+            #expect(try map[1] == Byte(UInt8(ascii: "c")))
+            #expect(throws: Memory.Error.map(.invalid(.offset))) { _ = try map[2] }
+            map.unmap()
+            Kernel.File.Test.delete(file)
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `a mapping that is only read has no writable bytes to hand out`() async {
+            await #expect(processExitsWith: .failure) {
+                let map = try Memory.Map.anonymous(length: 100, access: .read)
+                unsafe map.withUnsafeMutableBytes { _ in }
+            }
         }
     #endif
 }

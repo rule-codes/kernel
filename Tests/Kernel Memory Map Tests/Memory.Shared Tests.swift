@@ -198,6 +198,16 @@ extension Memory.Shared.Test.Unit {
 }
 
 extension Memory.Shared.Test.`Edge Case` {
+    #if !os(Windows)
+        @Test
+        func `a name with a zero byte in it names no shared memory`() {
+            #expect(throws: Memory.Error.shared(.open(.EINVAL))) {
+                _ = try Memory.Shared.open(name: "/kernel\0-test", mode: .create.exclusive)
+            }
+            #expect(throws: Memory.Error.shared(.unlink(.EINVAL))) { try Memory.Shared.unlink(name: "/kernel\0-test") }
+        }
+    #endif
+
     #if os(macOS) || os(Linux)
         @Test
         func `unlink non-existent fails`() {

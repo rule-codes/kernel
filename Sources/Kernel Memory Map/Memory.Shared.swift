@@ -10,29 +10,27 @@ public import Kernel
         ) throws(Memory.Error) -> Kernel.Descriptor {
 
             var fd: Kernel.Descriptor? = nil
-            var openError: Memory.Shared.Error? = nil
-            name.withCString { namePtr in
-                do throws(Self.Error) {
-                    fd = try unsafe Self.open(
-                        name: namePtr,
-                        access: mode.access,
-                        permissions: mode.permissions,
-                        options: mode.options
-                    )
-                } catch {
-                    openError = error
+            var failure = Memory.Shared.Error.open(.EINVAL)
+            if !name.utf8.contains(0) {
+                name.withCString { namePtr in
+                    do throws(Self.Error) {
+                        fd = try unsafe Self.open(
+                            name: namePtr,
+                            access: mode.access,
+                            permissions: mode.permissions,
+                            options: mode.options
+                        )
+                    } catch {
+                        failure = error
+                    }
                 }
             }
-            if let fd {
-                return fd
-            }
-            if let openError {
-                throw Memory.Error(from: openError)
-            }
-            preconditionFailure("unreachable: withCString must set fd or openError")
+            guard let fd else { throw Memory.Error(from: failure) }
+            return fd
         }
 
         public static func unlink(name: Swift.String) throws(Memory.Error) {
+            guard !name.utf8.contains(0) else { throw .shared(.unlink(.EINVAL)) }
             var unlinkError: Memory.Shared.Error?
             name.withCString { namePtr in
                 do throws(Self.Error) {

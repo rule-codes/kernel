@@ -96,6 +96,8 @@ extension Kernel.Thread.Spawn.Options.Test.`Edge Case` {
         #expect(Kernel.Thread.Spawn.Options.cut("abcdefghijklmnopq", to: 15) == "abcdefghijklmno")
         #expect(Kernel.Thread.Spawn.Options.cut("abcdefghijklmné", to: 15) == "abcdefghijklmn")
         #expect(Kernel.Thread.Spawn.Options.cut("ab\u{0}cd", to: 15) == "ab")
+        #expect(Kernel.Thread.Spawn.Options.cut("ab", to: 0).isEmpty)
+        #expect(Kernel.Thread.Spawn.Options.cut("ab", to: -5).isEmpty)
     }
 
     #if os(Linux)
@@ -110,26 +112,26 @@ extension Kernel.Thread.Spawn.Options.Test.`Edge Case` {
 extension Kernel.Thread.Spawn.Options.Test.Unit {
 
     @Test
-    func `a trapped spawn applies its options`() throws {
+    func `a spawn with and without a value applies its options`() throws {
         let size = 4 << 20
-        let options = Kernel.Thread.Spawn.Options(name: "trapped", stack: .init(size: Cardinal(UInt(size))))
+        let options = Kernel.Thread.Spawn.Options(name: "optioned", stack: .init(size: Cardinal(UInt(size))))
         // SAFETY: a Mutex, not an actor: these fields change together in one step with no await inside; no atomic holds them.
         let plain = Mutex<(name: Swift.String?, stack: Int)>((nil, 0))
         // SAFETY: a Mutex, not an actor: these fields change together in one step with no await inside; no atomic holds them.
         let valued = Mutex<(name: Swift.String?, value: Int)>((nil, 0))
-        let first = Kernel.Thread.trap(options) {
+        let first = try Kernel.Thread.spawn(options) {
             let observed = (name: Kernel.Thread.Test.name(), stack: Kernel.Thread.Spawn.Options.Test.stack())
             plain.withLock { $0 = observed }
         }
-        let second = Kernel.Thread.trap(options, 42) { value in
+        let second = try Kernel.Thread.spawn(options, 42) { value in
             let observed = (name: Kernel.Thread.Test.name(), value: value)
             valued.withLock { $0 = observed }
         }
         try first.join()
         try second.join()
-        #expect(plain.withLock { $0.name } == "trapped")
+        #expect(plain.withLock { $0.name } == "optioned")
         #expect(plain.withLock { $0.stack } >= size)
-        #expect(valued.withLock { $0.name } == "trapped")
+        #expect(valued.withLock { $0.name } == "optioned")
         #expect(valued.withLock { $0.value } == 42)
     }
 

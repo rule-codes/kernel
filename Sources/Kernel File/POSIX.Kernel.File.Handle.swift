@@ -199,25 +199,15 @@
         public borrowing func write(
             all buffer: UnsafeRawBufferPointer
         ) throws(Either<Self.Error, ISO.`9945`.Kernel.Interrupt>) {
-            guard let baseAddress = buffer.baseAddress else {
-                return
-            }
+            var remaining = unsafe buffer
 
-            var written = 0
-            let total = buffer.count
-
-            while written < total {
-                // SAFETY: write(2) takes a raw pointer; this is the unwritten tail of the caller's buffer.
-                let remaining = unsafe UnsafeRawBufferPointer(
-                    start: baseAddress.advanced(by: written),
-                    count: total - written
-                )
+            while unsafe !remaining.isEmpty {
                 let n: Int
                 do throws(ISO.`9945`.Kernel.IO.Write.Error) {
                     n = try unsafe Int(clamping: ISO.`9945`.Kernel.IO.Write.write(descriptor, from: remaining))
                 } catch {
                     if error.code.isInterrupted {
-                        if written > 0 { continue }
+                        if remaining.count < buffer.count { continue }
                         throw .right(.occurred)
                     }
                     throw .left(Self.Error(from: error, operation: .write))
@@ -233,7 +223,7 @@
                         )
                     )
                 }
-                written += n
+                unsafe remaining = UnsafeRawBufferPointer(rebasing: remaining.dropFirst(n))
             }
         }
     }

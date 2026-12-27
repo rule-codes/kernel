@@ -79,7 +79,7 @@
                 do throws(POSIX.Kernel.Signal.Error) {
                     try unsafe POSIX.Kernel.Signal.Action.set(signal: signal, former)
                 } catch {
-                    preconditionFailure("A signal that took a handler refused its former one: \(error)")
+                    state.former[signal] = former
                 }
             }
         }

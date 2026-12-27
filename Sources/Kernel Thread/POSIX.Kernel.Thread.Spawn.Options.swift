@@ -39,13 +39,13 @@
         @usableFromInline
         static func cut(_ name: Swift.String, to limit: Int) -> Swift.String {
             var result = ""
-            var length = 0
+            var room = limit
             for character in name {
                 if character.utf8.contains(0) { break }
                 let size = character.utf8.count
-                guard length + size <= limit else { break }
+                guard size <= room else { break }
                 result.append(character)
-                length += size
+                room -= size
             }
             return result
         }

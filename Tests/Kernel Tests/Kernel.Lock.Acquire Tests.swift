@@ -24,4 +24,16 @@ extension Kernel.Lock.Acquire.Test.Unit {
         }
         #expect(instant > before)
     }
+
+    @Test(.timeLimit(.minutes(1)))
+    func `a timeout longer than a clock can tell is the last deadline there is`() {
+        guard case .deadline(let last) = Kernel.Lock.Acquire.timeout(Swift.Duration(attoseconds: .max)),
+            case .deadline(let past) = Kernel.Lock.Acquire.timeout(.seconds(-1_000_000_000))
+        else {
+            Issue.record("timeout did not give a deadline")
+            return
+        }
+        #expect(last.offset == Swift.Duration(attoseconds: .max))
+        #expect(past < last)
+    }
 }

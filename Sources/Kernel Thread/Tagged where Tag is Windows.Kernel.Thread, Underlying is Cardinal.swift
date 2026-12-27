@@ -5,7 +5,7 @@
     extension Tagged where Tag == Windows.Kernel.Thread, Underlying == Cardinal {
 
         public static var available: Self {
-            let online = UInt(Int(CPU.Logical.count))
+            let online = UInt(CPU.Logical.count.underlying)
             return Self(_unchecked: Cardinal(Swift.max(online, 1)))
         }
     }

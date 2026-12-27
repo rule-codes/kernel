@@ -26,15 +26,14 @@
                 return unsafe Unmanaged<Payload>.fromOpaque(opaque).takeUnretainedValue()
             }
             set {
-                if let oldOpaque = unsafe _slot.value {
-                    unsafe Unmanaged<Payload>.fromOpaque(oldOpaque).release()
-                }
+                let former = unsafe _slot.value
                 if let newValue {
                     let retained = unsafe Unmanaged.passRetained(newValue).toOpaque()
                     unsafe _slot.value = retained
                 } else {
                     unsafe _slot.value = nil
                 }
+                if let former = unsafe former { unsafe _kernelThreadLocalRelease(former) }
             }
         }
     }

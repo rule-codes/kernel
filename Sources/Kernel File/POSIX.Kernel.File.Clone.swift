@@ -265,7 +265,7 @@
                 from source: borrowing POSIX.Kernel.Descriptor,
                 to destination: borrowing POSIX.Kernel.Descriptor
             ) throws(Error.Syscall) {
-                var buffer = [UInt8](repeating: 0, count: 1 << 16)
+                var buffer = [UInt8](repeating: 0, count: 65_536)
                 while true {
                     let read = buffer.withUnsafeMutableBytes { bytes in
                         Swift.Result { () throws(POSIX.Kernel.IO.Read.Error) -> Cardinal in
@@ -275,7 +275,7 @@
                     let count: Int
                     switch read {
                     case .success(let value):
-                        count = Int(UInt(value))
+                        count = Int(clamping: value)
 
                     case .failure(let error):
                         throw .platform(code: error.code, operation: .copy)
@@ -287,7 +287,7 @@
                         Swift.Result { () throws(POSIX.Kernel.IO.Write.Error) in
                             try unsafe POSIX.Kernel.IO.Write.all(
                                 destination,
-                                from: UnsafeRawBufferPointer(rebasing: bytes[..<count])
+                                from: UnsafeRawBufferPointer(rebasing: bytes.prefix(count))
                             )
                         }
                     }

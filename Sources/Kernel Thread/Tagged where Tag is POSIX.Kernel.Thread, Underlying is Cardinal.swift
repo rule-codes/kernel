@@ -8,7 +8,7 @@
     extension Tagged where Tag == POSIX.Kernel.Thread, Underlying == Cardinal {
 
         public static var available: Self {
-            let online = UInt(Int(CPU.Logical.count))
+            let online = UInt(CPU.Logical.count.underlying)
             #if os(Linux)
                 var allowed: UInt?
                 do throws(Linux.Kernel.Thread.Affinity.Error) {

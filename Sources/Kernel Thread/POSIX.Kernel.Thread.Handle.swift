@@ -5,10 +5,7 @@
         public consuming func join(_ join: Join) throws(POSIX.Kernel.Thread.Error) {
             switch join {
             case .checked:
-                precondition(
-                    isCurrent == false,
-                    "Kernel.Thread.Handle.join(.checked) called from the thread being joined - this would deadlock"
-                )
+                guard !isCurrent else { throw .join(.EDEADLK) }
             }
             try self.join()
         }

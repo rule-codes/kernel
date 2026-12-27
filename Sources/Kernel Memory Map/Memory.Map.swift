@@ -35,16 +35,12 @@ public import Kernel
 
             let requestedOffset = range.offset
             let alignedOffset = Self.allocationAligned(requestedOffset)
-            let delta = Kernel.File.Size(requestedOffset - alignedOffset)
-            let totalLength = userLen + delta
-            let mappingLen = try totalLength.alignedUp(to: Memory.Map.Page.alignment)
-
-            let mappingLenCount = Memory.Address.Count(UInt(mappingLen.underlying))
+            let extent = try Self.extent(length: userLen, after: requestedOffset.underlying & Self.allocationMask)
 
             let baseAddress: Memory.Address
             do throws(Self.Error) {
                 baseAddress = try Self.map(
-                    length: mappingLenCount,
+                    length: extent.region,
                     protection: access.kernelProtection,
                     descriptor: fileDescriptor,
                     offset: alignedOffset,
@@ -54,14 +50,14 @@ public import Kernel
                 throw Memory.Error(from: error)
             }
 
-            let region = Self.Region(base: baseAddress, length: mappingLenCount)
+            let region = Self.Region(base: baseAddress, length: extent.region)
 
             let lockToken: Memory.Lock.Token?
             if case .coordinated(let kind, let scope) = effectiveSafety {
                 let lockRange = Self.computeLockRange(
                     scope: scope,
                     alignedOffset: alignedOffset,
-                    mappingLength: mappingLen
+                    mappingLength: extent.pages
                 )
                 do throws(Kernel.Lock.Error) {
                     lockToken = try Memory.Lock.Token.acquire(
@@ -81,8 +77,8 @@ public import Kernel
 
             self.init(
                 region: region,
-                offset: Memory.Address.Count(UInt(delta.underlying)),
-                length: Memory.Address.Count(UInt(userLen.underlying)),
+                offset: extent.offset,
+                length: extent.length,
                 access: access,
                 sharing: sharing,
                 safety: effectiveSafety,
@@ -167,21 +163,13 @@ extension Memory.Map {
 
             let requestedOffset = range.offset
             let alignedOffset = Self.allocationAligned(requestedOffset)
-            guard let delta = Kernel.File.Size(requestedOffset - alignedOffset) else {
-                throw .size
-            }
-            let totalLength = userLen + delta
-            guard let mappingLen = try totalLength.alignedUp(to: Memory.Map.Page.alignment) else {
-                throw .size
-            }
-
-            let mappingLenCount = Memory.Address.Count(UInt(mappingLen.underlying))
+            let extent = try Self.extent(length: userLen, after: requestedOffset.underlying & Self.allocationMask)
 
             let baseAddress: Memory.Address
             do throws(Self.Error) {
                 baseAddress = try Self.map(
                     fd: fileHandle,
-                    length: mappingLenCount,
+                    length: extent.region,
                     protection: access.kernelProtection,
                     offset: alignedOffset,
                     flags: sharing.kernelOptions
@@ -190,14 +178,14 @@ extension Memory.Map {
                 throw Memory.Error(from: error)
             }
 
-            let region = Self.Region(base: baseAddress, length: mappingLenCount)
+            let region = Self.Region(base: baseAddress, length: extent.region)
 
             let lockToken: Memory.Lock.Token?
             if case .coordinated(let kind, let scope) = effectiveSafety {
                 let lockRange = Self.computeLockRange(
                     scope: scope,
                     alignedOffset: alignedOffset,
-                    mappingLength: mappingLen
+                    mappingLength: extent.pages
                 )
                 do throws(Kernel.Lock.Error) {
                     lockToken = try Memory.Lock.Token.acquire(
@@ -217,8 +205,8 @@ extension Memory.Map {
 
             return Self(
                 region: region,
-                offset: Memory.Address.Count(UInt(delta.underlying)),
-                length: Memory.Address.Count(UInt(userLen.underlying)),
+                offset: extent.offset,
+                length: extent.length,
                 access: access,
                 sharing: sharing,
                 safety: effectiveSafety,
@@ -244,12 +232,11 @@ extension Memory.Map {
         ) throws(Memory.Error) {
             try access.validate()
 
-            let mappingLen = try length.alignedUp(to: Memory.Map.Page.alignment)
-            let mappingLenCount = Memory.Address.Count(UInt(mappingLen.underlying))
+            let extent = try Self.extent(length: length)
 
             let region: Memory.Map.Region
             do throws(Self.Error) {
-                region = try Self.Anonymous.map(length: mappingLenCount, protection: access.kernelProtection, sharing: sharing == .shared ? .shared : .private)
+                region = try Self.Anonymous.map(length: extent.region, protection: access.kernelProtection, sharing: sharing == .shared ? .shared : .private)
             } catch {
                 throw Memory.Error(from: error)
             }
@@ -257,7 +244,7 @@ extension Memory.Map {
             self.init(
                 region: region,
                 offset: .zero,
-                length: Memory.Address.Count(UInt(length.underlying)),
+                length: extent.length,
                 access: access,
                 sharing: sharing,
                 safety: .unchecked,
@@ -289,13 +276,12 @@ extension Memory.Map {
         ) throws(Memory.Error) -> Self {
             try access.validate()
 
-            let mappingLen = try length.alignedUp(to: Memory.Map.Page.alignment)
-            let mappingLenCount = Memory.Address.Count(UInt(mappingLen.underlying))
+            let extent = try Self.extent(length: length)
 
             let region: Memory.Map.Region
             do throws(Self.Error) {
                 region = try Self.Anonymous.map(
-                    length: mappingLenCount,
+                    length: extent.region,
                     protection: access.kernelProtection
                 )
             } catch {
@@ -305,7 +291,7 @@ extension Memory.Map {
             return Self(
                 region: region,
                 offset: .zero,
-                length: Memory.Address.Count(UInt(length.underlying)),
+                length: extent.length,
                 access: access,
                 sharing: sharing,
                 safety: .unchecked,
@@ -333,13 +319,12 @@ extension Memory.Map {
         ) throws(Memory.Error) {
             try access.validate()
 
-            let mappingLen = try length.alignedUp(to: Memory.Map.Page.alignment)
-            let mappingLenCount = Memory.Address.Count(UInt(mappingLen.underlying))
+            let extent = try Self.extent(length: length)
 
             let baseAddress: Memory.Address
             do throws(Self.Error) {
                 baseAddress = try Self.map(
-                    length: mappingLenCount,
+                    length: extent.region,
                     protection: access.kernelProtection,
                     descriptor: fileDescriptor,
                     offset: mmapOffset,
@@ -349,12 +334,12 @@ extension Memory.Map {
                 throw Memory.Error(from: error)
             }
 
-            let region = Self.Region(base: baseAddress, length: mappingLenCount)
+            let region = Self.Region(base: baseAddress, length: extent.region)
 
             self.init(
                 region: region,
                 offset: .zero,
-                length: Memory.Address.Count(UInt(length.underlying)),
+                length: extent.length,
                 access: access,
                 sharing: sharing,
                 safety: .unchecked,
@@ -432,30 +417,25 @@ extension Memory.Map {
 extension Memory.Map {
 
     public subscript(index: Index) -> Byte {
-        get {
-            precondition(index < endIndex, "Index out of bounds")
-            guard let base = unsafe baseAddress else {
-                preconditionFailure("Mapping is not valid")
-            }
-            return Byte(
-                unsafe base.load(
-                    fromByteOffset: Int(bitPattern: index.underlying),
-                    as: UInt8.self
-                )
-            )
+        get throws(Memory.Error) {
+            let position = try position(of: index)
+            guard let base = unsafe baseAddress else { throw .unmapped }
+            return Byte(unsafe base.load(fromByteOffset: position, as: UInt8.self))
         }
-        nonmutating set {
-            precondition(access.allows.write, "Mapping does not allow writes")
-            precondition(index < endIndex, "Index out of bounds")
-            guard let base = unsafe _mutableBaseAddress else {
-                preconditionFailure("Mapping is not valid")
-            }
-            unsafe base.storeBytes(
-                of: newValue.underlying,
-                toByteOffset: Int(bitPattern: index.underlying),
-                as: UInt8.self
-            )
+    }
+
+    public func store(_ byte: Byte, at index: Index) throws(Memory.Error) {
+        guard access.allows.write else { throw .access }
+        let position = try position(of: index)
+        guard let base = unsafe _mutableBaseAddress else { throw .unmapped }
+        unsafe base.storeBytes(of: byte.underlying, toByteOffset: position, as: UInt8.self)
+    }
+
+    private func position(of index: Index) throws(Memory.Error) -> Int {
+        guard index < endIndex, let position = Int(exactly: index) else {
+            throw .map(.invalid(.offset))
         }
+        return position
     }
 
     @unsafe
@@ -463,13 +443,9 @@ extension Memory.Map {
         _ body: (UnsafeRawBufferPointer) throws(E) -> T
     ) throws(E) -> T {
         guard let base = unsafe baseAddress else {
-            preconditionFailure("Mapping is not valid")
+            return try unsafe body(UnsafeRawBufferPointer(start: nil, count: 0))
         }
-        let buffer = unsafe UnsafeRawBufferPointer(
-            start: base,
-            count: Int(bitPattern: _length.underlying)
-        )
-        return try unsafe body(buffer)
+        return try unsafe body(UnsafeRawBufferPointer(start: base, count: Int(bitPattern: _length.underlying)))
     }
 
     @unsafe
@@ -478,13 +454,9 @@ extension Memory.Map {
     ) throws(E) -> T {
         precondition(access.allows.write, "Mapping does not allow writes")
         guard let base = unsafe _mutableBaseAddress else {
-            preconditionFailure("Mapping is not valid")
+            return try unsafe body(UnsafeMutableRawBufferPointer(start: nil, count: 0))
         }
-        let buffer = unsafe UnsafeMutableRawBufferPointer(
-            start: base,
-            count: Int(bitPattern: _length.underlying)
-        )
-        return try unsafe body(buffer)
+        return try unsafe body(UnsafeMutableRawBufferPointer(start: base, count: Int(bitPattern: _length.underlying)))
     }
 }
 
@@ -545,25 +517,26 @@ extension Memory.Map {
 
     var mappingBaseAddress: Memory.Address? { _region?.base }
 
+    private static var allocationMask: Int64 { Memory.Allocation.alignment.mask() }
+
     private static func allocationAligned(_ offset: Kernel.File.Offset) -> Kernel.File.Offset {
-        let mask: Int64 = Memory.Allocation.alignment.mask()
-        return Kernel.File.Offset(offset.underlying & ~mask)
+        Kernel.File.Offset(offset.underlying & ~allocationMask)
     }
 
     @unsafe
     public var baseAddress: UnsafeRawPointer? {
-        guard let base = mappingBaseAddress else { return nil }
+        guard let base = unsafe mappingBaseAddress?.pointer else { return nil }
         // SAFETY: mmap returns a raw pointer (FFI); the offset is the distance from the aligned start to the
         // requested start, which lies inside the mapping.
-        return unsafe UnsafeRawPointer(unchecked: base).advanced(by: Int(bitPattern: _offset.underlying))
+        return unsafe base + Int(bitPattern: _offset.underlying)
     }
 
     @unsafe
     var _mutableBaseAddress: UnsafeMutableRawPointer? {
-        guard access.allows.write, let base = mappingBaseAddress else { return nil }
+        guard access.allows.write, let base = unsafe mappingBaseAddress?.pointer else { return nil }
         // SAFETY: mmap returns a raw pointer (FFI); the offset is the distance from the aligned start to the
         // requested start, which lies inside the mapping.
-        return unsafe UnsafeMutableRawPointer(unchecked: base).advanced(by: Int(bitPattern: _offset.underlying))
+        return unsafe UnsafeMutableRawPointer(mutating: base) + Int(bitPattern: _offset.underlying)
     }
 
     public var endIndex: Index {

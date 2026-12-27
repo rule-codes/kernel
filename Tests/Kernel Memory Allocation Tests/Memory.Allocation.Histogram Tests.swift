@@ -6,7 +6,7 @@ extension Memory.Test.`Edge Case` {
     @Test func `histogram of a single value has one bucket holding it`() {
         let histogram = Memory.Allocation.Histogram(values: [42], buckets: 10 as Cardinal)
         #expect(histogram.buckets.count == 1)
-        #expect(histogram.buckets.first?.range == 42..<43)
+        #expect(histogram.buckets.first?.range == 42...42)
         #expect(histogram.buckets.first?.count == 1)
     }
 
@@ -14,7 +14,7 @@ extension Memory.Test.`Edge Case` {
         let histogram = Memory.Allocation.Histogram(values: [1, 2, 2, 3], buckets: 10 as Cardinal)
         #expect(histogram.buckets.count == 3)
         #expect(histogram.buckets.map(\.count) == [1, 2, 1])
-        #expect(histogram.buckets.allSatisfy { $0.range.lowerBound < $0.range.upperBound })
+        #expect(histogram.buckets.allSatisfy { $0.range.count == 1 })
     }
 
     @Test func `histogram over a wide span keeps the requested bucket count and every value`() {
@@ -26,7 +26,22 @@ extension Memory.Test.`Edge Case` {
 
     @Test func `histogram of unsorted values puts the remainder in the last bucket`() {
         let histogram = Memory.Allocation.Histogram(values: [10, 0, 7, 3, 9, 2, 5], buckets: 3 as Cardinal)
-        #expect(histogram.buckets.map(\.range) == [0..<3, 3..<6, 6..<11])
+        #expect(histogram.buckets.map(\.range) == [0...2, 3...5, 6...10])
         #expect(histogram.buckets.map(\.count) == [2, 2, 3])
+    }
+
+    @Test func `histogram of the smallest and the largest integer covers every integer`() {
+        let values = [Int.min, -1, 0, Int.max]
+        let two = Memory.Allocation.Histogram(values: values, buckets: 2 as Cardinal)
+        #expect(two.buckets.map(\.range) == [Int.min...(-1), 0...Int.max])
+        #expect(two.buckets.map(\.count) == [2, 2])
+        let one = Memory.Allocation.Histogram(values: values, buckets: 1 as Cardinal)
+        #expect(one.buckets.map(\.range) == [Int.min...Int.max])
+        #expect(one.buckets.map(\.count) == [4])
+    }
+
+    @Test func `histogram of no values or no buckets is empty`() {
+        #expect(Memory.Allocation.Histogram(values: [], buckets: 3 as Cardinal).buckets.isEmpty)
+        #expect(Memory.Allocation.Histogram(values: [1], buckets: .zero).buckets.isEmpty)
     }
 }

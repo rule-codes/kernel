@@ -12,10 +12,9 @@
             for bounds in Self.Section.all(.swift.types) {
                 let buffer = unsafe bounds.buffer
                 guard let baseAddress = buffer.baseAddress else { continue }
-                let stride = MemoryLayout<Int32>.size
 
-                for offset in Swift.stride(from: 0, to: buffer.count - stride + 1, by: stride) {
-                    if let metatype = unsafe Self.type(record: baseAddress + offset, nameContaining: needle) {
+                for index in 0..<(buffer.count / 4) {
+                    if let metatype = unsafe Self.type(record: baseAddress + index * 4, nameContaining: needle) {
                         result.append(metatype)
                     }
                 }

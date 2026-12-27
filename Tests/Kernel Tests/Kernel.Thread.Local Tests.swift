@@ -9,6 +9,16 @@ private final class Box: Sendable {
     init(_ number: Int) { self.number = number }
 }
 
+private final class Last: Sendable {
+    let local: Kernel.Thread.Local<Last>
+    let seen: @Sendable (Bool) -> Void
+    init(_ local: Kernel.Thread.Local<Last>, _ seen: @escaping @Sendable (Bool) -> Void) {
+        self.local = local
+        self.seen = seen
+    }
+    deinit { seen(local.value == nil) }
+}
+
 @Suite struct `Local Tests` {
     @Suite struct Unit {}
 }
@@ -45,5 +55,14 @@ extension `Local Tests`.Unit {
         #expect(seen.load(ordering: .acquiring) == 0)
         #expect(local.value?.number == 1)
         local.value = nil
+    }
+
+    @Test
+    func `a value that reads its slot while it ends finds the new one`() throws {
+        let local = try Kernel.Thread.Local<Last>()
+        let empty = Atomic<Bool>(false)
+        local.value = Last(local) { empty.store($0, ordering: .releasing) }
+        local.value = nil
+        #expect(empty.load(ordering: .acquiring) == true)
     }
 }

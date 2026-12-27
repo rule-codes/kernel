@@ -79,14 +79,14 @@ extension Kernel.Folder.Reading {
                     while true {
                         let count = buffer.withUnsafeMutableBytes { buffer -> Swift.Int in
                             do {
-                                return try Swift.Int(Swift.UInt(unsafe POSIX.Kernel.IO.Read.read(descriptor, into: buffer)))
+                                return try unsafe Swift.Int(clamping: POSIX.Kernel.IO.Read.read(descriptor, into: buffer))
                             } catch {
                                 return -1
                             }
                         }
                         if count < 0 { return Swift.String?.none }
                         if count == 0 { return Swift.String(decoding: bytes, as: UTF8.self) }
-                        bytes.append(contentsOf: buffer[..<count])
+                        bytes.append(contentsOf: buffer.prefix(count))
                     }
                 }
             } catch {

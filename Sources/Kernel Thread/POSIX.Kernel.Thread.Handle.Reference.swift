@@ -4,7 +4,7 @@
     extension POSIX.Kernel.Thread.Handle {
 
         public final class Reference: Sendable {
-            // SAFETY: `join()` is synchronous and takes the handle once; `deinit` checks that it was taken.
+            // SAFETY: `join()` and `deinit` are synchronous, and whichever comes first takes the handle out.
             private let inner: Mutex<POSIX.Kernel.Thread.Handle?>
 
             public init(_ handle: consuming POSIX.Kernel.Thread.Handle) {
@@ -12,11 +12,10 @@
             }
 
             deinit {
-                let joined = inner.withLock { $0 == nil }
-                precondition(
-                    joined,
-                    "Kernel.Thread.Handle.Reference deallocated without join()"
-                )
+                guard let handle = inner.withLock({ $0.take() }) else { return }
+                do throws(POSIX.Kernel.Thread.Error) {
+                    try handle.detach()
+                } catch {}
             }
         }
     }
@@ -24,12 +23,7 @@
     extension POSIX.Kernel.Thread.Handle.Reference {
 
         public func join() throws(POSIX.Kernel.Thread.Error) {
-            let taken = inner.withLock { $0.take() }
-            guard let handle = taken else {
-                preconditionFailure(
-                    "Kernel.Thread.Handle.Reference.join() called twice"
-                )
-            }
+            guard let handle = inner.withLock({ $0.take() }) else { throw .join(.ESRCH) }
             try handle.join()
         }
     }
