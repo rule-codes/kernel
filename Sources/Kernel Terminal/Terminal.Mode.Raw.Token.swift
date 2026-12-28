@@ -1,9 +1,9 @@
 #if Terminal
     import Error
     public import Terminal
-    public import Terminal_Error
 
     #if !os(Windows)
+        public import Terminal_Error
         @_spi(Syscall) import POSIX_Kernel_Terminal
     #endif
 
