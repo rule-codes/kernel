@@ -292,8 +292,8 @@ let package = Package(
                     condition: .when(platforms: [.windows])
                 ),
                 .product(
-                    name: "Windows Kernel System",
-                    package: "windows",
+                    name: "Microsoft Windows 32 Kernel System",
+                    package: "microsoft-windows-32",
                     condition: .when(platforms: [.windows])
                 ),
                 .product(
@@ -350,8 +350,8 @@ let package = Package(
                     condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])
                 ),
                 .product(
-                    name: "Windows Kernel System",
-                    package: "windows",
+                    name: "Microsoft Windows 32 Kernel System",
+                    package: "microsoft-windows-32",
                     condition: .when(platforms: [.windows])
                 ),
             ]
