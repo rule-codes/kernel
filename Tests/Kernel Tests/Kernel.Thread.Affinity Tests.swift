@@ -13,6 +13,19 @@
     }
 
     extension Kernel.Thread.Affinity.Test.Unit {
+        #if os(Linux)
+            @Test
+            func `the calling thread's cores are read back after they are applied`() throws {
+                let before = try Kernel.Thread.Affinity.current()
+                guard case .cores(let cores) = before.kind, let core = cores.min() else {
+                    Issue.record("no cores: \(before)")
+                    return
+                }
+                try Kernel.Thread.Affinity.apply(.cores([core]))
+                #expect(try Kernel.Thread.Affinity.current() == .cores([core]))
+                try Kernel.Thread.Affinity.apply(before)
+            }
+        #endif
 
         @Test
         func `affinity is enforced`() {

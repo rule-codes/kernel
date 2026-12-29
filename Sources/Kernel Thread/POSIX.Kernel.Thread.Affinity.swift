@@ -38,6 +38,21 @@
             #endif
         }
 
+        public static func current() throws(POSIX.Kernel.Thread.Affinity.Error) -> Self {
+            #if os(Linux)
+                do throws(Linux.Kernel.Thread.Affinity.Error) {
+                    return .cores(try Linux.Kernel.Thread.Affinity.cores())
+                } catch {
+                    switch error {
+                    case .platform(let code):
+                        throw .platform(code)
+                    }
+                }
+            #else
+                throw .unsupported
+            #endif
+        }
+
         public static func apply(
             _ affinity: POSIX.Kernel.Thread.Affinity
         ) throws(POSIX.Kernel.Thread.Affinity.Error) {

@@ -6,6 +6,10 @@
     extension Kernel.Thread {
 
         public typealias QoS = Darwin.Kernel.Thread.QoS
+
+        public static func set(qos: QoS) {
+            Darwin.Kernel.Thread.current { thread in thread.set(qos: qos) }
+        }
     }
 
 #endif
