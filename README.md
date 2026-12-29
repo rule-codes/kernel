@@ -4,7 +4,7 @@ Use this package when you need operating system calls from Swift under one name 
 
 Class: composition.
 
-Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
+Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €2,000 a year.
 
 ## Install
 
@@ -26,6 +26,26 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `.product(name: "Kernel Memory Object", package: "kernel")`
 - `.product(name: "Kernel Memory Object Benchmark", package: "kernel")`, which needs `traits: ["Benchmark"]` on the `.package` line
 - `.product(name: "Kernel Test Support", package: "kernel")`
+
+Module `Either` here has the same name as the one of pointfreeco/swift-prelude; to use both, write:
+
+`.product(name: "Either", package: "swift-prelude", moduleAliases: ["Either": "PointFreeEither"])`
+
+Module `Path` here has the same name as the one of mxcl/path.swift; to use both, write:
+
+`.product(name: "Path", package: "path.swift", moduleAliases: ["Path": "MXPath"])`
+
+Module `Path` here has the same name as the one of mxcl/swift-sh, and no alias is known to build both into one app.
+
+Module `Storage` here has the same name as the one of supabase/supabase-swift; to use both, write:
+
+`.product(name: "Storage", package: "supabase-swift", moduleAliases: ["Storage": "SupabaseStorage"])`
+
+Module `Tagged` here has the same name as the one of pointfreeco/swift-tagged; to use both, write:
+
+`.product(name: "Tagged", package: "swift-tagged", moduleAliases: ["Tagged": "PointFreeTagged"])`
+
+Module `XML` here has the same name as the one of apple/swift-mmio, and no alias is known to build both into one app.
 
 ## Products
 
@@ -69,8 +89,8 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 ### Kernel
 
 - `Kernel` (typealias)
-- `POSIX.Kernel.Folder` (enum)
 - `POSIX.Kernel.Descriptor` (typealias)
+- `POSIX.Kernel.Folder` (enum)
 - `POSIX.Kernel.Socket.Descriptor` (typealias)
 
 ### Kernel_Completion
@@ -163,7 +183,9 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `POSIX.Kernel.File.Handle` (struct)
 - `POSIX.Kernel.File.Handle.Error` (typealias)
 - `POSIX.Kernel.File.Handle.Operation` (typealias)
+- `POSIX.Kernel.File.Inotify` (typealias)
 - `POSIX.Kernel.File.Open.Configuration` (struct)
+- `POSIX.Kernel.File.Statx` (typealias)
 
 ### Kernel_Memory_Allocation
 
@@ -177,6 +199,10 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Memory.Allocation.Statistics.Delta` (struct)
 - `Memory.Allocation.Statistics.Instrumentation` (enum)
 - `Memory.Allocation.Statistics.Scope` (enum)
+- `Memory.Allocation.Trace` (struct)
+- `Memory.Allocation.Trace.Error` (enum)
+- `Memory.Allocation.Trace.Frame` (struct)
+- `Memory.Allocation.Trace.Stack` (struct)
 
 ### Kernel_Memory_Map
 
@@ -190,10 +216,20 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Memory.Shared.Mode` (struct)
 - `Memory.Shared.Mode.Create` (enum)
 
+### Kernel_Memory_Object
+
+- `Memory.Object` (enum)
+- `Memory.Object.Count` (struct)
+- `Memory.Object.Count.Error` (enum)
+
 ### Kernel_Signal
 
+- `POSIX.Kernel.Signal.Stream` (struct)
+- `POSIX.Kernel.Signal.Stream.Element` (typealias)
+- `POSIX.Kernel.Signal.Stream.Error` (enum)
+- `POSIX.Kernel.Signal.Stream.Iterator` (struct)
 - `POSIX.Kernel.Signal.Termination` (enum)
-- `POSIX.Kernel.Signal.Termination.Error` (enum)
+- `POSIX.Kernel.Signal.Termination.Error` (typealias)
 
 ### Kernel_System
 
@@ -205,6 +241,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 ### Kernel_Test_Support
 
+- `ISO.9945.Kernel.Descriptor.Test` (enum)
 - `POSIX.Kernel.Event.Test` (enum)
 - `POSIX.Kernel.Event.Test.Error` (struct)
 - `POSIX.Kernel.File.Test` (enum)
@@ -233,4 +270,3 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `POSIX.Kernel.Thread.Spawn` (struct)
 - `POSIX.Kernel.Thread.Spawn.Options` (struct)
 - `POSIX.Kernel.Thread.Spawn.Options.Stack` (typealias)
-- `POSIX.Kernel.Thread.Trap` (struct)
