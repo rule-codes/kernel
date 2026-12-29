@@ -10,6 +10,12 @@
 
             case isDirectory
 
+            case sameItem
+
+            case nestedItem
+
+            case specialFile
+
             case permissionDenied
 
             case clone(POSIX.Kernel.File.Clone.Error)
@@ -39,6 +45,15 @@
 
             case .isDirectory:
                 return "is a directory"
+
+            case .sameItem:
+                return "source and destination are the same item"
+
+            case .nestedItem:
+                return "source and destination are inside one another"
+
+            case .specialFile:
+                return "a named pipe, socket or device cannot be copied"
 
             case .permissionDenied:
                 return "permission denied"

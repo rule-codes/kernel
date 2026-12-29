@@ -271,7 +271,7 @@
                         path: path,
                         mode: .read,
                         permissions: 0,
-                        options: []
+                        options: [.execClose]
                     )
                 } catch {
                     if case .path(.notFound) = error {
@@ -289,7 +289,7 @@
                         path: path,
                         mode: .write,
                         permissions: .standard,
-                        options: [.create, .exclusive]
+                        options: [.create, .exclusive, .execClose]
                     )
                 } catch {
                     if case .path(.exists) = error {

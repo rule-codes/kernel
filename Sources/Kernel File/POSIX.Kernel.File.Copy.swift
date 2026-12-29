@@ -29,6 +29,13 @@
                     false
                 }
 
+            if case .fifo = sourceStats.type { throw .specialFile }
+            if case .socket = sourceStats.type { throw .specialFile }
+
+            if options.overwrite, identities(of: source).contains(where: identities(of: destination).contains) {
+                throw .sameItem
+            }
+
             try handleDestination(destination, overwrite: options.overwrite)
 
             if !options.followSymlinks && sourceIsSymlink {
@@ -64,6 +71,31 @@
                 }
 
                 throw .operation("stat failed: \(error)")
+            }
+        }
+    }
+
+    extension POSIX.Kernel.File.Copy {
+
+        private static func identities(
+            of path: borrowing Path.Borrowed
+        ) -> [Identity] {
+            var identities: [Identity] = []
+            do throws(POSIX.Kernel.File.Stats.Error) {
+                identities.append(Identity(try POSIX.Kernel.File.Stats.lget(path: path)))
+                identities.append(Identity(try POSIX.Kernel.File.Stats.get(path: path)))
+            } catch {
+            }
+            return identities
+        }
+
+        private struct Identity: Equatable {
+            let device: POSIX.Kernel.Device
+            let inode: POSIX.Kernel.Inode
+
+            init(_ stats: POSIX.Kernel.File.Stats) {
+                device = stats.device
+                inode = stats.inode
             }
         }
     }
