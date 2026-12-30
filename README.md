@@ -91,7 +91,9 @@ Module `XML` here has the same name as the one of apple/swift-mmio, and no alias
 - `Kernel` (typealias)
 - `POSIX.Kernel.Descriptor` (typealias)
 - `POSIX.Kernel.Folder` (enum)
+- `POSIX.Kernel.Socket.Batch` (typealias)
 - `POSIX.Kernel.Socket.Descriptor` (typealias)
+- `POSIX.Kernel.Socket.Virtual` (typealias)
 
 ### Kernel_Completion
 
