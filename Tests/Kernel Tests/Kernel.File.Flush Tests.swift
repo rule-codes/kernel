@@ -29,6 +29,14 @@ extension `Kernel.File.Flush Tests`.Test {
                 try Kernel.File.Flush.flush(fd)
             }
         }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `full(_:) on a fresh tmp file succeeds on every platform`() throws {
+            try Kernel.File.Test.scope(prefix: "flush-full") { _, fd in
+
+                try Kernel.File.Flush.full(fd)
+            }
+        }
     }
 
 #endif
