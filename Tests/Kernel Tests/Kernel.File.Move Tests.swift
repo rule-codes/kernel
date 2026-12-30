@@ -135,7 +135,7 @@ extension `Kernel.File.Move Tests` {
         @Test
         func `a refused rename keeps its meaning and an interrupted one is tried again`() {
             #expect(Self.moved([.exists]) == (.exists, 1))
-            #expect(Self.moved([.notSupported]) == (.notSupported, 1))
+            #expect(Self.moved([.notSupported(.ENOTSUP)]) == (.notSupported, 1))
             #expect(Self.moved([.permission(.EPERM)]) == (.permission, 1))
             #expect(Self.moved([.platform(.EXDEV)]) == (Kernel.File.Move.Error(code: .EXDEV), 1))
             #expect(Self.moved([.platform(.EINTR), .platform(.EINTR), nil]) == (nil, 3))
