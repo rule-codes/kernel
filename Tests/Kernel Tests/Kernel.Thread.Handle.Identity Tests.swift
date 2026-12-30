@@ -13,7 +13,7 @@
                 #expect(Kernel.Thread.Handle.Identity.current.name == "identity-name")
             }
             let identity = handle.relinquish()
-            try identity.join()
+            try unsafe identity.join()
         }
     }
 #endif
