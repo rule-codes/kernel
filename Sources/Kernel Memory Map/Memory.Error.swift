@@ -2,7 +2,7 @@ public import Kernel
 
 extension Memory {
 
-    public enum Error: Swift.Error, Sendable {
+    public enum Error: Swift.Error {
 
         case access
 

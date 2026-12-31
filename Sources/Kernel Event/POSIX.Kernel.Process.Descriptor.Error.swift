@@ -2,7 +2,7 @@
     extension POSIX.Kernel.Process.Descriptor {
 
         // UNFROZEN: a list of failures that gains cases as platforms report more.
-        public enum Error: Swift.Error, Sendable, Equatable, Hashable {
+        public enum Error: Swift.Error, Equatable, Hashable {
 
             case create(Error::Error.Code)
 

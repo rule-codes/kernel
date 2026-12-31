@@ -9,7 +9,7 @@
 
     extension POSIX.Kernel.Event.Driver {
 
-        public enum Error: Swift.Error, Sendable, Equatable {
+        public enum Error: Swift.Error, Equatable {
 
             case platform(Error::Error.Code)
 

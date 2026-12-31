@@ -3,7 +3,7 @@
 
     extension POSIX.Kernel.File.Direct.Error {
 
-        public enum Syscall: Swift.Error, Sendable, Equatable {
+        public enum Syscall: Swift.Error, Equatable {
 
             case platform(code: Error::Error.Code, operation: Operation)
 

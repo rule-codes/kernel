@@ -1,7 +1,7 @@
 #if !os(Windows)
     extension POSIX.Kernel.Completion {
 
-        public enum Error: Swift.Error, Sendable, Equatable {
+        public enum Error: Swift.Error, Equatable {
 
             case platform(Error::Error.Code)
 

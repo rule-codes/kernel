@@ -8,7 +8,7 @@
     extension POSIX.Kernel.Process {
 
         @frozen
-        public struct Descriptor: ~Copyable, Sendable {
+        public struct Descriptor: ~Copyable {
 
             @usableFromInline
             let descriptor: POSIX.Kernel.Descriptor

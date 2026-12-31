@@ -3,7 +3,7 @@
 
     extension POSIX.Kernel.File.Clone {
 
-        public enum Error: Swift.Error, Sendable, Equatable, CustomStringConvertible {
+        public enum Error: Swift.Error, Equatable, CustomStringConvertible {
 
             case notSupported
 

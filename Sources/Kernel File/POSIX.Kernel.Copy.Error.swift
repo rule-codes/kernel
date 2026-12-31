@@ -3,7 +3,7 @@
 
     extension POSIX.Kernel.Copy {
 
-        public enum Error: Swift.Error, Sendable, Equatable, Hashable {
+        public enum Error: Swift.Error, Equatable, Hashable {
 
             case invalidDescriptor
 

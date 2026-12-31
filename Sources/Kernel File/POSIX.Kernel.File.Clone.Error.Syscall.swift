@@ -3,7 +3,7 @@
 
     extension POSIX.Kernel.File.Clone.Error {
 
-        public enum Syscall: Swift.Error, Sendable {
+        public enum Syscall: Swift.Error {
 
             case platform(code: Error::Error.Code, operation: Operation)
 

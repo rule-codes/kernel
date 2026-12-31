@@ -1,7 +1,7 @@
 #if !os(Windows)
     extension POSIX.Kernel.Completion.Event {
 
-        public struct Timeout: Swift.Error, Sendable, Equatable, Hashable {
+        public struct Timeout: Swift.Error, Equatable, Hashable {
             public init() {}
         }
     }

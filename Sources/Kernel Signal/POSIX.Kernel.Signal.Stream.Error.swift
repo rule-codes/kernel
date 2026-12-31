@@ -5,7 +5,7 @@
 
     extension POSIX.Kernel.Signal.Stream {
 
-        public enum Error: Swift.Error, Sendable, Equatable {
+        public enum Error: Swift.Error, Equatable {
             case uncatchable(POSIX.Kernel.Signal.Number)
             case pipe(POSIX.Kernel.Pipe.Error)
             case thread(POSIX.Kernel.Thread.Error)

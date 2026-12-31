@@ -2,7 +2,7 @@
 
     extension POSIX.Kernel.File.Copy {
 
-        public enum Error: Swift.Error, Sendable, Equatable {
+        public enum Error: Swift.Error, Equatable {
 
             case sourceNotFound
 
