@@ -13,8 +13,11 @@ extension Memory.Allocation {
 
         public let calls: Cardinal
 
-        public init(calls: Cardinal = .zero) {
+        public let bytes: Cardinal
+
+        public init(calls: Cardinal = .zero, bytes: Cardinal = .zero) {
             self.calls = calls
+            self.bytes = bytes
         }
     }
 }
@@ -23,15 +26,17 @@ extension Memory.Allocation.Count {
 
     public static func capture() throws(Error) -> Self {
         #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
-            Self(calls: Apple.Darwin.Memory.Allocation.Count.capture().calls)
+            let count = Apple.Darwin.Memory.Allocation.Count.capture()
+            return Self(calls: count.calls, bytes: count.bytes)
         #elseif os(Linux)
-            Self(calls: Linux.Memory.Allocation.Count.capture().calls)
+            let count = Linux.Memory.Allocation.Count.capture()
+            return Self(calls: count.calls, bytes: count.bytes)
         #else
             throw .unavailable
         #endif
     }
 
     public func since(_ earlier: Self) -> Self {
-        Self(calls: calls.subtract.saturating(earlier.calls))
+        Self(calls: calls.subtract.saturating(earlier.calls), bytes: bytes.subtract.saturating(earlier.bytes))
     }
 }
