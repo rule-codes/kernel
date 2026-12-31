@@ -187,6 +187,7 @@ Module `XML` here has the same name as the one of apple/swift-mmio, and no alias
 - `POSIX.Kernel.File.Handle.Operation` (typealias)
 - `POSIX.Kernel.File.Inotify` (typealias)
 - `POSIX.Kernel.File.Open.Configuration` (struct)
+- `POSIX.Kernel.File.Rename` (typealias)
 - `POSIX.Kernel.File.Statx` (typealias)
 
 ### Kernel_Memory_Allocation
