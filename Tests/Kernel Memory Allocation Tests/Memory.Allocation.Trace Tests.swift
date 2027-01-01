@@ -65,63 +65,19 @@
     @inline(never)
     private func tracedOutside() {
         allocate(88)
+        allocate(88)
         _ = keep(88)
     }
 
     @inline(never)
-    private func tracedForFrame() {
-        var done = 0
-        while done < 5 {
-            allocate(48)
-            done += 1
-        }
-        _ = keep(48)
-    }
-
-    @inline(never)
-    private func tracedForLoss() {
-        var done = 0
-        while done < 5 {
-            allocate(96)
-            done += 1
-        }
+    private func tracedUnnamed() {
+        allocate(96)
+        allocate(96)
+        allocate(96)
+        allocate(96)
+        allocate(96)
+        allocate(96)
         _ = keep(96)
-    }
-
-    @inline(never)
-    private func tracedBetween() {
-        var done = 0
-        while done < 5 {
-            allocate(104)
-            done += 1
-        }
-        _ = keep(104)
-    }
-
-    @inline(never)
-    private func tracedForCount() {
-        var done = 0
-        while done < 5 {
-            allocate(112)
-            done += 1
-        }
-        _ = keep(112)
-    }
-
-    @inline(never)
-    private func tracedFoldedShared() {
-        allocate(120)
-        _ = keep(120)
-    }
-
-    @inline(never)
-    private func tracedFoldedCaller() {
-        var done = 0
-        while done < 2 {
-            tracedFoldedShared()
-            done += 1
-        }
-        _ = keep(121)
     }
 
     private func counted() -> Memory.Allocation.Count {
@@ -143,30 +99,14 @@
     @Suite
     struct `Memory.Allocation.Trace Tests` {
         @Test
-        func `a function that allocates five times is named with five calls and their bytes`() throws {
+        func `a function that allocates five times is named with its calls, their bytes, its module and offset`() throws {
             let trace = try Memory.Allocation.Trace.record { tracedFiveTimes() }
             #expect(calls(of: "tracedFiveTimes", in: trace) == Cardinal(5))
             #expect(stacks(of: "tracedFiveTimes", in: trace).reduce(Cardinal.zero) { $0.add.saturating($1.bytes) } == Cardinal(200))
             #expect(trace.lost == .zero)
-        }
-
-        @Test
-        func `two callers of one function are told apart`() throws {
-            let trace = try Memory.Allocation.Trace.record {
-                tracedFirstCaller()
-                tracedSecondCaller()
-            }
-            #expect(calls(of: "tracedShared", in: trace) == Cardinal(5))
-            #expect(calls(of: "tracedFirstCaller", in: trace) == Cardinal(2))
-            #expect(calls(of: "tracedSecondCaller", in: trace) == Cardinal(3))
-        }
-
-        @Test
-        func `a frame says its module, its demangled function and the offset in it`() throws {
-            let trace = try Memory.Allocation.Trace.record { tracedForFrame() }
             let frame = try #require(
-                stacks(of: "tracedForFrame", in: trace).first?.frames
-                    .first { $0.function?.contains("tracedForFrame") == true }
+                stacks(of: "tracedFiveTimes", in: trace).first?.frames
+                    .first { $0.function?.contains("tracedFiveTimes") == true }
             )
             #expect(!frame.module.isEmpty)
             #expect(frame.symbol != frame.function)
@@ -178,13 +118,19 @@
         }
 
         @Test
-        func `the folded form has a line per stack with the outermost function first and the calls last`() throws {
-            let trace = try Memory.Allocation.Trace.record { tracedFoldedCaller() }
-            let line = try #require(trace.folded.split(separator: "\n").first { $0.contains("tracedFoldedCaller") })
+        func `two callers of one function are told apart, in the folded form too`() throws {
+            let trace = try Memory.Allocation.Trace.record {
+                tracedFirstCaller()
+                tracedSecondCaller()
+            }
+            #expect(calls(of: "tracedShared", in: trace) == Cardinal(5))
+            #expect(calls(of: "tracedFirstCaller", in: trace) == Cardinal(2))
+            #expect(calls(of: "tracedSecondCaller", in: trace) == Cardinal(3))
+            let line = try #require(trace.folded.split(separator: "\n").first { $0.contains("tracedFirstCaller") })
             #expect(line.hasSuffix(" 2"))
             let frames = line.split(separator: ";")
-            let caller = try #require(frames.firstIndex { $0.contains("tracedFoldedCaller") })
-            let shared = try #require(frames.firstIndex { $0.contains("tracedFoldedShared") })
+            let caller = try #require(frames.firstIndex { $0.contains("tracedFirstCaller") })
+            let shared = try #require(frames.firstIndex { $0.contains("tracedShared") })
             #expect(caller < shared)
         }
 
@@ -276,7 +222,7 @@
 
         @Test
         func `calls that find no room are counted as lost`() throws {
-            let trace = try Memory.Allocation.Trace.record(capacity: Cardinal(2)) { tracedForLoss() }
+            let trace = try Memory.Allocation.Trace.record(capacity: Cardinal(2)) { tracedUnnamed() }
             #expect(trace.stacks.reduce(Cardinal.zero) { $0.add.saturating($1.calls) } == Cardinal(2))
             #expect(trace.lost >= Cardinal(3))
         }
@@ -284,7 +230,7 @@
         @Test
         func `calls before and after a recording are not in it`() throws {
             tracedOutside()
-            let trace = try Memory.Allocation.Trace.record { tracedBetween() }
+            let trace = try Memory.Allocation.Trace.record { tracedUnnamed() }
             tracedOutside()
             #expect(calls(of: "tracedOutside", in: trace) == .zero)
         }
@@ -317,12 +263,12 @@
             func `a recording changes no count`() async {
                 await #expect(processExitsWith: .success) {
                     let plain = try Memory.Allocation.Count.capture()
-                    tracedForCount()
+                    tracedFiveTimes()
                     let unrecorded = try Memory.Allocation.Count.capture().since(plain)
                     var recorded = Memory.Allocation.Count()
                     _ = try Memory.Allocation.Trace.record {
                         let before = counted()
-                        tracedForCount()
+                        tracedFiveTimes()
                         recorded = counted().since(before)
                     }
                     #expect(recorded == unrecorded)
