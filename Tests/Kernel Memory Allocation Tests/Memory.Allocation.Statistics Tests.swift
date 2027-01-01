@@ -33,7 +33,7 @@ extension Memory.Test.Unit {
     }
 }
 
-extension Memory.Test.Performance {
+extension Memory.Test.Unit {
     @Test func `platform allocation observation is real and labelled`() {
         #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS) || os(Linux)
             let snapshot = Memory.Allocation.Statistics.capture()

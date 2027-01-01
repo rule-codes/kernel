@@ -8,7 +8,6 @@ extension Memory.Shared {
         @Suite struct Unit {}
         @Suite struct `Edge Case` {}
         @Suite struct Integration {}
-        @Suite(.serialized) struct Performance {}
     }
 }
 
@@ -239,8 +238,4 @@ extension Memory.Shared.Test.`Edge Case` {
             }
         }
     #endif
-}
-
-extension Memory.Shared.Test.Performance {
-
 }

@@ -15,7 +15,6 @@ extension Memory.Map {
         @Suite struct Unit {}
         @Suite struct `Edge Case` {}
         @Suite struct Integration {}
-        @Suite(.serialized) struct Performance {}
     }
 }
 
@@ -821,7 +820,7 @@ extension Memory.Map.Test.`Edge Case` {
     #endif
 }
 
-extension Memory.Map.Test.Performance {
+extension Memory.Map.Test.Unit {
     #if os(macOS) || os(Linux)
         @Test
         func `Map/unmap cycle`() throws {

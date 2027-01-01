@@ -14,7 +14,6 @@ extension Memory.Map.Advice {
         @Suite struct Unit {}
         @Suite struct `Edge Case` {}
         @Suite struct Integration {}
-        @Suite(.serialized) struct Performance {}
     }
 }
 
@@ -108,9 +107,5 @@ extension Memory.Map.Advice {
 #endif
 
 extension Memory.Map.Advice.Test.`Edge Case` {
-
-}
-
-extension Memory.Map.Advice.Test.Performance {
 
 }

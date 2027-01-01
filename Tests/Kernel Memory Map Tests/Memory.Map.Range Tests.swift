@@ -8,7 +8,6 @@ extension Memory.Map.Range {
         @Suite struct Unit {}
         @Suite struct `Edge Case` {}
         @Suite struct Integration {}
-        @Suite(.serialized) struct Performance {}
     }
 }
 
@@ -64,9 +63,5 @@ extension Memory.Map.Range.Test.Unit {
 }
 
 extension Memory.Map.Range.Test.`Edge Case` {
-
-}
-
-extension Memory.Map.Range.Test.Performance {
 
 }

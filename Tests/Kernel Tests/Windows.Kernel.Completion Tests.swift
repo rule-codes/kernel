@@ -9,7 +9,7 @@
     enum `Windows.Kernel.Completion Tests` {}
 
     extension `Windows.Kernel.Completion Tests` {
-        @Suite(.serialized)
+        @Suite
         struct `Port Tests` {
             typealias Socket = Microsoft.Windows32.Kernel.Socket
             typealias Token = Windows.Kernel.Completion.Token

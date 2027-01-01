@@ -10,7 +10,6 @@
 
     extension POSIX.Kernel.Event.Trigger {
         @Suite(
-            .serialized,
             .disabled(
                 if: Toolchain.hasTaggedMetadataSIGSEGV,
 

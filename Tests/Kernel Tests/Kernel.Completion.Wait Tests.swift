@@ -12,7 +12,7 @@
     enum `Kernel.Completion.Wait Tests` {}
 
     extension `Kernel.Completion.Wait Tests` {
-        @Suite(.serialized, .enabled(if: Linux.Kernel.IO.Uring.isSupported))
+        @Suite(.enabled(if: Linux.Kernel.IO.Uring.isSupported))
         struct `IOUring Wait Tests` {
 
             @Test(.hang) func `a wait ends at its deadline`() throws {

@@ -11,7 +11,7 @@
     enum `Kernel.Completion.Buffer.Registered Tests` {}
 
     extension `Kernel.Completion.Buffer.Registered Tests` {
-        @Suite(.serialized, .enabled(if: Linux.Kernel.IO.Uring.isSupported))
+        @Suite(.enabled(if: Linux.Kernel.IO.Uring.isSupported))
         struct `IOUring Registered Buffer Tests` {
 
             private final class Held: Sendable {

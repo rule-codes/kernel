@@ -68,6 +68,62 @@
         _ = keep(88)
     }
 
+    @inline(never)
+    private func tracedForFrame() {
+        var done = 0
+        while done < 5 {
+            allocate(48)
+            done += 1
+        }
+        _ = keep(48)
+    }
+
+    @inline(never)
+    private func tracedForLoss() {
+        var done = 0
+        while done < 5 {
+            allocate(96)
+            done += 1
+        }
+        _ = keep(96)
+    }
+
+    @inline(never)
+    private func tracedBetween() {
+        var done = 0
+        while done < 5 {
+            allocate(104)
+            done += 1
+        }
+        _ = keep(104)
+    }
+
+    @inline(never)
+    private func tracedForCount() {
+        var done = 0
+        while done < 5 {
+            allocate(112)
+            done += 1
+        }
+        _ = keep(112)
+    }
+
+    @inline(never)
+    private func tracedFoldedShared() {
+        allocate(120)
+        _ = keep(120)
+    }
+
+    @inline(never)
+    private func tracedFoldedCaller() {
+        var done = 0
+        while done < 2 {
+            tracedFoldedShared()
+            done += 1
+        }
+        _ = keep(121)
+    }
+
     private func counted() -> Memory.Allocation.Count {
         do {
             return try Memory.Allocation.Count.capture()
@@ -84,7 +140,7 @@
         stacks(of: name, in: trace).reduce(Cardinal.zero) { $0.add.saturating($1.calls) }
     }
 
-    @Suite(.serialized)
+    @Suite
     struct `Memory.Allocation.Trace Tests` {
         @Test
         func `a function that allocates five times is named with five calls and their bytes`() throws {
@@ -107,10 +163,10 @@
 
         @Test
         func `a frame says its module, its demangled function and the offset in it`() throws {
-            let trace = try Memory.Allocation.Trace.record { tracedFiveTimes() }
+            let trace = try Memory.Allocation.Trace.record { tracedForFrame() }
             let frame = try #require(
-                stacks(of: "tracedFiveTimes", in: trace).first?.frames
-                    .first { $0.function?.contains("tracedFiveTimes") == true }
+                stacks(of: "tracedForFrame", in: trace).first?.frames
+                    .first { $0.function?.contains("tracedForFrame") == true }
             )
             #expect(!frame.module.isEmpty)
             #expect(frame.symbol != frame.function)
@@ -123,12 +179,12 @@
 
         @Test
         func `the folded form has a line per stack with the outermost function first and the calls last`() throws {
-            let trace = try Memory.Allocation.Trace.record { tracedFirstCaller() }
-            let line = try #require(trace.folded.split(separator: "\n").first { $0.contains("tracedFirstCaller") })
+            let trace = try Memory.Allocation.Trace.record { tracedFoldedCaller() }
+            let line = try #require(trace.folded.split(separator: "\n").first { $0.contains("tracedFoldedCaller") })
             #expect(line.hasSuffix(" 2"))
             let frames = line.split(separator: ";")
-            let caller = try #require(frames.firstIndex { $0.contains("tracedFirstCaller") })
-            let shared = try #require(frames.firstIndex { $0.contains("tracedShared") })
+            let caller = try #require(frames.firstIndex { $0.contains("tracedFoldedCaller") })
+            let shared = try #require(frames.firstIndex { $0.contains("tracedFoldedShared") })
             #expect(caller < shared)
         }
 
@@ -183,24 +239,28 @@
             }
         }
 
-        @Test
-        func `a recording inside a recording has its own calls, and the outer one has them too`() throws {
-            var inner = Memory.Allocation.Trace()
-            var failure: Memory.Allocation.Trace.Error?
-            let outer = try Memory.Allocation.Trace.record {
-                tracedFirstCaller()
-                do throws(Memory.Allocation.Trace.Error) {
-                    inner = try Memory.Allocation.Trace.record { tracedSecondCaller() }
-                } catch {
-                    failure = error
+        #if os(macOS) || os(Linux)
+            @Test(.hang)
+            func `a recording inside a recording has its own calls, and the outer one has them too`() async {
+                await #expect(processExitsWith: .success) {
+                    var inner = Memory.Allocation.Trace()
+                    var failure: Memory.Allocation.Trace.Error?
+                    let outer = try Memory.Allocation.Trace.record {
+                        tracedFirstCaller()
+                        do throws(Memory.Allocation.Trace.Error) {
+                            inner = try Memory.Allocation.Trace.record { tracedSecondCaller() }
+                        } catch {
+                            failure = error
+                        }
+                    }
+                    #expect(failure == nil)
+                    #expect(calls(of: "tracedShared", in: inner) == Cardinal(3))
+                    #expect(calls(of: "tracedShared", in: outer) == Cardinal(5))
+                    #expect(stacks(of: "demangled", in: outer).isEmpty)
+                    #expect(stacks(of: "Trace.frames", in: outer).isEmpty)
                 }
             }
-            #expect(failure == nil)
-            #expect(calls(of: "tracedShared", in: inner) == Cardinal(3))
-            #expect(calls(of: "tracedShared", in: outer) == Cardinal(5))
-            #expect(stacks(of: "demangled", in: outer).isEmpty)
-            #expect(stacks(of: "Trace.frames", in: outer).isEmpty)
-        }
+        #endif
 
         @Test(.hang)
         func `the calls of several threads are recorded`() throws {
@@ -216,7 +276,7 @@
 
         @Test
         func `calls that find no room are counted as lost`() throws {
-            let trace = try Memory.Allocation.Trace.record(capacity: Cardinal(2)) { tracedFiveTimes() }
+            let trace = try Memory.Allocation.Trace.record(capacity: Cardinal(2)) { tracedForLoss() }
             #expect(trace.stacks.reduce(Cardinal.zero) { $0.add.saturating($1.calls) } == Cardinal(2))
             #expect(trace.lost >= Cardinal(3))
         }
@@ -224,43 +284,52 @@
         @Test
         func `calls before and after a recording are not in it`() throws {
             tracedOutside()
-            let trace = try Memory.Allocation.Trace.record { tracedFiveTimes() }
+            let trace = try Memory.Allocation.Trace.record { tracedBetween() }
             tracedOutside()
             #expect(calls(of: "tracedOutside", in: trace) == .zero)
         }
 
-        @Test
-        func `a seventeenth recording at once is refused and its body does not run`() throws {
-            var depth = 0
-            var failure: Memory.Allocation.Trace.Error?
-            func nest() {
-                do throws(Memory.Allocation.Trace.Error) {
-                    _ = try Memory.Allocation.Trace.record(capacity: .zero) {
-                        depth += 1
-                        if depth < 20 { nest() }
+        #if os(macOS) || os(Linux)
+            @Test(.hang)
+            func `a seventeenth recording at once is refused and its body does not run`() async {
+                await #expect(processExitsWith: .success) {
+                    var depth = 0
+                    var failure: Memory.Allocation.Trace.Error?
+                    func nest() {
+                        do throws(Memory.Allocation.Trace.Error) {
+                            _ = try Memory.Allocation.Trace.record(capacity: .zero) {
+                                depth += 1
+                                if depth < 20 { nest() }
+                            }
+                        } catch {
+                            failure = error
+                        }
                     }
-                } catch {
-                    failure = error
+                    nest()
+                    #expect(depth == 16)
+                    #expect(failure == .exhausted)
                 }
             }
-            nest()
-            #expect(depth == 16)
-            #expect(failure == .exhausted)
-        }
+        #endif
 
-        @Test
-        func `a recording changes no count`() throws {
-            let plain = try Memory.Allocation.Count.capture()
-            tracedFiveTimes()
-            let unrecorded = try Memory.Allocation.Count.capture().since(plain)
-            var recorded = Memory.Allocation.Count()
-            _ = try Memory.Allocation.Trace.record {
-                let before = counted()
-                tracedFiveTimes()
-                recorded = counted().since(before)
+        #if os(macOS) || os(Linux)
+            @Test(.hang)
+            func `a recording changes no count`() async {
+                await #expect(processExitsWith: .success) {
+                    let plain = try Memory.Allocation.Count.capture()
+                    tracedForCount()
+                    let unrecorded = try Memory.Allocation.Count.capture().since(plain)
+                    var recorded = Memory.Allocation.Count()
+                    _ = try Memory.Allocation.Trace.record {
+                        let before = counted()
+                        tracedForCount()
+                        recorded = counted().since(before)
+                    }
+                    #expect(recorded == unrecorded)
+                }
             }
-            #expect(recorded == unrecorded)
-        }
+        #endif
+
     }
 
 #else

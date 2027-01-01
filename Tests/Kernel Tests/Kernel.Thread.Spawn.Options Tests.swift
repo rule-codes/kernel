@@ -22,10 +22,9 @@ import Testing
 
 extension Kernel.Thread.Spawn.Options {
     enum Test {
-        @Suite(.serialized) struct Unit {}
+        @Suite struct Unit {}
         @Suite struct `Edge Case` {}
         @Suite struct Integration {}
-        @Suite(.serialized) struct Performance {}
     }
 }
 

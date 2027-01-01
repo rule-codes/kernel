@@ -10,7 +10,7 @@
     enum `Kernel.Completion.Multishot Tests` {}
 
     extension `Kernel.Completion.Multishot Tests` {
-        @Suite(.serialized, .enabled(if: Linux.Kernel.IO.Uring.isSupported))
+        @Suite(.enabled(if: Linux.Kernel.IO.Uring.isSupported))
         struct `IOUring Multishot Tests` {
 
             private struct Listener: ~Copyable {

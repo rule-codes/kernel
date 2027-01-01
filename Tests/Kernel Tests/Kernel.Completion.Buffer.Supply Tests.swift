@@ -11,7 +11,7 @@
     enum `Kernel.Completion.Buffer.Supply Tests` {}
 
     extension `Kernel.Completion.Buffer.Supply Tests` {
-        @Suite(.serialized, .enabled(if: Linux.Kernel.IO.Uring.isSupported))
+        @Suite(.enabled(if: Linux.Kernel.IO.Uring.isSupported))
         struct `IOUring Supply Tests` {
 
             private struct Pair: ~Copyable {

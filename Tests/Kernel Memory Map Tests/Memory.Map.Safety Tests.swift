@@ -8,7 +8,6 @@ extension Memory.Map.Safety {
         @Suite struct Unit {}
         @Suite struct `Edge Case` {}
         @Suite struct Integration {}
-        @Suite(.serialized) struct Performance {}
     }
 }
 
@@ -117,9 +116,5 @@ extension Memory.Map.Safety.Test.Unit {
 }
 
 extension Memory.Map.Safety.Test.`Edge Case` {
-
-}
-
-extension Memory.Map.Safety.Test.Performance {
 
 }

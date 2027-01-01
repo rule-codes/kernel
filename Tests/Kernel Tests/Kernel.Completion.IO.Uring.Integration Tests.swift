@@ -10,7 +10,7 @@
     enum `Kernel.Completion.IO.Uring.Integration Tests` {}
 
     extension `Kernel.Completion.IO.Uring.Integration Tests` {
-        @Suite(.serialized, .enabled(if: Linux.Kernel.IO.Uring.isSupported))
+        @Suite(.enabled(if: Linux.Kernel.IO.Uring.isSupported))
         struct `IOUring Integration Tests` {
 
             @Test func `factory creates valid completion resource`() throws {

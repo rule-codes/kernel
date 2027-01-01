@@ -3,7 +3,7 @@
     import Kernel_Signal
     import Testing
 
-    @Suite(.serialized)
+    @Suite
     struct `POSIX.Kernel.Signal.Termination Tests` {
 
         @Test

@@ -7,7 +7,6 @@ extension Memory.Map.Page.Lock {
         @Suite struct Unit {}
         @Suite struct `Edge Case` {}
         @Suite struct Integration {}
-        @Suite(.serialized) struct Performance {}
     }
 }
 
@@ -109,10 +108,6 @@ extension Memory.Map.Page.Lock.Test.Unit {
 }
 
 extension Memory.Map.Page.Lock.Test.`Edge Case` {
-
-}
-
-extension Memory.Map.Page.Lock.Test.Performance {
 
 }
 

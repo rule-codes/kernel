@@ -9,7 +9,6 @@ extension Memory.Error {
         @Suite struct Unit {}
         @Suite struct `Edge Case` {}
         @Suite struct Integration {}
-        @Suite(.serialized) struct Performance {}
     }
 }
 
@@ -90,10 +89,6 @@ extension Memory.Error.Test.Unit {
 }
 
 extension Memory.Error.Test.`Edge Case` {
-
-}
-
-extension Memory.Error.Test.Performance {
 
 }
 

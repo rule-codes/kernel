@@ -7,7 +7,6 @@ extension Memory.Map.Access {
         @Suite struct Unit {}
         @Suite struct `Edge Case` {}
         @Suite struct Integration {}
-        @Suite(.serialized) struct Performance {}
     }
 }
 
@@ -96,8 +95,4 @@ extension Memory.Map.Access.Test.`Edge Case` {
 
         try access.validate()
     }
-}
-
-extension Memory.Map.Access.Test.Performance {
-
 }

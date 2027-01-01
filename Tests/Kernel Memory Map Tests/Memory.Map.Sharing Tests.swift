@@ -7,7 +7,6 @@ extension Memory.Map.Sharing {
         @Suite struct Unit {}
         @Suite struct `Edge Case` {}
         @Suite struct Integration {}
-        @Suite(.serialized) struct Performance {}
     }
 }
 
@@ -62,9 +61,5 @@ extension Memory.Map.Sharing.Test.Unit {
 }
 
 extension Memory.Map.Sharing.Test.`Edge Case` {
-
-}
-
-extension Memory.Map.Sharing.Test.Performance {
 
 }

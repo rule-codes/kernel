@@ -10,7 +10,7 @@
     enum `Kernel.Completion.Pinned Tests` {}
 
     extension `Kernel.Completion.Pinned Tests` {
-        @Suite(.serialized, .enabled(if: Linux.Kernel.IO.Uring.isSupported))
+        @Suite(.enabled(if: Linux.Kernel.IO.Uring.isSupported))
         struct `IOUring Pinned Send Tests` {
 
             private struct Pair: ~Copyable {
