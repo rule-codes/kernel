@@ -1,24 +1,24 @@
 [
   {
     "place": "Sources/Kernel Completion/POSIX.Kernel.Completion.Buffer.Registered.swift pointer call",
-    "digest": "d55fac47ec888100-846b785244f00ad0",
+    "digest": "effd0d567ce63091-0ee0b9289ca500da",
     "claim": "precondition",
     "reason": "The protocol `Memory.Pool.Protocol` fixes the signature of `pointer(at:)`, which can neither fail nor return nothing, and the declaration is marked `@unsafe`: the slot must be below `capacity`. `span(at:)` and `mutableSpan(at:)` check the slot and throw.",
-    "writer": 9957
+    "writer": 11721
   },
   {
     "place": "Sources/Kernel Completion/POSIX.Kernel.Completion.Buffer.Registered.swift span precondition",
-    "digest": "326d468d254087c8-004620f70316c1d3",
+    "digest": "efaaba65984f19ea-c72a3c0e4e5951a2",
     "claim": "safe",
     "reason": "`size` is written only by the initializer, whose one caller, `register(slots:size:)`, hands over the page-aligned `stride`: it refuses a negative size, and refuses a total that `Int(exactly:)` cannot hold, so the count is not negative.",
-    "writer": 9957
+    "writer": 11721
   },
   {
     "place": "Sources/Kernel Completion/POSIX.Kernel.Completion.Buffer.Registered.swift mutableSpan precondition",
-    "digest": "6bea006eecef6dcd-004620f70316c1d3",
+    "digest": "3cd4b6917f131a89-c72a3c0e4e5951a2",
     "claim": "safe",
     "reason": "`size` is written only by the initializer, whose one caller, `register(slots:size:)`, hands over the page-aligned `stride`: it refuses a negative size, and refuses a total that `Int(exactly:)` cannot hold, so the count is not negative.",
-    "writer": 9957
+    "writer": 11721
   },
   {
     "place": "Sources/Kernel Completion/POSIX.Kernel.Completion.Notification.swift POSIX.Kernel.Completion.Notification.wait call",
@@ -29,10 +29,10 @@
   },
   {
     "place": "Sources/Kernel Completion/Reserved.swift provide unseen",
-    "digest": "782681da187cac6b-0c70acde382f5c45",
+    "digest": "da5120484599d5e9-9e3588f03834134e",
     "claim": "safe",
     "reason": "`entries` is a `UInt16` that `Ring.Count` accepted, so above 0, and `length` a `UInt32` above 0, both by the guard at the top of `provide`: the byte count is positive and below 2^48. The alignment is the size of a memory page, a power of two.",
-    "writer": 9957
+    "writer": 11721
   },
   {
     "place": "Sources/Kernel Completion/Reserved.swift Ended.provisions call",
@@ -43,45 +43,45 @@
   },
   {
     "place": "Sources/Kernel Event/POSIX.Kernel.Event.Driver.swift _poll index",
-    "digest": "ad93ac3780938810-53e1484e1aec94b0",
+    "digest": "261052d8ba876960-e5f599358f62e6dc",
     "claim": "safe",
     "reason": "`rawCount` is at most `buffer.count`, by the `min` above the loops, and the buffer is not resized after that; `read` runs over `0..<rawCount`.",
-    "writer": 9957
+    "writer": 11721
   },
   {
     "place": "Sources/Kernel Event/POSIX.Kernel.Event.Driver.swift _poll index",
-    "digest": "7cd5775f6f2f98f3-53e1484e1aec94b0",
+    "digest": "cd8b35e20ae6b560-e5f599358f62e6dc",
     "claim": "safe",
     "reason": "`rawCount` is at most `buffer.count`, by the `min` above the loops, and the buffer is not resized after that; `write` starts at 0 and grows by at most 1 per pass, after its use, so it is never above `read`, which is below `rawCount`.",
-    "writer": 9957
+    "writer": 11721
   },
   {
     "place": "Sources/Kernel Event/POSIX.Kernel.Event.Driver.swift _poll index",
-    "digest": "216f112b6138b3e2-53e1484e1aec94b0",
+    "digest": "a1b9ace5825188f8-e5f599358f62e6dc",
     "claim": "safe",
     "reason": "`rawCount` is at most `buffer.count`, by the `min` above the loops, and the buffer is not resized after that; `write` starts at 0 and grows by at most 1 per pass, after its use, so it is never above `read`, which is below `rawCount`.",
-    "writer": 9957
+    "writer": 11721
   },
   {
     "place": "Sources/Kernel Event/POSIX.Kernel.Event.Driver.swift _poll index",
-    "digest": "b274fcbc7ae94c3f-53e1484e1aec94b0",
+    "digest": "102733bcf69f135a-e5f599358f62e6dc",
     "claim": "safe",
     "reason": "`rawCount` is at most `buffer.count`, by the `min` above the loops, and the buffer is not resized after that; `i` runs over `0..<write`, and `write` is at most `rawCount`.",
-    "writer": 9957
+    "writer": 11721
   },
   {
     "place": "Sources/Kernel Event/POSIX.Kernel.Event.Source.swift report index",
-    "digest": "a20be6fcfdd2c241-ba9f3d67184e77e9",
+    "digest": "3fee2d97df3d7f46-ddd78a66ad404875",
     "claim": "safe",
     "reason": "`slot` comes from the iterator of `output.indices`, and `output` keeps its size in `report`: only its elements are written.",
-    "writer": 9957
+    "writer": 11721
   },
   {
     "place": "Sources/Kernel File/POSIX.Kernel.File.Clone.swift stream precondition",
-    "digest": "963c1798a6ed38c5-bd6a4082b03d088f",
+    "digest": "929e0f8dc92c8808-3068c7a5c5c3969a",
     "claim": "safe",
     "reason": "`prefix(_:)` needs a count that is not negative. The line `if count <= 0 { return }` above it leaves the loop for every other count.",
-    "writer": 10041
+    "writer": 11721
   },
   {
     "place": "Sources/Kernel Loader/Loader.swift word unseen",
@@ -126,60 +126,11 @@
     "writer": 10041
   },
   {
-    "place": "Sources/Kernel Memory Allocation/Memory.Allocation.Trace.swift record unseen",
-    "digest": "24dab569012fe5c0-4d4a752186a8b1f9",
-    "claim": "safe",
-    "reason": "`Result.get()` takes every value: it returns the trace of `.success` and throws the error of `.failure`.",
-    "writer": 10041
-  },
-  {
     "place": "Sources/Kernel Memory Allocation/Memory.Allocation.Trace.swift folded index",
-    "digest": "0b64b938a7f85877-14bd4bb995cb87db",
+    "digest": "2af478f74eb693a2-9e58df75ab2425c9",
     "claim": "safe",
     "reason": "`positions` holds only numbers written as `lines.count` directly before a line is appended, in this function, and no line is ever removed: each is below `lines.count`.",
-    "writer": 10041
-  },
-  {
-    "place": "Sources/Kernel Memory Allocation/Memory.Allocation.Trace.Frame.swift demangled unseen",
-    "digest": "a2a7278bc9b5945a-680d8f202aa366b0",
-    "claim": "safe",
-    "reason": "`withCString(_:)` takes every string; the closure hands over only the pointer it gets, for the time of the call.",
-    "writer": 10041
-  },
-  {
-    "place": "Sources/Kernel Memory Allocation/Memory.Allocation.Trace.Frame.swift demangled unseen",
-    "digest": "e419a598071dcac7-680d8f202aa366b0",
-    "claim": "safe",
-    "reason": "The C function takes a string that ends in a zero, which `withCString` gives, and writes nothing where the buffer is null. It answers 0 for a name that is no Swift name.",
-    "writer": 10041
-  },
-  {
-    "place": "Sources/Kernel Memory Allocation/Memory.Allocation.Trace.Frame.swift demangled unseen",
-    "digest": "5ad0040d4a73ff66-680d8f202aa366b0",
-    "claim": "safe",
-    "reason": "The initializer needs a capacity that is not negative and a count of written bytes of at most the capacity. `length` is above 0 by the guard, and the closure answers at most `characters.count` by `min`.",
-    "writer": 10041
-  },
-  {
-    "place": "Sources/Kernel Memory Allocation/Memory.Allocation.Trace.Frame.swift demangled unseen",
-    "digest": "3d67a5edbf4234d4-680d8f202aa366b0",
-    "claim": "safe",
-    "reason": "`withCString(_:)` takes every string; the closure uses the pointer it gets only during the call.",
-    "writer": 10041
-  },
-  {
-    "place": "Sources/Kernel Memory Allocation/Memory.Allocation.Trace.Frame.swift demangled unseen",
-    "digest": "6bace4db0c036f9d-680d8f202aa366b0",
-    "claim": "safe",
-    "reason": "`withMemoryRebound(to:)` needs a type of the same size and alignment as UInt8, and CChar is one byte as well.",
-    "writer": 10041
-  },
-  {
-    "place": "Sources/Kernel Memory Allocation/Memory.Allocation.Trace.Frame.swift demangled unseen",
-    "digest": "d4279e1a054b0d8d-680d8f202aa366b0",
-    "claim": "safe",
-    "reason": "The C function writes at most the `characters.count` bytes that it is given room for, and takes the string that ends in a zero from `withCString`.",
-    "writer": 10041
+    "writer": 11721
   },
   {
     "place": "Sources/Kernel Memory Map/Memory.Lock.Token.swift Memory.Lock.Token.unlock call",
@@ -190,38 +141,38 @@
   },
   {
     "place": "Sources/Kernel Memory Map/Memory.Map.swift subscript unseen",
-    "digest": "69d5e4dcaa12f9b0-d16add512c0ce640",
+    "digest": "c14be92ea9cef62e-5c05bb5199493add",
     "claim": "safe",
     "reason": "`load(fromByteOffset:as:)` needs an address that is aligned for the type, and UInt8 is aligned everywhere. The first guard holds the index below `endIndex`, the length of the mapping.",
-    "writer": 10041
+    "writer": 11721
   },
   {
     "place": "Sources/Kernel Memory Map/Memory.Map.swift store unseen",
-    "digest": "b502b34ed9e4d345-d16add512c0ce640",
+    "digest": "b17ec051578dda28-5c05bb5199493add",
     "claim": "safe",
     "reason": "`storeBytes(of:toByteOffset:as:)` takes any address and any trivial type, and UInt8 is one. The guard above holds the index below `endIndex`, the length of the mapping, and `_mutableBaseAddress` is nil where writing is not allowed.",
-    "writer": 10041
+    "writer": 11721
   },
   {
     "place": "Sources/Kernel Memory Map/Memory.Map.swift withUnsafeBytes precondition",
-    "digest": "71860e342c38567f-14326939883a052b",
+    "digest": "cf2b5a00020bc4d0-14326939883a052b",
     "claim": "safe",
     "reason": "A buffer needs a count that is not negative. `count` is made from a UInt by `Int(exactly:)` in the guard above, which gives 0 to Int.max or nil.",
-    "writer": 10041
+    "writer": 11721
   },
   {
     "place": "Sources/Kernel Memory Map/Memory.Map.swift withUnsafeMutableBytes precondition",
-    "digest": "eb3b12652042f045-14326939883a052b",
+    "digest": "a41bb472bb973cb0-14326939883a052b",
     "claim": "precondition",
     "reason": "The condition belongs to `withUnsafeMutableBytes(_:)`, which is marked `@unsafe`: the mapping must allow writes. Its only error is the one its closure throws, so it cannot refuse. `store(_:at:)` checks the same and throws.",
-    "writer": 10041
+    "writer": 11721
   },
   {
     "place": "Sources/Kernel Memory Map/Memory.Map.swift withUnsafeMutableBytes precondition",
-    "digest": "56769a4cfe425cc5-14326939883a052b",
+    "digest": "478d19edbe9d8d8a-14326939883a052b",
     "claim": "safe",
     "reason": "A buffer needs a count that is not negative. `count` is made from a UInt by `Int(exactly:)` in the guard above, which gives 0 to Int.max or nil.",
-    "writer": 10041
+    "writer": 11721
   },
   {
     "place": "Sources/Kernel Memory Map/Memory.Map.swift Memory.Map.remap call",
@@ -245,25 +196,11 @@
     "writer": 10041
   },
   {
-    "place": "Sources/Kernel Memory Map/Memory.Shared.swift open unseen",
-    "digest": "56606c062d086a9f-bbfbae77aac0c7c8",
-    "claim": "safe",
-    "reason": "`withCString(_:)` takes every string, and the check above has refused one with a zero byte in it. The closure uses the pointer it gets only during the call.",
-    "writer": 10041
-  },
-  {
-    "place": "Sources/Kernel Memory Map/Memory.Shared.swift unlink unseen",
-    "digest": "85b8cc61715cb7a6-d16add512c0ce640",
-    "claim": "safe",
-    "reason": "`withCString(_:)` takes every string, and the check above has refused one with a zero byte in it. The closure uses the pointer it gets only during the call.",
-    "writer": 10041
-  },
-  {
     "place": "Sources/Kernel Memory Object/Memory.Object.Count.swift capture unseen",
-    "digest": "ba30e1a4ae7d6af3-0bcc7398595ebc87",
+    "digest": "68c017d917f10772-0bcc7398595ebc87",
     "claim": "safe",
     "reason": "The C function writes three counts into the value it is handed, which is a local variable, and answers false where the runtime cannot count. It has no condition that stops.",
-    "writer": 10041
+    "writer": 11721
   },
   {
     "place": "Sources/Kernel Memory Object/Memory.Object.Count.swift Memory.Object.Count.capture unrun",
@@ -274,17 +211,17 @@
   },
   {
     "place": "Sources/Kernel Signal/POSIX.Kernel.Signal.Stream.Owner.swift end unseen",
-    "digest": "b2f188303a178c1d-ddce6f83984fa586",
+    "digest": "22b4ca72a78bf5c5-7fdbac91b705c51a",
     "claim": "safe",
     "reason": "A CheckedContinuation must be resumed exactly once. `end` resumes the waiters that `unsubscribe` took out together with their subscriber, under the lock, so no second call finds them.",
-    "writer": 10041
+    "writer": 11721
   },
   {
     "place": "Sources/Kernel Signal/POSIX.Kernel.Signal.Stream.Owner.swift read unseen",
-    "digest": "8f9ad9052f9581fa-fe5b3c3e53419c7c",
+    "digest": "586af83426b3cb70-ba3aad1dc0eb84cc",
     "claim": "safe",
     "reason": "A CheckedContinuation must be resumed exactly once. `deliver` takes each waiter out of `waiting` with `removeFirst()`, under the lock, before `read` resumes it.",
-    "writer": 10041
+    "writer": 11721
   },
   {
     "place": "Sources/Kernel Signal/POSIX.Kernel.Signal.Stream.Owner.swift POSIX.Kernel.Signal.Stream.Owner.restore unrun",
@@ -295,17 +232,17 @@
   },
   {
     "place": "Sources/Kernel Signal/POSIX.Kernel.Signal.Stream.Owner.State.swift enqueue unseen",
-    "digest": "5d641eda0e33d3a9-3dc73ab1a20a2b61",
+    "digest": "5d641eda0e33d3a9-7f398f43d8781939",
     "claim": "safe",
     "reason": "A CheckedContinuation must be resumed exactly once. `enqueue` resumes this one where no subscriber has the identifier and returns, so it was stored nowhere.",
-    "writer": 10041
+    "writer": 11721
   },
   {
     "place": "Sources/Kernel Signal/POSIX.Kernel.Signal.Stream.Owner.State.swift enqueue unseen",
-    "digest": "b24cdaa847da5f19-3dc73ab1a20a2b61",
+    "digest": "b24cdaa847da5f19-7f398f43d8781939",
     "claim": "safe",
     "reason": "A CheckedContinuation must be resumed exactly once. `enqueue` resumes this one in the branch that does not add it to `waiting`, and `pending` is not empty there, so `removeFirst()` has a signal.",
-    "writer": 10041
+    "writer": 11721
   },
   {
     "place": "Sources/Kernel Thread/POSIX.Kernel.Thread.Handle.Reference.swift POSIX.Kernel.Thread.Handle.Reference.deinit unrun",
@@ -323,58 +260,23 @@
   },
   {
     "place": "Sources/Kernel Thread/POSIX.Kernel.Thread.Local.swift value unseen",
-    "digest": "addcaa37d670a70b-6adb6ae24d911f23",
-    "claim": "safe",
-    "reason": "`fromOpaque(_:)` takes a pointer that `toOpaque()` gave for the same class. The slot holds only what the setter of `value` stored that way.",
-    "writer": 10041
-  },
-  {
-    "place": "Sources/Kernel Thread/POSIX.Kernel.Thread.Local.swift value unseen",
-    "digest": "b5545ff454991e5b-6adb6ae24d911f23",
+    "digest": "b5545ff454991e5b-7bea66984e217787",
     "claim": "safe",
     "reason": "The slot holds only what the setter of `value` stored, a `Payload` it retained, or nil. The value is retained until the setter replaces it or the thread ends.",
-    "writer": 10041
-  },
-  {
-    "place": "Sources/Kernel Thread/POSIX.Kernel.Thread.Local.swift value unseen",
-    "digest": "0e6792c30e920ed2-a6932d2b9628f694",
-    "claim": "safe",
-    "reason": "`passRetained(_:)` takes every object and retains it once; `_kernelThreadLocalRelease` releases it once, when the slot gets another value or the thread ends.",
-    "writer": 10041
-  },
-  {
-    "place": "Sources/Kernel Thread/POSIX.Kernel.Thread.Local.swift value unseen",
-    "digest": "ececbf8a057c9204-a6932d2b9628f694",
-    "claim": "safe",
-    "reason": "`toOpaque()` takes every reference: it gives the address of the object that `newValue` holds.",
-    "writer": 10041
+    "writer": 11721
   },
   {
     "place": "Sources/Kernel Thread/POSIX.Kernel.Thread.Local.swift _kernelThreadLocalRelease unseen",
-    "digest": "5bcdf836f5a8b584-8e470e27ce0aa886",
-    "claim": "safe",
-    "reason": "`fromOpaque(_:)` takes a pointer that `toOpaque()` gave for an object. Both callers hand over what the slot held, which the setter of `value` stored that way.",
-    "writer": 10041
-  },
-  {
-    "place": "Sources/Kernel Thread/POSIX.Kernel.Thread.Local.swift _kernelThreadLocalRelease unseen",
-    "digest": "4fd5e0f1f14f1122-8e470e27ce0aa886",
+    "digest": "4fd5e0f1f14f1122-412aa50d3260c59a",
     "claim": "safe",
     "reason": "The pointer is one the setter of `value` retained once. It is released once: the setter calls this after it has put another value in the slot, and the key calls it when the thread ends with a value in the slot.",
-    "writer": 10041
+    "writer": 11721
   },
   {
     "place": "Sources/Kernel Thread/POSIX.Kernel.Thread.Spawn.Label.swift POSIX.Kernel.Thread.Spawn.Label.apply unrun",
     "digest": "6d460fbbfee6f9a5",
     "claim": "unreachable",
     "reason": "A name is refused when it is longer than the limit or holds a zero byte. `init(_:)` stores the text as `Options.cut(_:to:)` leaves it, which ends before both, and a thread may always name itself. The compiler asks for the `catch`.",
-    "writer": 10041
-  },
-  {
-    "place": "Sources/Kernel/Kernel.Folder.Reading.system.swift environment unseen",
-    "digest": "3339ff17a9cf60d0-21149db3f86274bf",
-    "claim": "safe",
-    "reason": "`withCString(encodedAs:_:)` takes every string; the closure uses the pointer it gets only during the call. The names are the literals that `Kernel.Folder` asks for.",
     "writer": 10041
   }
 ]
