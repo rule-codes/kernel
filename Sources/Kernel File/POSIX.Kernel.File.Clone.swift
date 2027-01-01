@@ -110,15 +110,14 @@
                 from source: borrowing Path.Borrowed,
                 to destination: borrowing Path.Borrowed
             ) throws(POSIX.Kernel.File.Clone.Error) {
-                do throws(Darwin.Kernel.File.Clone.Error.Syscall) {
-                    try Darwin.Kernel.File.Clone.Copyfile.data(
-                        source: source,
-                        destination: destination
-                    )
+                let sourceDescriptor = try openSource(source)
+                let destinationDescriptor = try createDestination(destination)
+                do throws(Error.Syscall) {
+                    try stream(from: sourceDescriptor, to: destinationDescriptor)
                 } catch {
+                    remove(destination)
                     throw Error(from: error)
                 }
-
             }
         }
     #endif
@@ -220,85 +219,6 @@
                     || code == .ENOTSUP
             }
 
-            static func stream(
-                from source: borrowing POSIX.Kernel.Descriptor,
-                to destination: borrowing POSIX.Kernel.Descriptor
-            ) throws(Error.Syscall) {
-                var buffer = [UInt8](repeating: 0, count: 65_536)
-                while true {
-                    let read = buffer.withUnsafeMutableBytes { bytes in
-                        Swift.Result { () throws(POSIX.Kernel.IO.Read.Error) -> Cardinal in
-                            try unsafe POSIX.Kernel.IO.Read.read(source, into: bytes)
-                        }
-                    }
-                    let count: Int
-                    switch read {
-                    case .success(let value):
-                        count = Int(clamping: value)
-
-                    case .failure(let error):
-                        throw .platform(code: error.code, operation: .copy)
-                    }
-                    if count <= 0 {
-                        return
-                    }
-                    let written = buffer.withUnsafeBytes { bytes in
-                        Swift.Result { () throws(POSIX.Kernel.IO.Write.Error) in
-                            try unsafe POSIX.Kernel.IO.Write.all(
-                                destination,
-                                from: UnsafeRawBufferPointer(rebasing: bytes.prefix(count))
-                            )
-                        }
-                    }
-                    if case .failure(let error) = written {
-                        throw .platform(code: error.code, operation: .copy)
-                    }
-                }
-            }
-
-            static func remove(_ path: borrowing Path.Borrowed) {
-                do throws(POSIX.Kernel.File.Delete.Error) {
-                    try POSIX.Kernel.File.Delete.delete(path)
-                } catch {
-                }
-            }
-
-            static func openSource(
-                _ path: borrowing Path.Borrowed
-            ) throws(POSIX.Kernel.File.Clone.Error) -> POSIX.Kernel.Descriptor {
-                do throws(POSIX.Kernel.File.Open.Error) {
-                    return try POSIX.Kernel.File.Open.open(
-                        path: path,
-                        mode: .read,
-                        permissions: 0,
-                        options: [.execClose]
-                    )
-                } catch {
-                    if case .path(.notFound) = error {
-                        throw Error.sourceNotFound
-                    }
-                    throw Error.notSupported
-                }
-            }
-
-            static func createDestination(
-                _ path: borrowing Path.Borrowed
-            ) throws(POSIX.Kernel.File.Clone.Error) -> POSIX.Kernel.Descriptor {
-                do throws(POSIX.Kernel.File.Open.Error) {
-                    return try POSIX.Kernel.File.Open.open(
-                        path: path,
-                        mode: .write,
-                        permissions: .standard,
-                        options: [.create, .exclusive, .execClose]
-                    )
-                } catch {
-                    if case .path(.exists) = error {
-                        throw Error.destinationExists
-                    }
-                    throw Error.notSupported
-                }
-            }
-
             static func getSize(
                 _ path: borrowing Path.Borrowed
             ) throws(POSIX.Kernel.File.Clone.Error) -> ISO.`9945`.Kernel.File.Size {
@@ -310,4 +230,86 @@
             }
         }
     #endif
+
+    extension POSIX.Kernel.File.Clone {
+
+        static func stream(
+            from source: borrowing POSIX.Kernel.Descriptor,
+            to destination: borrowing POSIX.Kernel.Descriptor
+        ) throws(Error.Syscall) {
+            var buffer = [UInt8](repeating: 0, count: 65_536)
+            while true {
+                let read = buffer.withUnsafeMutableBytes { bytes in
+                    Swift.Result { () throws(POSIX.Kernel.IO.Read.Error) -> Cardinal in
+                        try unsafe POSIX.Kernel.IO.Read.read(source, into: bytes)
+                    }
+                }
+                let count: Int
+                switch read {
+                case .success(let value):
+                    count = Int(clamping: value)
+
+                case .failure(let error):
+                    throw .platform(code: error.code, operation: .copy)
+                }
+                if count <= 0 {
+                    return
+                }
+                let written = buffer.withUnsafeBytes { bytes in
+                    Swift.Result { () throws(POSIX.Kernel.IO.Write.Error) in
+                        try unsafe POSIX.Kernel.IO.Write.all(
+                            destination,
+                            from: UnsafeRawBufferPointer(rebasing: bytes.prefix(count))
+                        )
+                    }
+                }
+                if case .failure(let error) = written {
+                    throw .platform(code: error.code, operation: .copy)
+                }
+            }
+        }
+
+        static func remove(_ path: borrowing Path.Borrowed) {
+            do throws(POSIX.Kernel.File.Delete.Error) {
+                try POSIX.Kernel.File.Delete.delete(path)
+            } catch {
+            }
+        }
+
+        static func openSource(
+            _ path: borrowing Path.Borrowed
+        ) throws(POSIX.Kernel.File.Clone.Error) -> POSIX.Kernel.Descriptor {
+            do throws(POSIX.Kernel.File.Open.Error) {
+                return try POSIX.Kernel.File.Open.open(
+                    path: path,
+                    mode: .read,
+                    permissions: 0,
+                    options: [.execClose]
+                )
+            } catch {
+                if case .path(.notFound) = error {
+                    throw Error.sourceNotFound
+                }
+                throw Error.notSupported
+            }
+        }
+
+        static func createDestination(
+            _ path: borrowing Path.Borrowed
+        ) throws(POSIX.Kernel.File.Clone.Error) -> POSIX.Kernel.Descriptor {
+            do throws(POSIX.Kernel.File.Open.Error) {
+                return try POSIX.Kernel.File.Open.open(
+                    path: path,
+                    mode: .write,
+                    permissions: .standard,
+                    options: [.create, .exclusive, .execClose]
+                )
+            } catch {
+                if case .path(.exists) = error {
+                    throw Error.destinationExists
+                }
+                throw Error.notSupported
+            }
+        }
+    }
 #endif

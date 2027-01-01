@@ -117,7 +117,7 @@ extension Memory.Map.Page.Lock.Test.`Edge Case` {
 
         @Test
         func `a page no mapping holds cannot be locked or unlocked`() {
-            let address = Memory.Address(_unchecked: Ordinal(UInt(1) << 62))
+            let address = Memory.Address(_unchecked: Ordinal(UInt(1) << 46))
             #expect(throws: Memory.Error.self) { try Memory.Map.Page.Lock.lock(address: address, size: 4096) }
             #expect(throws: Memory.Error.self) { try Memory.Map.Page.Lock.unlock(address: address, size: 4096) }
         }
@@ -136,7 +136,7 @@ extension Memory.Map.Page.Lock.Test.`Edge Case` {
             )
             #expect(throws: Memory.Error.unmapped) { try Memory.Map.Page.Lock.lock(map) }
             let gone = Memory.Map(
-                region: .init(base: Memory.Address(_unchecked: Ordinal(UInt(1) << 62)), length: 4096),
+                region: .init(base: Memory.Address(_unchecked: Ordinal(UInt(1) << 46)), length: 4096),
                 offset: 0,
                 length: 4096,
                 access: .read,

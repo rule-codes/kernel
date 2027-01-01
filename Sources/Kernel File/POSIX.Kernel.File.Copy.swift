@@ -43,7 +43,7 @@
                 return
             }
 
-            try cloneFile(from: source, to: destination)
+            try cloneFile(from: source, to: destination, attributes: options.attributes)
 
             if options.attributes {
                 try copyPermissions(sourceStats.permissions, to: destination)
@@ -132,13 +132,19 @@
     extension POSIX.Kernel.File.Copy {
         private static func cloneFile(
             from source: borrowing Path.Borrowed,
-            to destination: borrowing Path.Borrowed
+            to destination: borrowing Path.Borrowed,
+            attributes: Bool
         ) throws(POSIX.Kernel.File.Copy.Error) {
+            #if os(macOS)
+                let behavior: POSIX.Kernel.File.Clone.Behavior = attributes ? .reflinkOrCopy : .copyOnly
+            #else
+                let behavior = POSIX.Kernel.File.Clone.Behavior.reflinkOrCopy
+            #endif
             do throws(POSIX.Kernel.File.Clone.Error) {
                 _ = try POSIX.Kernel.File.Clone.clone(
                     from: source,
                     to: destination,
-                    behavior: .reflinkOrCopy
+                    behavior: behavior
                 )
             } catch {
                 throw Error(from: error)
