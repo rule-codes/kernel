@@ -2,6 +2,7 @@
 
     import ISO_9945_C_Library
     import Kernel_Test_Support
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     @_spi(Syscall) @testable import Kernel
@@ -19,7 +20,7 @@
             deadline.remaining(at: Clock.Continuous.now) != .zero
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a wakeup ends a poll before its deadline and reports no event`() throws {
+        @Test(.hang) func `a wakeup ends a poll before its deadline and reports no event`() throws {
             let source = try Kernel.Event.Source.epoll()
             source.wakeup.wake()
             let deadline = Self.after(.seconds(30))
@@ -29,14 +30,14 @@
             source.close()
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a poll without room answers at once`() throws {
+        @Test(.hang) func `a poll without room answers at once`() throws {
             let source = try Kernel.Event.Source.epoll()
             var none: [Kernel.Event] = []
             #expect(try source.poll(deadline: nil, into: &none) == .zero)
             source.close()
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a source reports up to its own maximum at a time`() throws {
+        @Test(.hang) func `a source reports up to its own maximum at a time`() throws {
             let source = try Kernel.Event.Source.epoll(maximum: 2)
             let pipes = (0..<3).map { _ in Kernel.Descriptor.Test.pipe() }
             var ids: Swift.Set<Kernel.Event.ID> = []
@@ -54,7 +55,7 @@
             for pipe in pipes { Kernel.Descriptor.Test.shut(pipe.read) }
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a closed end is told to the other end`() throws {
+        @Test(.hang) func `a closed end is told to the other end`() throws {
             let first = Kernel.Descriptor.Test.pipe()
             let second = Kernel.Descriptor.Test.pipe()
             Kernel.Descriptor.Test.shut(first.write)
@@ -71,7 +72,7 @@
             source.close()
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a wait tells of a closed end`() throws {
+        @Test(.hang) func `a wait tells of a closed end`() throws {
             let pipe = Kernel.Descriptor.Test.pipe()
             Kernel.Descriptor.Test.shut(pipe.write)
             let reader = Kernel.Descriptor(_rawValue: pipe.read)
@@ -79,7 +80,7 @@
             #expect(try wait.wait(for: .read, on: reader, until: Self.after(.seconds(30))) == .ready([], .hangup))
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a one shot registration is told once for each arm`() throws {
+        @Test(.hang) func `a one shot registration is told once for each arm`() throws {
             let pipe = try Kernel.Event.Test.pipe()
             let source = try Kernel.Event.Source.epoll()
             let id = try source.register(descriptor: try Kernel.Descriptor.Duplicate.duplicate(pipe.read), interest: .read)
@@ -94,7 +95,7 @@
             source.close()
         }
 
-        @Test(.timeLimit(.minutes(1)), arguments: [Duration.zero, .nanoseconds(1), .seconds(-1), .milliseconds(1)])
+        @Test(.hang, arguments: [Duration.zero, .nanoseconds(1), .seconds(-1), .milliseconds(1)])
         func `a timer fires for an instant long past`(offset: Duration) throws {
             let source = try Kernel.Event.Source.epoll()
             let id = try source.timer()
@@ -105,7 +106,7 @@
             source.close()
         }
 
-        @Test(.timeLimit(.minutes(1))) func `urgent data is reported as priority`() throws {
+        @Test(.hang) func `urgent data is reported as priority`() throws {
             let ends = Kernel.Descriptor.Test.pair()
             let source = try Kernel.Event.Source.epoll()
             let id = try source.register(descriptor: Kernel.Descriptor(_rawValue: ends.first), interest: .priority, trigger: .edge)
@@ -212,7 +213,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a signal ends a poll without an event and leaves a wait going`() async {
+        @Test(.hang) func `a signal ends a poll without an event and leaves a wait going`() async {
             await #expect(processExitsWith: .success) {
                 let source = try Kernel.Event.Source.epoll()
                 let wait = try Kernel.Event.Wait()

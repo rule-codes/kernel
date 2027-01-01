@@ -1,7 +1,8 @@
 import Kernel_File
+import Standard_Library_Extensions_Test_Support
 import Testing
 
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.hang)
 struct `Kernel.File.String Tests` {
     @Test
     func `String in a file that imports Kernel File is Swift.String`() {

@@ -540,12 +540,14 @@ let package = Package(
             dependencies: [
                 .target(name: "Kernel Terminal"),
                 .product(name: "POSIX Kernel Terminal", package: "posix", condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux], traits: ["Terminal"])),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions", condition: .when(traits: ["Terminal"])),
             ]
         ),
         .testTarget(
             name: "Kernel Signal Tests",
             dependencies: [
-                .target(name: "Kernel Signal")
+                .target(name: "Kernel Signal"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]
         ),
 
@@ -619,6 +621,7 @@ let package = Package(
                     package: "linux-kernel",
                     condition: .when(platforms: [.linux])
                 ),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ],
             path: "Tests/Kernel Tests"
         ),
@@ -674,6 +677,7 @@ let package = Package(
             dependencies: [
                 .target(name: "Kernel Dependency"),
                 .product(name: "Dependency Test Support", package: "dependency", condition: .when(traits: ["Dependency"])),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions", condition: .when(traits: ["Dependency"])),
             ]
         ),
         .target(
@@ -691,6 +695,7 @@ let package = Package(
                 .target(name: "Kernel"),
                 .target(name: "Kernel Test Support"),
                 .product(name: "Memory", package: "memory"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]
         ),
         .target(
@@ -733,6 +738,7 @@ let package = Package(
                 .target(name: "Kernel Memory Allocation"),
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Path", package: "path"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]
         ),
         .target(
@@ -750,6 +756,7 @@ let package = Package(
                 .target(name: "Kernel Memory Allocation"),
                 .product(name: "Benchmark", package: "benchmark", condition: .when(traits: ["Benchmark"])),
                 .product(name: "Cardinal", package: "cardinal"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]
         ),
         .target(name: "Swift Runtime Shims"),
@@ -767,6 +774,7 @@ let package = Package(
                 .target(name: "Kernel Memory Object"),
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "ISO 9945 C Library", package: "iso-9945", condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]
         ),
         .target(
@@ -783,6 +791,7 @@ let package = Package(
                 .target(name: "Kernel Memory Object"),
                 .product(name: "Benchmark", package: "benchmark", condition: .when(traits: ["Benchmark"])),
                 .product(name: "Cardinal", package: "cardinal"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]
         ),
         .target(

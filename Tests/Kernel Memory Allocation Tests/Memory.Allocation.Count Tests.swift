@@ -1,5 +1,6 @@
 import Cardinal
 import Kernel_Memory_Allocation
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 @Suite
@@ -13,7 +14,7 @@ struct `Memory.Allocation.Count Tests` {
     }
 
     #if os(macOS) || os(Linux)
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `the bytes a call takes are in the count`() async {
             await #expect(processExitsWith: .success) {
                 let before = try Memory.Allocation.Count.capture()

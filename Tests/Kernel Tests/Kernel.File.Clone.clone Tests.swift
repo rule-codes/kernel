@@ -1,5 +1,6 @@
 import Kernel
 import Kernel_Test_Support
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 @testable import Kernel_File
@@ -16,7 +17,7 @@ extension Kernel.File.Clone {
 
 extension Kernel.File.Clone.Test.Unit {
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `copyOnly copies an existing file`() throws {
         let source = Kernel.Temporary.path(prefix: "clone-source")
         let destination = Kernel.Temporary.path(prefix: "clone-destination")
@@ -43,7 +44,7 @@ extension Kernel.File.Clone.Test.Unit {
         }
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `a missing source is reported`() throws {
         let source = Kernel.Temporary.path(prefix: "clone-missing")
         let destination = Kernel.Temporary.path(prefix: "clone-destination")
@@ -58,7 +59,7 @@ extension Kernel.File.Clone.Test.Unit {
         }
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `probe reports no reflink capability`() {
         let capability = Kernel.File.Clone.Capability.probe(at: "clone-probe")
         #expect(capability == .none)
@@ -123,7 +124,7 @@ extension Kernel.File.Clone.Test.Unit {
             return outcome
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a reflink is asked for by two behaviors and leaves nothing where it alone may do`() throws {
             let file = try Kernel.File.Test.temporary(content: "clone")
             let path = file.path
@@ -141,7 +142,7 @@ extension Kernel.File.Clone.Test.Unit {
             Kernel.File.Test.delete(file)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a copy that fails leaves no destination, also when that is gone already`() throws {
             let file = try Kernel.File.Test.temporary(content: "clone")
             let full = Kernel.File.Clone.Error.Syscall.platform(code: .ENOSPC, operation: .copyFileRange)
@@ -156,7 +157,7 @@ extension Kernel.File.Clone.Test.Unit {
             Kernel.File.Test.delete(file)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a stream into a file that is only read fails`() throws {
             let file = try Kernel.File.Test.temporary(content: "clone")
             try Path.scope(file.path) { path in
@@ -168,7 +169,7 @@ extension Kernel.File.Clone.Test.Unit {
             Kernel.File.Test.delete(file)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a path below a file is no source, no destination and has no size`() throws {
             let file = try Kernel.File.Test.temporary(content: "clone")
             try Path.scope(file.path + "/below") { path in

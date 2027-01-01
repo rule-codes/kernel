@@ -3,6 +3,7 @@
     import ISO_9945_C_Library
     import Kernel_Test_Support
     import Linux_Kernel
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     @_spi(Syscall) @testable import Kernel
@@ -36,7 +37,7 @@
 
         static func address(_ pointer: UnsafeMutableRawPointer) -> Memory.Address { unsafe Memory.Address(pointer) }
 
-        @Test(.timeLimit(.minutes(1))) func `a file is written, synchronized and read at an offset`() throws {
+        @Test(.hang) func `a file is written, synchronized and read at an offset`() throws {
             let completion = try Kernel.Completion.iouring()
             let file = try POSIX.Kernel.File.Test.temporary(prefix: "ring")
             defer { POSIX.Kernel.File.Test.delete(file) }
@@ -65,7 +66,7 @@
             completion.close()
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a socket is connected, written and read through the ring`() throws {
+        @Test(.hang) func `a socket is connected, written and read through the ring`() throws {
             let completion = try Kernel.Completion.iouring()
             let listener = try Kernel.Socket.Create.create(domain: .inet, kind: .stream)
             try Kernel.Socket.Bind.bind(listener, address: Kernel.Socket.Address.IPv4.loopback(port: 0))
@@ -107,7 +108,7 @@
             completion.close()
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a descriptor is closed through the ring`() async {
+        @Test(.hang) func `a descriptor is closed through the ring`() async {
             await #expect(processExitsWith: .success) {
                 let completion = try Kernel.Completion.iouring()
                 let pipe = Kernel.Descriptor.Test.pipe()
@@ -120,7 +121,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1))) func `readiness is told for each interest`() throws {
+        @Test(.hang) func `readiness is told for each interest`() throws {
             let completion = try Kernel.Completion.iouring()
             let ends = Kernel.Descriptor.Test.pair()
             let first = Kernel.Descriptor(_rawValue: ends.first)
@@ -135,7 +136,7 @@
             Kernel.Descriptor.Test.shut(ends.second)
         }
 
-        @Test(.timeLimit(.minutes(1)), arguments: [Duration.zero, .milliseconds(-1)])
+        @Test(.hang, arguments: [Duration.zero, .milliseconds(-1)])
         func `a timeout that has passed ends its operation`(timeout: Duration) throws {
             let completion = try Kernel.Completion.iouring()
             let pipe = try Kernel.Event.Test.pipe()
@@ -149,7 +150,7 @@
             completion.close()
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a linked operation with a timeout runs before the next`() throws {
+        @Test(.hang) func `a linked operation with a timeout runs before the next`() throws {
             let completion = try Kernel.Completion.iouring()
             try completion.submit(.init(opcode: .noOperation, token: .init(1), timeout: .seconds(30), flags: .linked))
             try completion.submit(.init(opcode: .noOperation, token: .init(2)))
@@ -161,7 +162,7 @@
             completion.close()
         }
 
-        @Test(.timeLimit(.minutes(1)), arguments: [true, false])
+        @Test(.hang, arguments: [true, false])
         func `a failed operation with a timeout cancels the next only when linked`(linked: Bool) throws {
             let completion = try Kernel.Completion.iouring()
             let pipe = try Kernel.Event.Test.pipe()
@@ -183,7 +184,7 @@
             completion.close()
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a wait without a deadline forgets the one before it`() throws {
+        @Test(.hang, .bug("https://github.com/rule-codes/Issues/issues/436")) func `a wait without a deadline forgets the one before it`() throws {
             let completion = try Kernel.Completion.iouring()
             let wakeup = completion.wakeup
             wakeup.wake()
@@ -197,7 +198,7 @@
             completion.close()
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a receive takes no more than it asks for and nothing from an ended supply`() throws {
+        @Test(.hang) func `a receive takes no more than it asks for and nothing from an ended supply`() throws {
             let completion = try Kernel.Completion.iouring()
             let ends = Kernel.Descriptor.Test.pair()
             let first = Kernel.Descriptor(_rawValue: ends.first)
@@ -220,7 +221,7 @@
             completion.close()
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a read that selects a buffer needs a supply`() throws {
+        @Test(.hang) func `a read that selects a buffer needs a supply`() throws {
             let completion = try Kernel.Completion.iouring()
             let pipe = try Kernel.Event.Test.pipe()
             Kernel.Event.Test.write(pipe.write)
@@ -233,7 +234,7 @@
             completion.close()
         }
 
-        @Test(.timeLimit(.minutes(1))) func `the driver's own operations cannot be cancelled`() throws {
+        @Test(.hang) func `the driver's own operations cannot be cancelled`() throws {
             let completion = try Kernel.Completion.iouring()
             let targets: [UInt64] = [.max, .max - 1, 1 << 63]
             for target in targets {
@@ -250,7 +251,7 @@
             completion.close()
         }
 
-        @Test(.timeLimit(.minutes(1))) func `timeouts keep their own time however many came before`() throws {
+        @Test(.hang) func `timeouts keep their own time however many came before`() throws {
             let completion = try Kernel.Completion.iouring(entries: 8)
             let pipe = try Kernel.Event.Test.pipe()
             for round in 0..<50 {
@@ -265,7 +266,7 @@
             completion.close()
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a series that had an event is still told of its timeout`() throws {
+        @Test(.hang) func `a series that had an event is still told of its timeout`() throws {
             let completion = try Kernel.Completion.iouring()
             let ends = Kernel.Descriptor.Test.pair()
             let first = Kernel.Descriptor(_rawValue: ends.first)
@@ -310,7 +311,7 @@
             #expect(closed == 1)
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a cancelled operation with a timeout is not told as timed out`() throws {
+        @Test(.hang) func `a cancelled operation with a timeout is not told as timed out`() throws {
             let completion = try Kernel.Completion.iouring()
             let pipe = try Kernel.Event.Test.pipe()
             try completion.submit(.init(opcode: .readiness(events: .read), token: .init(1), timeout: .seconds(30)), target: pipe.read)
@@ -326,7 +327,7 @@
             completion.close()
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a fixed file that was not registered is a bad descriptor`() throws {
+        @Test(.hang) func `a fixed file that was not registered is a bad descriptor`() throws {
             let completion = try Kernel.Completion.iouring()
             let pipe = try Kernel.Event.Test.pipe()
             let event = try Self.event(
@@ -338,7 +339,7 @@
             completion.close()
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a full ring refuses a submission until it is flushed`() throws {
+        @Test(.hang) func `a full ring refuses a submission until it is flushed`() throws {
             let completion = try Kernel.Completion.iouring(entries: 8)
             var accepted = 0
             let refused = #expect(throws: Kernel.Completion.Error.self) {
@@ -424,7 +425,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a signal leaves a wait going to its deadline`() async {
+        @Test(.hang) func `a signal leaves a wait going to its deadline`() async {
             await #expect(processExitsWith: .success) {
                 let completion = try Kernel.Completion.iouring()
                 try Kernel.Descriptor.Test.interrupted { () throws in
@@ -436,7 +437,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a notification waits for a count that is not there yet`() throws {
+        @Test(.hang, .bug("https://github.com/rule-codes/Issues/issues/436")) func `a notification waits for a count that is not there yet`() throws {
             let event = try Linux.Kernel.Event.Descriptor.create(flags: .cloexec | .nonblock)
             let descriptor = event.descriptor._rawValue
             let notification = Kernel.Completion.Notification(descriptor: Kernel.Descriptor(consume event))

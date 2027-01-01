@@ -2,6 +2,7 @@ import Either
 import Error
 import Kernel
 import Kernel_Test_Support
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 @testable import Kernel_File
@@ -14,7 +15,7 @@ extension Kernel.File.Handle {
 
 extension Kernel.File.Handle.Test.Unit {
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `the mode initializer keeps the descriptor, mode and requirements`() throws {
         let pathString = Kernel.Temporary.path(prefix: "handle")
         defer { Kernel.Temporary.remove(pathString) }
@@ -37,7 +38,7 @@ extension Kernel.File.Handle.Test.Unit {
 
     extension Kernel.File.Handle.Test.Unit {
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `bytes written through a handle are read back at their offsets`() throws {
             let pathString = Kernel.Temporary.path(prefix: "handle-io")
             defer { Kernel.Temporary.remove(pathString) }
@@ -105,7 +106,7 @@ extension Kernel.File.Handle.Test.Unit {
             return (sizes, failure)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a handle of no file cannot be closed`() {
             #expect(throws: ISO.`9945`.Kernel.Close.Error.self) {
                 try Kernel.File.Handle(
@@ -138,13 +139,13 @@ extension Kernel.File.Handle.Test.Unit {
             #expect(Self.write(10, by: [.failure(failed)]) == ([10], reported))
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `an interrupted read and write are told apart from failed ones`() {
             #expect(Kernel.File.Handle.failure(Kernel.IO.Read.Error.platform(Error::Error(code: .EINTR))) == .right(.occurred))
             #expect(Kernel.File.Handle.failure(Kernel.IO.Write.Error.platform(Error::Error(code: .EINTR))) == .right(.occurred))
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a handle that is only written refuses a read and the other way round`() throws {
             let file = try Kernel.File.Test.temporary(content: "text")
             try Path.scope(file.path) { path in

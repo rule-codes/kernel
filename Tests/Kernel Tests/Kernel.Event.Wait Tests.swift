@@ -1,5 +1,6 @@
 import Kernel_Event
 import Kernel_Test_Support
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 @testable import Kernel
@@ -22,7 +23,7 @@ import Testing
     }
 
     extension Kernel.Event.Wait.Test.Integration {
-        @Test(.timeLimit(.minutes(1))) func `a readable descriptor answers ready`() throws {
+        @Test(.hang) func `a readable descriptor answers ready`() throws {
             let pipe = try Kernel.Event.Test.pipe()
             let wait = try Kernel.Event.Wait()
             Kernel.Event.Test.write(pipe.write)
@@ -37,7 +38,7 @@ import Testing
             #expect(interest.contains(.read))
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a descriptor that stays idle answers expired at the deadline`() throws {
+        @Test(.hang) func `a descriptor that stays idle answers expired at the deadline`() throws {
             let pipe = try Kernel.Event.Test.pipe()
             let wait = try Kernel.Event.Wait()
 
@@ -49,7 +50,7 @@ import Testing
             #expect(deadline.remaining(at: Clock.Continuous.now) == .zero)
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a wakeup from another thread answers woken`() async throws {
+        @Test(.hang, .bug("https://github.com/rule-codes/Issues/issues/436")) func `a wakeup from another thread answers woken`() async throws {
             let pipe = try Kernel.Event.Test.pipe()
             let wait = try Kernel.Event.Wait()
             let wakeup = wait.wakeup
@@ -64,7 +65,7 @@ import Testing
             try await waker.value
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a wakeup sent before the wait ends the wait at once and is used up`() throws {
+        @Test(.hang) func `a wakeup sent before the wait ends the wait at once and is used up`() throws {
             let pipe = try Kernel.Event.Test.pipe()
             let wait = try Kernel.Event.Wait()
             wait.wakeup.wake()
@@ -76,7 +77,7 @@ import Testing
             #expect(try wait.wait(for: .read, on: pipe.read, until: short) == .expired)
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a wakeup kept after its wait ended reaches no later descriptor`() throws {
+        @Test(.hang) func `a wakeup kept after its wait ended reaches no later descriptor`() throws {
             func ended() throws -> Kernel.Wakeup.Channel {
                 let wait = try Kernel.Event.Wait()
                 return wait.wakeup
@@ -92,7 +93,7 @@ import Testing
             }
         }
 
-        @Test(.timeLimit(.minutes(1))) func `the descriptor can be waited on again after a wait`() throws {
+        @Test(.hang) func `the descriptor can be waited on again after a wait`() throws {
             let pipe = try Kernel.Event.Test.pipe()
             let wait = try Kernel.Event.Wait()
 

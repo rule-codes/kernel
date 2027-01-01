@@ -1,5 +1,6 @@
 import Kernel
 import Kernel_Test_Support
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 @testable import Kernel_Memory_Map
@@ -76,7 +77,7 @@ extension Memory.Map.Advice {
             return try #require(lines.first { $0.hasPrefix("VmFlags:") }).split(separator: " ")
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `the kernel keeps the advice that is given last`() throws {
             let file = try Kernel.File.Test.temporary(content: "advice")
             let map = try Memory.Map(fileDescriptor: file.descriptor, range: .whole, safety: .unchecked)

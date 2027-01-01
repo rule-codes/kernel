@@ -1,6 +1,7 @@
 #if os(Linux)
 
     import Kernel_Test_Support
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     @testable import Kernel
@@ -8,7 +9,7 @@
 
     @Suite struct `Kernel.File.Rename Tests` {
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a rename that contradicts itself keeps the error number`() {
             let error = #expect(throws: ISO.`9945`.Kernel.File.Rename.Error.self) {
                 try unsafe Kernel.File.Rename.renameat2(

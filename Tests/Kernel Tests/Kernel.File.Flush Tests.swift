@@ -1,6 +1,7 @@
 import Kernel
 import Kernel_File
 import Kernel_Test_Support
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 enum `Kernel.File.Flush Tests` {}
@@ -22,7 +23,7 @@ extension `Kernel.File.Flush Tests`.Test {
 #if !os(Windows)
 
     extension `Kernel.File.Flush Tests`.Test.Flush {
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `flush(_:) on a fresh tmp file succeeds on every platform`() throws {
             try Kernel.File.Test.scope(prefix: "flush-smoke") { _, fd in
 
@@ -30,7 +31,7 @@ extension `Kernel.File.Flush Tests`.Test {
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `full(_:) on a fresh tmp file succeeds on every platform`() throws {
             try Kernel.File.Test.scope(prefix: "flush-full") { _, fd in
 
@@ -44,7 +45,7 @@ extension `Kernel.File.Flush Tests`.Test {
 #if !os(Windows)
 
     extension `Kernel.File.Flush Tests`.Test.Data {
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `data(_:) on a fresh tmp file succeeds on every platform`() throws {
             try Kernel.File.Test.scope(prefix: "flush-data") { _, fd in
 
@@ -52,7 +53,7 @@ extension `Kernel.File.Flush Tests`.Test {
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `data(_:) of no file is refused`() {
             #expect(throws: Kernel.File.Flush.Error.self) { try Kernel.File.Flush.data(.invalid) }
         }
@@ -61,7 +62,7 @@ extension `Kernel.File.Flush Tests`.Test {
 #endif
 
 extension `Kernel.File.Flush Tests`.Test.Directory {
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `directory(path:) on the system temp directory succeeds (POSIX) / no-ops (Windows)`()
         throws
     {

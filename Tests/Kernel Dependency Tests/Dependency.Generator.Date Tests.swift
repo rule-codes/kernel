@@ -1,6 +1,7 @@
 #if Dependency
     import Dependency_Test_Support
     import Kernel_Dependency
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     @Suite(.dependencies)
@@ -46,7 +47,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `A child task sees the same constant`() async {
             @Dependency(\.date) var date
             let expected = date.now

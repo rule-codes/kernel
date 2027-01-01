@@ -1,6 +1,7 @@
 import Kernel
 import Kernel_Test_Support
 @_spi(MemoryInternal) import Memory
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 @testable import Kernel_Memory_Map
@@ -212,7 +213,7 @@ extension Memory.Map.Test.Unit {
     #endif
 
     #if os(macOS) || os(Linux)
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `file-backed mapping reads content`() throws {
             let content = "Hello, Memory Map!"
             let tempFile = try Kernel.File.Test.temporary(content: content)
@@ -241,7 +242,7 @@ extension Memory.Map.Test.Unit {
             #expect(readContent == content)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `file-backed mapping with read/write modifies file`() throws {
             let content = "0123456789"
             let tempFile = try Kernel.File.Test.temporary(content: content)
@@ -265,7 +266,7 @@ extension Memory.Map.Test.Unit {
             #expect(byte0 == Byte(bitPattern: 65))
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `copy-on-write does not modify original`() throws {
             let content = "Original"
             let tempFile = try Kernel.File.Test.temporary(content: content)
@@ -290,7 +291,7 @@ extension Memory.Map.Test.Unit {
             #expect(originalByte == Byte(UInt8(ascii: "O")))
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `static factory open() works`() throws {
             let content = "Factory test"
             let tempFile = try Kernel.File.Test.temporary(content: content)
@@ -322,7 +323,7 @@ extension Memory.Map.Test.Unit {
             #expect(length == 4096)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `bytes range with offset and length`() throws {
             let content = Swift.String(repeating: "X", count: 8192)
             let tempFile = try Kernel.File.Test.temporary(content: content)
@@ -344,7 +345,7 @@ extension Memory.Map.Test.Unit {
     #endif
 
     #if os(Linux)
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `mmap offset mapping for io_uring-style APIs`() throws {
 
             let content = Swift.String(repeating: "X", count: 8192)
@@ -385,7 +386,7 @@ extension Memory.Map.Test.Unit {
             map.unmap()
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `sync async flag`() throws {
             let content = "Sync test"
             let tempFile = try Kernel.File.Test.temporary(content: content)
@@ -445,7 +446,7 @@ extension Memory.Map.Test.Unit {
     #endif
 
     #if os(macOS) || os(Linux)
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `remap to new range`() throws {
 
             let firstHalf = Swift.String(repeating: "A", count: 4096)
@@ -494,7 +495,7 @@ extension Memory.Map.Test.Unit {
 
 extension Memory.Map.Test.`Edge Case` {
     #if os(macOS) || os(Linux)
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `empty file throws size error`() throws {
             let tempFile = try Kernel.File.Test.temporary()
 
@@ -527,7 +528,7 @@ extension Memory.Map.Test.`Edge Case` {
             #expect(wasMapped)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `zero-length bytes range behavior`() throws {
 
             let content = "Test content"
@@ -558,7 +559,7 @@ extension Memory.Map.Test.`Edge Case` {
             #expect(hasBase)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `offset at allocation granularity boundary`() throws {
 
             let content = Swift.String(repeating: "X", count: 131072)
@@ -582,7 +583,7 @@ extension Memory.Map.Test.`Edge Case` {
             #expect(length == 4096)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `non-granularity-aligned offset works`() throws {
 
             let content = Swift.String(repeating: "Y", count: 131072)
@@ -781,7 +782,7 @@ extension Memory.Map.Test.`Edge Case` {
     }
 
     #if os(macOS) || os(Linux)
-        @Test(.timeLimit(.minutes(1)), arguments: [0, -1, Int64.max] as [Int64])
+        @Test(.hang, arguments: [0, -1, Int64.max] as [Int64])
         func `a range of a file with a length no mapping can have is refused`(_ length: Int64) throws {
             let file = try Kernel.File.Test.temporary(content: "content")
             #expect(throws: Self.refused) {
@@ -794,7 +795,7 @@ extension Memory.Map.Test.`Edge Case` {
             Kernel.File.Test.delete(file)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a start inside a page reads the byte at that start`() throws {
             let content = Swift.String(repeating: "a", count: 1000) + "b" + Swift.String(repeating: "c", count: 9000)
             let file = try Kernel.File.Test.temporary(content: content)
@@ -810,7 +811,7 @@ extension Memory.Map.Test.`Edge Case` {
             Kernel.File.Test.delete(file)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a mapping that is only read has no writable bytes to hand out`() async {
             await #expect(processExitsWith: .failure) {
                 let map = try Memory.Map.anonymous(length: 100, access: .read)
@@ -870,7 +871,7 @@ extension Memory.Map.Test.Performance {
 
 extension Memory.Map.Test.Integration {
     #if os(Windows)
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `coordinated file mapping holds its exclusive lock until unmap (Windows)`() throws {
             let path = try Path(validating: Kernel.Temporary.path(prefix: "memory-map-lock"))
             let owner = try Kernel.File.Open.open(
@@ -985,7 +986,7 @@ extension Memory.Map.Test.Integration {
             #endif
         }
 
-        @Test(.timeLimit(.minutes(1)), arguments: [Memory.Map.Safety.coordinated(.exclusive, scope: .file), nil])
+        @Test(.hang, arguments: [Memory.Map.Safety.coordinated(.exclusive, scope: .file), nil])
         func `a coordinated mapping locks the file for other processes until it is unmapped`(
             _ safety: Memory.Map.Safety?
         ) async throws {
@@ -1009,7 +1010,7 @@ extension Memory.Map.Test.Integration {
             Kernel.File.Test.delete(file)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a mapping moved to another range still locks the file`() async throws {
             let file = try Kernel.File.Test.temporary(content: "lock")
             let path = file.path
@@ -1028,7 +1029,7 @@ extension Memory.Map.Test.Integration {
             Kernel.File.Test.delete(file)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `writing without reading is refused for every mapping of a file`() throws {
             let file = try Kernel.File.Test.temporary(content: "access")
             #expect(throws: Memory.Error.access) {
@@ -1050,7 +1051,7 @@ extension Memory.Map.Test.Integration {
                 try Swift.String(contentsOfFile: "/proc/self/maps", encoding: .utf8).contains(path)
             }
 
-            @Test(.timeLimit(.minutes(1)))
+            @Test(.hang)
             func `a mapping leaves the process when it is unmapped or its lock is refused`() throws {
                 let file = try Kernel.File.Test.temporary(content: "maps")
                 let map = try Memory.Map(fileDescriptor: file.descriptor, range: .whole, safety: .unchecked)
@@ -1069,7 +1070,7 @@ extension Memory.Map.Test.Integration {
             }
         #endif
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a file that is only read takes no exclusive lock and stays unmapped`() throws {
             let file = try Kernel.File.Test.temporary(content: "lock")
             try Path.scope(file.path) { path in

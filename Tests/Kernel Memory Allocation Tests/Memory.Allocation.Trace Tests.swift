@@ -4,6 +4,7 @@
     import Dispatch
     @testable import Kernel_Memory_Allocation
     import Path
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     @inline(never)
@@ -201,7 +202,7 @@
             #expect(stacks(of: "Trace.frames", in: outer).isEmpty)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `the calls of several threads are recorded`() throws {
             let trace = try Memory.Allocation.Trace.record {
                 let group = DispatchGroup()

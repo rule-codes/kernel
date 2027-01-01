@@ -3,6 +3,7 @@
     import Kernel_Completion
     import Kernel_Test_Support
     import Microsoft_Windows_32_Kernel_Socket
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     enum `Windows.Kernel.Completion Tests` {}
@@ -38,7 +39,7 @@
                 completion.close()
             }
 
-            @Test(.timeLimit(.minutes(1))) func `a wait ends at its deadline`() throws {
+            @Test(.hang) func `a wait ends at its deadline`() throws {
                 let completion = try Windows.Kernel.Completion.port()
 
                 let start = Clock.Continuous.now
@@ -53,7 +54,7 @@
                 completion.close()
             }
 
-            @Test(.timeLimit(.minutes(1))) func `a wakeup from another thread ends a wait`() throws {
+            @Test(.hang) func `a wakeup from another thread ends a wait`() throws {
                 let completion = try Windows.Kernel.Completion.port()
                 let wakeup = completion.wakeup
 
@@ -144,7 +145,7 @@
                 }
             }
 
-            @Test(.timeLimit(.minutes(1))) func `accept, connect, send and receive complete through the port`() throws {
+            @Test(.hang) func `accept, connect, send and receive complete through the port`() throws {
                 try Socket.startup()
                 defer { Socket.cleanup() }
 
@@ -207,7 +208,7 @@
                 completion.close()
             }
 
-            @Test(.timeLimit(.minutes(1))) func `a cancel ends a pending receive with operation aborted`() throws {
+            @Test(.hang) func `a cancel ends a pending receive with operation aborted`() throws {
                 try Socket.startup()
                 defer { Socket.cleanup() }
 

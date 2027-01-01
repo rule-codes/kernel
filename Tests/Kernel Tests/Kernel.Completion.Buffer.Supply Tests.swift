@@ -1,5 +1,6 @@
 #if os(Linux)
 
+    import Standard_Library_Extensions_Test_Support
     import Testing
     import Synchronization
     import Kernel_Test_Support
@@ -146,7 +147,7 @@
                 completion.close()
             }
 
-            @Test(.timeLimit(.minutes(1))) func `buffers given back from two tasks at once are all used again`() async throws {
+            @Test(.hang) func `buffers given back from two tasks at once are all used again`() async throws {
                 let completion = try POSIX.Kernel.Completion.iouring()
                 let supply = try completion.provide(group: .init(9), count: 2, size: 64)
                 let pair = try Self.pair(on: completion)
@@ -227,7 +228,7 @@
                 completion.close()
             }
 
-            @Test(.timeLimit(.minutes(1))) func `a supply ended from another task leaves the ring usable`() async throws {
+            @Test(.hang) func `a supply ended from another task leaves the ring usable`() async throws {
                 let completion = try POSIX.Kernel.Completion.iouring()
                 for round in 0..<200 {
                     let ending = Ending(try completion.provide(group: .init(12), count: 2, size: 64))
@@ -248,7 +249,7 @@
                 completion.close()
             }
 
-            @Test(.timeLimit(.minutes(1))) func `a supply may end after its completion`() async throws {
+            @Test(.hang) func `a supply may end after its completion`() async throws {
                 let completion = try POSIX.Kernel.Completion.iouring()
                 let ending = Ending(try completion.provide(group: .init(13), count: 2, size: 64))
                 completion.close()

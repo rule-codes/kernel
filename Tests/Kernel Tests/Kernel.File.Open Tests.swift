@@ -2,6 +2,7 @@
 
     import Kernel
     import Kernel_File
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     #if canImport(Darwin)
@@ -86,7 +87,7 @@
 
         extension POSIX.Kernel.File.Test.Integration {
 
-            @Test(.timeLimit(.minutes(1)))
+            @Test(.hang)
             func `open and close file with buffered mode`() throws {
                 let content = "Hello, World!"
                 let pathString = makeTempFile(prefix: "handle-test", content: content)
@@ -101,7 +102,7 @@
                 }
             }
 
-            @Test(.timeLimit(.minutes(1)))
+            @Test(.hang)
             func `open with .direct the platform cannot honour throws ENOTSUP`() throws {
                 let pathString = makeTempFile(prefix: "handle-direct", content: "Direct test")
                 defer { removeTempFile(pathString) }
@@ -121,7 +122,7 @@
             }
 
             #if os(Linux)
-                @Test(.timeLimit(.minutes(1)))
+                @Test(.hang)
                 func `open with .auto(.errorOnViolation) and unknown alignment throws ENOTSUP`() throws {
                     let pathString = makeTempFile(prefix: "handle-strict", content: "Strict test")
                     defer { removeTempFile(pathString) }
@@ -141,7 +142,7 @@
                 }
             #endif
 
-            @Test(.timeLimit(.minutes(1)))
+            @Test(.hang)
             func `open with .auto(.fallbackToBuffered) succeeds`() throws {
                 let content = "Auto fallback test"
                 let pathString = makeTempFile(prefix: "handle-auto", content: content)

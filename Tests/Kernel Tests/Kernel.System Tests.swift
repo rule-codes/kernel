@@ -71,7 +71,7 @@ extension SystemNameTests.Test.Unit {
         #expect(!name.machine.isEmpty)
     }
 
-    @Test func `thread sleep returns`() {
+    @Test(.bug("https://github.com/rule-codes/Issues/issues/436")) func `thread sleep returns`() {
         Kernel.Thread.sleep(.milliseconds(1))
     }
 }

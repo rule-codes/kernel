@@ -4,6 +4,7 @@
     import Kernel_Event
     import Kernel_Test_Support
     import Linux_Kernel
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     @testable @_spi(Syscall) import Kernel
@@ -16,7 +17,7 @@
             #expect(Failure(Linux.Kernel.Event.Descriptor.Error.wouldBlock) == .platform(.EINVAL))
         }
 
-        @Test(.enabled(if: Linux.Kernel.IO.Uring.isSupported), .timeLimit(.minutes(1)))
+        @Test(.enabled(if: Linux.Kernel.IO.Uring.isSupported), .hang)
         func `waiting for readiness completes when the pipe is written`() throws {
             let completion = try POSIX.Kernel.Completion.platform()
             let pipe = try Kernel.Event.Test.pipe()

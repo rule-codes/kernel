@@ -1,5 +1,6 @@
 #if os(Linux)
 
+    import Standard_Library_Extensions_Test_Support
     import Testing
     import Kernel_Test_Support
     import Linux_Kernel
@@ -38,7 +39,7 @@
                 return descriptor
             }
 
-            @Test(.timeLimit(.minutes(1))) func `one accept submission gives several connections`() throws {
+            @Test(.hang) func `one accept submission gives several connections`() throws {
                 let completion = try POSIX.Kernel.Completion.iouring()
                 let listener = try Listener()
 
@@ -74,7 +75,7 @@
                 completion.close()
             }
 
-            @Test(.timeLimit(.minutes(1))) func `a cancelled series ends with one last completion`() throws {
+            @Test(.hang) func `a cancelled series ends with one last completion`() throws {
                 let completion = try POSIX.Kernel.Completion.iouring()
                 let listener = try Listener()
 
@@ -124,7 +125,7 @@
                 completion.close()
             }
 
-            @Test(.timeLimit(.minutes(1))) func `a receive series ends with an error when its group has no buffer`() throws {
+            @Test(.hang) func `a receive series ends with an error when its group has no buffer`() throws {
                 let completion = try POSIX.Kernel.Completion.iouring()
                 let listener = try Listener()
                 let client = try Self.connect(to: listener.port)

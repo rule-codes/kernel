@@ -1,5 +1,6 @@
 #if os(Linux)
 
+    import Standard_Library_Extensions_Test_Support
     import Testing
     import Synchronization
     import Kernel_Test_Support
@@ -170,7 +171,7 @@
                 completion.close()
             }
 
-            @Test(.timeLimit(.minutes(1))) func `sets ended from two tasks at once end their registrations`() async throws {
+            @Test(.hang) func `sets ended from two tasks at once end their registrations`() async throws {
                 let first = try POSIX.Kernel.Completion.iouring()
                 let second = try POSIX.Kernel.Completion.iouring()
 
@@ -197,7 +198,7 @@
                 second.close()
             }
 
-            @Test(.timeLimit(.minutes(1))) func `a set may end after its completion`() async throws {
+            @Test(.hang) func `a set may end after its completion`() async throws {
                 let completion = try POSIX.Kernel.Completion.iouring()
                 let held = Held(try completion.register(slots: 2, size: 4096))
                 completion.close()
@@ -205,7 +206,7 @@
                 #expect(capacity == 2)
             }
 
-            @Test(.timeLimit(.minutes(1))) func `a pointer to the first slot past the set stops the process`() async {
+            @Test(.hang) func `a pointer to the first slot past the set stops the process`() async {
                 await #expect(processExitsWith: .success) {
                     let completion = try POSIX.Kernel.Completion.iouring()
                     let buffers = try completion.register(slots: 2, size: 4096)

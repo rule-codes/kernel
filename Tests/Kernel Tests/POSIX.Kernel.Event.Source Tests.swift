@@ -3,12 +3,13 @@
     import Error
     import Kernel_Event
     import Kernel_Test_Support
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     @testable import Kernel
 
     @Suite struct `POSIX.Kernel.Event.Source Tests` {
-        @Test(.timeLimit(.minutes(1))) func `a changed interest is the one that is reported`() throws {
+        @Test(.hang) func `a changed interest is the one that is reported`() throws {
             let pipe = try Kernel.Event.Test.pipe()
             let source = try Kernel.Event.Source.platform()
             let writer = try Kernel.Descriptor.Duplicate.duplicate(pipe.write)
@@ -27,7 +28,7 @@
             source.close()
         }
 
-        @Test(.timeLimit(.minutes(1))) func `taking away with a descriptor that cannot be polled is reported`() throws {
+        @Test(.hang) func `taking away with a descriptor that cannot be polled is reported`() throws {
             let source = try Kernel.Event.Source.platform()
             let path = Kernel.Temporary.path(prefix: "unpollable")
             defer { Kernel.Temporary.remove(path) }

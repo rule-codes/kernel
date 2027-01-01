@@ -1,6 +1,7 @@
 import Kernel
 import Kernel_Test_Support
 import Kernel_Thread
+import Standard_Library_Extensions_Test_Support
 import Synchronization
 import Testing
 
@@ -102,7 +103,7 @@ extension Kernel.Thread.Spawn.Test.Unit {
             #expect(throws: Kernel.Thread.Error.join(.ESRCH)) { try reference.join() }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a handle reference dropped without a join lets its thread go on`() throws {
             let gate = try Gate()
             let ended = try Gate()
@@ -118,7 +119,7 @@ extension Kernel.Thread.Spawn.Test.Unit {
             #expect(ended.wait())
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a thread that joins itself is refused`() throws {
             // SAFETY: a Mutex, not an actor: a kernel thread takes the handle out, once.
             let own = Mutex<Kernel.Thread.Handle?>(nil)

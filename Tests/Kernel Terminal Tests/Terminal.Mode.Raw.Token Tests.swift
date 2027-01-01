@@ -2,6 +2,7 @@
 
     import Kernel_Terminal
     @_spi(Syscall) import POSIX_Kernel_Terminal
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     #if canImport(Darwin)
@@ -20,7 +21,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a failed restore says so and stays to be restored`() throws {
+        @Test(.hang) func `a failed restore says so and stays to be restored`() throws {
             var primary: Int32 = -1
             var terminal: Int32 = -1
             try #require(unsafe openpty(&primary, &terminal, nil, nil, nil) == 0)
@@ -41,7 +42,7 @@
             #expect(restored == false)
         }
 
-        @Test(.timeLimit(.minutes(1))) func `raw mode is entered once and gives the terminal back`() async {
+        @Test(.hang) func `raw mode is entered once and gives the terminal back`() async {
             await #expect(processExitsWith: .success) {
                 var primary: Int32 = -1
                 var terminal: Int32 = -1

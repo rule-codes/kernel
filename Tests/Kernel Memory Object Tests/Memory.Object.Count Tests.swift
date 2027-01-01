@@ -1,12 +1,13 @@
 import Cardinal
 import Kernel_Memory_Object
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 #if os(macOS) || os(Linux)
     import ISO_9945_C_Library
 #endif
 
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.hang)
 struct `Memory.Object.Count Tests` {}
 
 extension `Memory.Object.Count Tests` {

@@ -4,6 +4,7 @@
     import POSIX_Kernel_File
     import POSIX_Kernel_Signal
     import POSIX_Kernel_Thread
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     @testable import Kernel_Signal
@@ -13,7 +14,7 @@
         typealias Owner = POSIX.Kernel.Signal.Stream.Owner
         typealias Channel = Result<POSIX.Kernel.Pipe.Descriptors, POSIX.Kernel.Pipe.Error>
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a signal is sent as one byte and the reader ends with the channel`() throws {
             let pipe = try POSIX.Kernel.Pipe.pipe()
             Owner.send(15, to: pipe.write)

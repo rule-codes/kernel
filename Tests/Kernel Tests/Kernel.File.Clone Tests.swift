@@ -3,6 +3,7 @@
     import Kernel
     @testable import Kernel_File
     import Kernel_Test_Support
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     #if canImport(Darwin)
@@ -50,8 +51,8 @@
     extension `Kernel.File.Clone Tests` {
         @Suite
         struct Test {
-            @Suite(.timeLimit(.minutes(1))) struct Unit {}
-            @Suite(.timeLimit(.minutes(1))) struct `Edge Case` {}
+            @Suite(.hang) struct Unit {}
+            @Suite(.hang) struct `Edge Case` {}
         }
     }
 

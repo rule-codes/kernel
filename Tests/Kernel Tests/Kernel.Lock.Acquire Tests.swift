@@ -1,5 +1,6 @@
 import Kernel
 import Kernel_Test_Support
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 @testable import Kernel_Thread
@@ -12,7 +13,7 @@ extension Kernel.Lock.Acquire {
 
 extension Kernel.Lock.Acquire.Test.Unit {
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `timeout is a deadline after now`() {
         #if os(Windows)
             let before = Clock.Continuous.now
@@ -26,7 +27,7 @@ extension Kernel.Lock.Acquire.Test.Unit {
         #expect(instant > before)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `a timeout longer than a clock can tell is the last deadline there is`() {
         guard case .deadline(let last) = Kernel.Lock.Acquire.timeout(Swift.Duration(attoseconds: .max)),
             case .deadline(let past) = Kernel.Lock.Acquire.timeout(.seconds(-1_000_000_000))

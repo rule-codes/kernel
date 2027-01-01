@@ -1,4 +1,5 @@
 import Kernel_Test_Support
+import Standard_Library_Extensions_Test_Support
 import String_Standard_Library_Integration
 import Testing
 
@@ -27,7 +28,7 @@ extension `Kernel.File.Copy Tests` {
     }
 
     extension `Kernel.File.Copy Tests`.Test.Unit {
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `copying a symlink with followSymlinks false recreates the link at the destination`()
             throws
         {
@@ -56,7 +57,7 @@ extension `Kernel.File.Copy Tests` {
             #expect(readBackTarget == target)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func
             `copying a symlink to a destination whose parent does not exist throws instead of silently succeeding`()
             throws
@@ -105,7 +106,7 @@ extension `Kernel.File.Copy Tests` {
 #if !os(Windows)
 
     extension `Kernel.File.Copy Tests`.Test.Unit {
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `copying a file gives the destination its size and permissions`() throws {
             let source = Kernel.Temporary.path(prefix: "kernel-copy-file-src")
             let destination = Kernel.Temporary.path(prefix: "kernel-copy-file-dst")
@@ -173,7 +174,7 @@ extension `Kernel.File.Copy Tests` {
 
     extension `Kernel.File.Copy Tests`.Test.`Edge Case` {
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a source that is a directory, missing or below a file is told apart`() throws {
             let file = try Kernel.File.Test.temporary(content: "copy")
             let destination = Kernel.Temporary.path(prefix: "kernel-copy-refused")
@@ -188,7 +189,7 @@ extension `Kernel.File.Copy Tests` {
             Kernel.File.Test.delete(file)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a destination that exists is replaced only when that is asked`() throws {
             let source = try Kernel.File.Test.temporary(content: "longer")
             let destination = try Kernel.File.Test.temporary(content: "old")
@@ -210,7 +211,7 @@ extension `Kernel.File.Copy Tests` {
         }
 
         #if os(Linux)
-            @Test(.timeLimit(.minutes(1)))
+            @Test(.hang)
             func `a destination that cannot be deleted is reported`() throws {
                 let source = try Kernel.File.Test.temporary(content: "copy")
                 guard case .unlink = `Kernel.File.Copy Tests`.Test.copy(source.path, "/proc/version", .init(overwrite: true)) else {
@@ -221,7 +222,7 @@ extension `Kernel.File.Copy Tests` {
             }
         #endif
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a link is not made from a file nor over one`() throws {
             let file = try Kernel.File.Test.temporary(content: "copy")
             let link = Kernel.Temporary.path(prefix: "kernel-copy-link")
@@ -244,7 +245,7 @@ extension `Kernel.File.Copy Tests` {
             Kernel.File.Test.delete(file)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `permissions and times of a missing file are refused, each by its own name`() throws {
             let missing = Kernel.Temporary.path(prefix: "kernel-copy-gone")
             let permissions = `Kernel.File.Copy Tests`.Test.failure {
@@ -262,7 +263,7 @@ extension `Kernel.File.Copy Tests` {
             if case .times = times {} else { Issue.record("times: \(times as Any)") }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `the permissions of the source go to the copy only when attributes are asked`() throws {
             let source = try Kernel.File.Test.temporary(content: "copy")
             let narrow = Kernel.File.Permissions.ownerReadWrite
@@ -277,7 +278,7 @@ extension `Kernel.File.Copy Tests` {
             Kernel.File.Test.delete(source)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `the times of the source go to the copy only when attributes are asked`() throws {
             let source = try Kernel.File.Test.temporary(content: "copy")
             let old = Time.Instant(secondsSinceUnixEpoch: 1_000)

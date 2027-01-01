@@ -3,9 +3,10 @@
     import Cardinal
     import Kernel_Memory_Object
     import Kernel_Memory_Object_Benchmark
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
-    @Suite(.timeLimit(.minutes(1)))
+    @Suite(.hang)
     struct `Benchmark.Probe where Observation == Memory.Object.Count Tests` {}
 
     private final class Instance {}

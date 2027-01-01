@@ -1,5 +1,6 @@
 import Kernel_Event
 import Kernel_Test_Support
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 @testable import Kernel
@@ -22,17 +23,17 @@ import Testing
 #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
 
     extension Kernel.Event.Source.Test.Integration {
-        @Test(.timeLimit(.minutes(1))) func `platform creates kqueue source`() throws {
+        @Test(.hang) func `platform creates kqueue source`() throws {
             let source = try Kernel.Event.Source.platform()
             _ = source
         }
 
-        @Test(.timeLimit(.minutes(1))) func `kqueue factory creates valid source`() throws {
+        @Test(.hang) func `kqueue factory creates valid source`() throws {
             let source = try Kernel.Event.Source.kqueue()
             _ = source
         }
 
-        @Test(.timeLimit(.minutes(1))) func `kqueue factory refuses a maximum the system call cannot take`() {
+        @Test(.hang) func `kqueue factory refuses a maximum the system call cannot take`() {
             for maximum in [UInt(Int32.max) + 1, .max] {
                 #expect(throws: Kernel.Event.Driver.Error.platform(.EINVAL)) {
                     _ = try Kernel.Event.Source.kqueue(maximum: Kernel.Event.Count(maximum))
@@ -40,12 +41,12 @@ import Testing
             }
         }
 
-        @Test(.timeLimit(.minutes(1))) func `kqueue factory accepts a custom maximum`() throws {
+        @Test(.hang) func `kqueue factory accepts a custom maximum`() throws {
             let source = try Kernel.Event.Source.kqueue(maximum: Kernel.Event.Count(UInt(clamping: 64)))
             _ = source
         }
 
-        @Test(.timeLimit(.minutes(1))) func `poll with output buffer smaller than ready registrations does not drop events`()
+        @Test(.hang) func `poll with output buffer smaller than ready registrations does not drop events`()
             throws
         {
             let pipeA = try Kernel.Event.Test.pipe()
@@ -82,7 +83,7 @@ import Testing
     }
 
     extension Kernel.Event.Source.Test.Integration {
-        @Test(.timeLimit(.minutes(1))) func `vnode interest reports a change when a file appears in a watched directory`()
+        @Test(.hang) func `vnode interest reports a change when a file appears in a watched directory`()
             throws
         {
             let directory = Kernel.Temporary.path(prefix: "vnode")
@@ -114,7 +115,7 @@ import Testing
             }
         }
 
-        @Test(.timeLimit(.minutes(1))) func `vnode interest reports the deletion of the watched directory`() throws {
+        @Test(.hang) func `vnode interest reports the deletion of the watched directory`() throws {
             let directory = Kernel.Temporary.path(prefix: "vnode")
             try Path.scope(directory) { path in
                 try Kernel.Directory.Create.create(path)
@@ -148,17 +149,17 @@ import Testing
 #elseif os(Linux)
 
     extension Kernel.Event.Source.Test.Integration {
-        @Test(.timeLimit(.minutes(1))) func `platform creates epoll source`() throws {
+        @Test(.hang) func `platform creates epoll source`() throws {
             let source = try Kernel.Event.Source.platform()
             _ = source
         }
 
-        @Test(.timeLimit(.minutes(1))) func `epoll factory creates valid source`() throws {
+        @Test(.hang) func `epoll factory creates valid source`() throws {
             let source = try Kernel.Event.Source.epoll()
             _ = source
         }
 
-        @Test(.timeLimit(.minutes(1))) func `epoll factory refuses a maximum the system call cannot take`() {
+        @Test(.hang) func `epoll factory refuses a maximum the system call cannot take`() {
             for maximum in [UInt(Int32.max) + 1, .max] {
                 #expect(throws: Kernel.Event.Driver.Error.platform(.EINVAL)) {
                     _ = try Kernel.Event.Source.epoll(maximum: Kernel.Event.Count(maximum))
@@ -166,12 +167,12 @@ import Testing
             }
         }
 
-        @Test(.timeLimit(.minutes(1))) func `epoll factory accepts a custom maximum`() throws {
+        @Test(.hang) func `epoll factory accepts a custom maximum`() throws {
             let source = try Kernel.Event.Source.epoll(maximum: Kernel.Event.Count(UInt(clamping: 64)))
             _ = source
         }
 
-        @Test(.timeLimit(.minutes(1))) func `poll with output buffer smaller than ready registrations does not drop events`()
+        @Test(.hang) func `poll with output buffer smaller than ready registrations does not drop events`()
             throws
         {
             let pipeA = try Kernel.Event.Test.pipe()

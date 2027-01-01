@@ -1,5 +1,6 @@
 #if os(Linux)
 
+    import Standard_Library_Extensions_Test_Support
     import Testing
     import Kernel_Test_Support
     import Linux_Kernel
@@ -144,7 +145,7 @@
                 }
             }
 
-            @Test(.timeLimit(.minutes(1))) func `a ring asked for one entry takes a submission and waits for it`() throws {
+            @Test(.hang) func `a ring asked for one entry takes a submission and waits for it`() throws {
                 let completion = try POSIX.Kernel.Completion.iouring(entries: .init(_unchecked: Cardinal.one))
                 try completion.submit(.init(opcode: .noOperation, token: .init(7)))
                 var token: POSIX.Kernel.Completion.Token?

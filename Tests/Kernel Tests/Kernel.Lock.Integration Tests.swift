@@ -1,4 +1,5 @@
 import Kernel_Test_Support
+import Standard_Library_Extensions_Test_Support
 import Tagged
 import Testing
 
@@ -42,7 +43,7 @@ private func cleanupLockFile(_ pathString: Swift.String) {
 }
 
 extension `Kernel.Lock.Integration Tests`.`Kernel.Lock Integration` {
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `token acquires and releases lock`() throws {
         let path = try createLockFile(prefix: "kernel-lock-token")
         defer { cleanupLockFile(path) }
@@ -57,7 +58,7 @@ extension `Kernel.Lock.Integration Tests`.`Kernel.Lock Integration` {
         try token.release()
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `try lock returns immediately when uncontested`() throws {
         let path = try createLockFile(prefix: "kernel-lock-try")
         defer { cleanupLockFile(path) }
@@ -77,7 +78,7 @@ extension `Kernel.Lock.Integration Tests`.`Kernel.Lock Integration` {
 
     extension `Kernel.Lock.Integration Tests`.`Kernel.Lock Integration` {
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `exclusive lock blocks try-exclusive from another process`() throws {
             let path = try createLockFile(prefix: "kernel-contention")
             defer { cleanupLockFile(path) }
@@ -98,7 +99,7 @@ extension `Kernel.Lock.Integration Tests`.`Kernel.Lock Integration` {
             try token.release()
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `exclusive lock blocks try-shared from another process`() throws {
             let path = try createLockFile(prefix: "kernel-contention")
             defer { cleanupLockFile(path) }
@@ -119,7 +120,7 @@ extension `Kernel.Lock.Integration Tests`.`Kernel.Lock Integration` {
             try token.release()
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `shared lock allows try-shared from another process`() throws {
             let path = try createLockFile(prefix: "kernel-contention")
             defer { cleanupLockFile(path) }
@@ -141,7 +142,7 @@ extension `Kernel.Lock.Integration Tests`.`Kernel.Lock Integration` {
             try token.release()
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `shared lock blocks try-exclusive from another process`() throws {
             let path = try createLockFile(prefix: "kernel-contention")
             defer { cleanupLockFile(path) }
@@ -162,7 +163,7 @@ extension `Kernel.Lock.Integration Tests`.`Kernel.Lock Integration` {
             try token.release()
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `non-overlapping byte ranges do not conflict`() throws {
             let path = try createLockFile(prefix: "kernel-contention")
             defer { cleanupLockFile(path) }
@@ -185,7 +186,7 @@ extension `Kernel.Lock.Integration Tests`.`Kernel.Lock Integration` {
             try token.release()
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `overlapping byte ranges conflict`() throws {
             let path = try createLockFile(prefix: "kernel-contention")
             defer { cleanupLockFile(path) }

@@ -3,6 +3,7 @@
     import Cardinal
     import Kernel_Memory_Allocation
     import Kernel_Memory_Allocation_Benchmark
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     import ISO_9945_C_Library
@@ -32,7 +33,7 @@
     }
 
     extension `Benchmark.Probe+Allocations Tests`.Test.Unit {
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `each measurement counts the allocation calls of its batch`() async {
             await #expect(processExitsWith: .success) {
                 let plan = try Benchmark.Plan(warmup: 1, measurements: 3, batch: 4)
