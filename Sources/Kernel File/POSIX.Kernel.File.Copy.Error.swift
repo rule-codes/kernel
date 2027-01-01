@@ -118,4 +118,5 @@
         }
     }
 
+    extension POSIX.Kernel.File.Copy.Error: Swift.Hashable {}
 #endif

@@ -71,3 +71,5 @@ extension Memory.Error {
 }
 
 extension Memory.Error: Swift.Equatable {}
+
+extension Memory.Error: Swift.Hashable {}

@@ -12,4 +12,6 @@
             case action(POSIX.Kernel.Signal.Error)
         }
     }
+
+    extension POSIX.Kernel.Signal.Stream.Error: Swift.Hashable {}
 #endif
