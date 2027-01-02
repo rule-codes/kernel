@@ -114,7 +114,34 @@ extension `Memory.Object.Count Tests` {
         return unsafe symbol.load(as: Bool.self)
     }
 
+    private func entry(_ name: Swift.String) -> UnsafeMutableRawPointer? {
+        guard let program = unsafe dlopen(nil, RTLD_NOW) else { return nil }
+        return unsafe dlsym(program, name)
+    }
+
     extension `Memory.Object.Count Tests` {
+        @Test
+        func `references kept or let go several at once, or tried, are each counted`() async {
+            await #expect(processExitsWith: .success) {
+                typealias Keep = @convention(c) (UnsafeMutableRawPointer, UInt32) -> UnsafeMutableRawPointer?
+                typealias LetGo = @convention(c) (UnsafeMutableRawPointer, UInt32) -> Void
+                typealias Attempt = @convention(c) (UnsafeMutableRawPointer) -> UnsafeMutableRawPointer?
+                let keep = unsafe withUnsafeBytes(of: try #require(entry("swift_retain_n"))) { unsafe $0.load(as: Keep.self) }
+                let letGo = unsafe withUnsafeBytes(of: try #require(entry("swift_release_n"))) { unsafe $0.load(as: LetGo.self) }
+                let attempt = unsafe withUnsafeBytes(of: try #require(entry("swift_tryRetain"))) { unsafe $0.load(as: Attempt.self) }
+                let shared = Instance()
+                try withExtendedLifetime(shared) {
+                    let object = unsafe Unmanaged.passUnretained(shared).toOpaque()
+                    let kept = try count { _ = unsafe keep(object, 3) }
+                    let tried = try count { _ = unsafe attempt(object) }
+                    let released = try count { unsafe letGo(object, 4) }
+                    #expect(kept == .init(retains: 3))
+                    #expect(tried == .init(retains: 1))
+                    #expect(released == .init(releases: 4))
+                }
+            }
+        }
+
         @Test
         func `each reference kept is one retain and each let go is one release`() async {
             await #expect(processExitsWith: .success) {
