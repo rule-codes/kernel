@@ -26,8 +26,8 @@ extension Memory.Allocation {
 extension Memory.Allocation.Trace {
 
     public static func record(
-        depth: Cardinal = Cardinal(UInt(64)),
-        capacity: Cardinal = Cardinal(UInt(65_536)),
+        depth: Cardinal = 64,
+        capacity: Cardinal = 65_536,
         _ body: () -> Void
     ) throws(Error) -> Self {
         #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
