@@ -33,7 +33,7 @@ extension Memory.Allocation.Trace {
         #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
             typealias Platform = Apple.Darwin.Memory.Allocation.Trace
         #elseif os(Linux)
-            typealias Platform = Linux.Memory.Allocation.Trace
+            typealias Platform = Linux.Kernel.Memory.Allocation.Trace
         #endif
         #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS) || os(Linux)
             guard let recorded = Platform.record(depth: depth, capacity: capacity, body) else { throw .exhausted }

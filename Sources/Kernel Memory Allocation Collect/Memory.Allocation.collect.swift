@@ -8,7 +8,7 @@ extension Memory.Allocation {
 
     public static func collect() {
         #if os(Linux)
-            Linux.Memory.Allocation.collect()
+            Linux.Kernel.Memory.Allocation.collect()
         #endif
     }
 }

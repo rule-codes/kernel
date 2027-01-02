@@ -29,7 +29,7 @@ extension Memory.Allocation.Count {
             let count = Apple.Darwin.Memory.Allocation.Count.capture()
             return Self(calls: count.calls, bytes: count.bytes)
         #elseif os(Linux)
-            let count = Linux.Memory.Allocation.Count.capture()
+            let count = Linux.Kernel.Memory.Allocation.Count.capture()
             return Self(calls: count.calls, bytes: count.bytes)
         #else
             throw .unavailable

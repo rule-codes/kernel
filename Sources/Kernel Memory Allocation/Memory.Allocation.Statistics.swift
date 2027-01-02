@@ -54,7 +54,7 @@ extension Memory.Allocation.Statistics {
                 instrumentation: .snapshot
             )
         #elseif os(Linux)
-            let statistics = Linux.Memory.Allocation.Statistics.capture()
+            let statistics = Linux.Kernel.Memory.Allocation.Statistics.capture()
             return Self(
                 allocations: statistics.allocations,
                 deallocations: statistics.deallocations,
