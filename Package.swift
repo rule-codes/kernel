@@ -52,6 +52,7 @@ let package = Package(
         .library(name: "Kernel Memory Map", targets: ["Kernel Memory Map"]),
         .library(name: "Kernel Memory Allocation", targets: ["Kernel Memory Allocation"]),
         .library(name: "Kernel Memory Allocation Collect", targets: ["Kernel Memory Allocation Collect"]),
+        .library(name: "Kernel Memory Allocation Count", targets: ["Kernel Memory Allocation Count"]),
         .library(name: "Kernel Memory Allocation Benchmark", targets: ["Kernel Memory Allocation Benchmark"]),
         .library(name: "Kernel Memory Object", targets: ["Kernel Memory Object"]),
         .library(name: "Kernel Memory Object Benchmark", targets: ["Kernel Memory Object Benchmark"]),
@@ -706,9 +707,23 @@ let package = Package(
             ]
         ),
         .target(
+            name: "Kernel Memory Allocation Count",
+            dependencies: [
+                .product(name: "Memory Allocation", package: "memory"),
+                .product(name: "Cardinal", package: "cardinal"),
+                .product(
+                    name: "Apple Darwin Memory Shims",
+                    package: "apple-darwin",
+                    condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS])
+                ),
+                .product(name: "Linux Kernel Memory Shims", package: "linux-kernel", condition: .when(platforms: [.linux])),
+            ]
+        ),
+        .target(
             name: "Kernel Memory Allocation",
             dependencies: [
                 .target(name: "Kernel Memory Allocation Collect"),
+                .target(name: "Kernel Memory Allocation Count"),
                 .target(name: "Swift Runtime Shims", condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])),
                 .product(name: "Memory", package: "memory"),
                 .product(name: "Memory Allocation", package: "memory"),
