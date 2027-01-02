@@ -36,6 +36,21 @@ extension Memory.Allocation.Count {
         #endif
     }
 
+    public static func measure<Failure: Swift.Error>(
+        _ body: () throws(Failure) -> Void
+    ) throws(Failure) -> Self {
+        #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
+            let count = try Apple.Darwin.Memory.Allocation.Count.measure(body)
+            return Self(calls: count.calls, bytes: count.bytes)
+        #elseif os(Linux)
+            let count = try Linux.Kernel.Memory.Allocation.Count.measure(body)
+            return Self(calls: count.calls, bytes: count.bytes)
+        #else
+            try body()
+            return Self()
+        #endif
+    }
+
     public func since(_ earlier: Self) -> Self {
         Self(calls: calls.subtract.saturating(earlier.calls), bytes: bytes.subtract.saturating(earlier.bytes))
     }

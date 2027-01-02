@@ -15,6 +15,18 @@ struct `Memory.Allocation.Count Tests` {
 
     #if os(macOS) || os(Linux)
         @Test(.hang)
+        func `a measured call counts what its own thread took`() async {
+            await #expect(processExitsWith: .success) {
+                let count = Memory.Allocation.Count.measure {
+                    let taken = UnsafeMutableRawPointer.allocate(byteCount: 1 << 20, alignment: 16)
+                    unsafe taken.deallocate()
+                }
+                #expect(count.calls >= 1)
+                #expect(count.bytes >= 1_048_576)
+            }
+        }
+
+        @Test(.hang)
         func `the bytes a call takes are in the count`() async {
             await #expect(processExitsWith: .success) {
                 let before = try Memory.Allocation.Count.capture()
