@@ -11,10 +11,10 @@ import Testing
 #if !os(Windows)
     @Suite struct `POSIX.Kernel.Thread.Affinity Tests` {
         private static let nodes = [
-            CPU.NUMA.Node(id: .init(Ordinal(UInt(0))), processors: [.init(_unchecked: Ordinal(UInt(0)))]),
+            CPU.NUMA.Node(id: .init(Ordinal(0)), processors: [.init(_unchecked: Ordinal(0))]),
             CPU.NUMA.Node(
-                id: .init(Ordinal(UInt(1))),
-                processors: [.init(_unchecked: Ordinal(UInt(2))), .init(_unchecked: Ordinal(UInt(3)))]
+                id: .init(Ordinal(1)),
+                processors: [.init(_unchecked: Ordinal(2)), .init(_unchecked: Ordinal(3))]
             ),
         ]
 
@@ -40,7 +40,7 @@ import Testing
                 let seen = Atomic<Int>(-1)
                 let handle = try POSIX.Kernel.Thread.spawn {
                     let node = CPU.NUMA.Node(
-                        id: .init(Ordinal(UInt(5))),
+                        id: .init(Ordinal(5)),
                         processors: [.init(_unchecked: Ordinal(UInt(bitPattern: processor)))]
                     )
                     do {

@@ -40,13 +40,13 @@
         @Test
         func `cores and node build their kinds`() {
             #expect(Kernel.Thread.Affinity.cores([0, 1]).kind == .cores([0, 1]))
-            #expect(Kernel.Thread.Affinity.node(CPU.NUMA.Node.ID(Ordinal(UInt(3)))).kind == .numaNode(3))
+            #expect(Kernel.Thread.Affinity.node(CPU.NUMA.Node.ID(Ordinal(3))).kind == .numaNode(3))
         }
 
         @Test
         func `a node that does not exist is refused`() {
             #expect(throws: Kernel.Thread.Affinity.Error.invalidNode(4096)) {
-                try Kernel.Thread.Affinity.apply(.node(CPU.NUMA.Node.ID(Ordinal(UInt(4096)))))
+                try Kernel.Thread.Affinity.apply(.node(CPU.NUMA.Node.ID(Ordinal(4096))))
             }
         }
 

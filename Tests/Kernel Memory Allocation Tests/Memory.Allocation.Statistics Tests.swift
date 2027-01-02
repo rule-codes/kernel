@@ -67,8 +67,8 @@ extension Memory.Test.`Edge Case` {
         )
         let second = Memory.Allocation.Statistics(allocations: 3, scope: .process, instrumentation: .snapshot)
         for (from, to, change) in [
-            (first, second, Difference.negative(Difference.Magnitude(Cardinal(5)))),
-            (second, first, Difference.positive(Difference.Magnitude(Cardinal(5)))),
+            (first, second, Difference.negative(Difference.Magnitude(5))),
+            (second, first, Difference.positive(Difference.Magnitude(5))),
         ] {
             let delta = Memory.Allocation.Statistics.delta(from: from, to: to)
             #expect(delta.allocations == change)

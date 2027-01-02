@@ -697,7 +697,7 @@ extension Memory.Map.Test.`Edge Case` {
     @Test
     func `an index past the end reads and stores nothing`() throws {
         let map = try Memory.Map.anonymous(length: 100)
-        for index in [100, Memory.Map.Index(Ordinal(UInt.max))] as [Memory.Map.Index] {
+        for index in [100, Memory.Map.Index(Ordinal.max)] as [Memory.Map.Index] {
             #expect(throws: Memory.Error.map(.invalid(.offset))) { _ = try map[index] }
             #expect(throws: Memory.Error.map(.invalid(.offset))) { try map.store(Byte(bitPattern: 1), at: index) }
         }
@@ -714,7 +714,7 @@ extension Memory.Map.Test.`Edge Case` {
 
     @Test
     func `a map without a region has no bytes`() {
-        for region in [nil, Memory.Map.Region(base: Memory.Address(_unchecked: Ordinal(0)), length: 8)] {
+        for region in [nil, Memory.Map.Region(base: Memory.Address(0), length: 8)] {
             let map = Memory.Map(
                 region: region,
                 offset: 0,

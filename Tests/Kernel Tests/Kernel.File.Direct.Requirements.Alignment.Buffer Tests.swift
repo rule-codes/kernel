@@ -28,8 +28,8 @@
         @Test
         func `only a multiple of the alignment is aligned`() {
             let buffer = POSIX.Kernel.File.Direct.Requirements.Alignment(uniform: .`4096`).buffer
-            #expect(buffer.isAligned(Memory.Address(_unchecked: Ordinal(UInt(8192)))))
-            #expect(!buffer.isAligned(Memory.Address(_unchecked: Ordinal(UInt(8192 + 512)))))
+            #expect(buffer.isAligned(Memory.Address(8192)))
+            #expect(!buffer.isAligned(Memory.Address(UInt(8192 + 512))))
         }
     }
 
