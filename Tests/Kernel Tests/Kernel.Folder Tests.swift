@@ -160,7 +160,7 @@ private let userDirectories = """
     @Test func `a folder without a text, or with one no path can hold, has no path`() {
         #expect(Kernel.Folder.home.path(reading: reading(.xdg)) == nil)
         #expect(Kernel.Folder.home.path(reading: reading(.xdg, ["HOME": "/home\0/a"])) == nil)
-        #expect(Kernel.Folder.home.path(reading: reading(.xdg, ["HOME": "/home/a"]))?.string == "/home/a")
+        #expect(Kernel.Folder.home.path(reading: reading(.xdg, ["HOME": "/home/a"]))?.portable == "/home/a")
     }
 
     @Test func `a separator stands once between a folder and its child`() {
